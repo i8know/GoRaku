@@ -87,6 +87,34 @@ Diverifikasi dari dokumentasi resmi Supabase per **30 November 2026**:
 
 ---
 
-## 5. Hasil Pengukuran & Keputusan (Task 1)
+## 5. Hasil Pengukuran & Keputusan (Task 1 — Gerbang Keputusan)
 
-*(Bagian ini diisi dan dikunci pada commit Task 1 setelah alat `tools/measureMedia.mjs` dan blok "Penyimpanan di perangkat ini" selesai dibuat.)*
+### 5.1 Alat Ukur & Ketersediaan Sampel `.apkg`
+
+- Alat CLI pengembang telah dibuat di `tools/measureMedia.mjs` (Node murni tanpa dependensi baru; mendukung manifest JSON Anki 2.0/2.1 dan protobuf zstd Anki 2.1b serta penghitungan note SQLite).
+- Blok baca-saja **"Penyimpanan di perangkat ini"** telah ditambahkan di `Pengaturan` (`src/pages/Settings.tsx` + `src/lib/localStorageSummary.ts`) untuk menampilkan `navigator.storage.estimate()` serta rincian jumlah & ukuran lokal media kartu, novel, halaman manga, dan kamus Yomitan.
+- **Ketersediaan sampel nyata:** Tidak ada berkas `.apkg` sampel di dalam repositori ini saat pengukuran dilakukan, sehingga profil deck umum di bawah ditandai sebagai **Estimasi** sampai pemilik menjalankan `node tools/measureMedia.mjs <deck1.apkg> <deck2.apkg>` terhadap deck pribadinya. Fungsi `measureApkgBuffer()` telah diverifikasi otomatis terhadap paket `.apkg` sintetis pada unit test (`src/lib/__tests__/localStorageSummary.test.tsx`).
+
+### 5.2 Profil Ukuran Media Deck Umum (**Estimasi**)
+
+| Tipe Deck Anki Umum | Komposisi Media Tipikal (**Estimasi**) | Estimasi Byte / Kartu | Estimasi Total 1.000 Kartu | Muat dalam Kuota Default 50 MB? |
+|---|---|---:|---:|---|
+| **Daftar frekuensi / kosakata teks** (Core teks) | Tanpa audio/gambar | 0 B | 0 MB | Ya (0% kuota) |
+| **Deck kosakata + audio kata (`.mp3`/`.oga`)** | 1 audio singkat (~12–25 KB) per kartu | ~18 KB | ~18 MB | **Ya** (~2.700 kartu) |
+| **Deck kalimat + audio kata & kalimat** (mis. Core 2K/6K audio) | 2 audio (~15 KB + ~30 KB) per kartu | ~45 KB | ~45 MB | **Ya untuk ~1.100 kartu** (deck 6K penuh perlu pilih sebagian / berhenti rapi saat kuota penuh) |
+| **Deck mining manga / anime bergambar** (crop gelembung <= 1024 px WebP/JPEG + audio) | 1 gambar terkompresi (~40–90 KB) + 1 audio (~25 KB) | ~85 KB | ~85 MB | **Ya untuk ~550–600 kartu mining** |
+
+### 5.3 Keputusan Arsitektur Tahap B3
+
+1. **Apakah sinkronisasi media kartu layak di bawah Supabase Free Plan (1 GB Storage, 5 GB uncached egress)?**
+   - **Ya — dengan syarat ketat:** bersifat ***opt-in* per akun (default nonaktif)**, **dibatasi kuota keras di sisi server**, **content-addressed (deduplikasi SHA-256)**, gambar di-resize di klien, dan **unduhan bersifat *on-demand* (tidak *eager prefetch*)** lalu di-cache permanen di IndexedDB.
+   - Tanpa kuota keras & opt-in, satu deck anime/Core 6K bermedia penuh (150–400 MB) akan langsung menghabiskan 1 GB Free Plan hanya oleh 2–3 pengguna.
+2. **Konstanta Default Konservatif (terpusat di `src/lib/sync/mediaConfig.ts`):**
+   - **Kuota per akun:** **50 MB** (`52.428.800` byte) — aman untuk 5–15 pengguna aktif opt-in di Free Plan 1 GB, dan mudah diturunkan (mis. 15–20 MB) bila pengguna opt-in melampaui 20 akun.
+   - **Batas per berkas:** **3 MB** audio (`3.145.728` byte) dan **1,5 MB** gambar raster sesudah resize (`1.572.864` byte).
+   - **Resize gambar sisi klien:** maksimal **1024 px** pada sisi terpanjang (pertahankan berkas asli jika sudah `<= 1024 px` dan <= 1,5 MB).
+   - **Konkurensi transfer:** maksimal **3 unggahan/unduhan paralel**.
+3. **Apa yang Tetap Lokal & Panduan Pengguna:**
+   - **Tetap lokal (tidak pernah disinkronkan di B3):** buku/novel (EPUB/TXT), halaman manga (CBZ/ZIP/gambar), cache OCR, dan kamus Yomitan (alasan ukuran puluhan–ratusan MB per berkas serta hak cipta konten pengguna).
+   - **Panduan pengguna (ditampilkan di Pengaturan & Kebijakan Privasi):** *"Buku, manga, dan kamus tetap tersimpan lokal di perangkat ini — impor ulang berkasnya jika kamu berpindah ke perangkat baru."*
+

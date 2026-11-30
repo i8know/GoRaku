@@ -10,6 +10,11 @@ import { useSyncStore } from "../store/useSyncStore";
 import { CURRENT_CONSENT_VERSION, isSupabaseConfigured, normalizeJlptLevel } from "../lib/supabase";
 import { listDictionaries, type DictionaryRecord } from "../lib/lexiconDb";
 import { clearAllReviewLogs, type SyncEntity } from "../lib/deckDb";
+import { formatBytes } from "../lib/deckStats";
+import {
+  getLocalDeviceStorageSummary,
+  type LocalDeviceStorageSummary,
+} from "../lib/localStorageSummary";
 import { flushReviewStorageWrites } from "../lib/reviewStorage";
 import {
   downloadScheduleBackupJson,
@@ -106,8 +111,22 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const [size, setSize] = useState(settings.size);
   const [dictModalOpen, setDictModalOpen] = useState(false);
   const [dictionaries, setDictionaries] = useState<DictionaryRecord[]>([]);
+  const [localStorageSummary, setLocalStorageSummary] = useState<LocalDeviceStorageSummary | null>(null);
+  const [loadingLocalStorage, setLoadingLocalStorage] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const importFileRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshLocalStorageSummary = async () => {
+    setLoadingLocalStorage(true);
+    try {
+      const next = await getLocalDeviceStorageSummary();
+      setLocalStorageSummary(next);
+    } catch {
+      // Abaikan kegagalan baca penyimpanan
+    } finally {
+      setLoadingLocalStorage(false);
+    }
+  };
 
   const handleExportSchedule = async () => {
     try {
@@ -134,6 +153,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
 
   useEffect(() => {
     void listDictionaries().then(setDictionaries).catch(() => {});
+    void refreshLocalStorageSummary();
   }, []);
 
   const handleSave = async () => {
@@ -346,6 +366,135 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
               </p>
             </>
           )}
+        </section>
+
+        <section className="st-card" id="penyimpanan-lokal" aria-labelledby="settings-local-storage-heading">
+          <div className="st-title">
+            <span><Icon name="deck" size={18} /></span>
+            <div>
+              <h2 id="settings-local-storage-heading">Penyimpanan di perangkat ini</h2>
+              <p>Pemakaian IndexedDB &amp; media lokal pada peramban ini (hanya baca)</p>
+            </div>
+          </div>
+
+          {localStorageSummary?.estimate && localStorageSummary.estimate.quota > 0 ? (
+            <div className="st-storage-meter">
+              <div className="st-storage-meter-head">
+                <strong>Total terpakai di peramban</strong>
+                <span>
+                  {formatBytes(localStorageSummary.estimate.usage)} /{" "}
+                  {formatBytes(localStorageSummary.estimate.quota)} (
+                  {Math.min(
+                    100,
+                    Math.round(
+                      (localStorageSummary.estimate.usage / localStorageSummary.estimate.quota) * 100,
+                    ),
+                  )}
+                  %)
+                </span>
+              </div>
+              <div
+                className="st-storage-bar"
+                role="progressbar"
+                aria-label="Pemakaian penyimpanan peramban"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(
+                  100,
+                  Math.round(
+                    (localStorageSummary.estimate.usage / localStorageSummary.estimate.quota) * 100,
+                  ),
+                )}
+              >
+                <span
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        (localStorageSummary.estimate.usage / localStorageSummary.estimate.quota) *
+                          100,
+                      ),
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="st-note">
+              {loadingLocalStorage
+                ? "Menghitung pemakaian penyimpanan lokal…"
+                : "Estimasi kuota peramban tidak tersedia di lingkungan ini."}
+            </p>
+          )}
+
+          <div className="st-row">
+            <div>
+              <strong>Media kartu</strong>
+              <small>Audio &amp; gambar kartu flashcard</small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.cardMedia.count.toLocaleString("id-ID")} berkas · ${formatBytes(localStorageSummary.cardMedia.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <div>
+              <strong>Buku / novel</strong>
+              <small>EPUB &amp; TXT di Perpustakaan</small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.novels.count.toLocaleString("id-ID")} buku · ${formatBytes(localStorageSummary.novels.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <div>
+              <strong>Halaman manga</strong>
+              <small>
+                {localStorageSummary
+                  ? `${localStorageSummary.manga.booksCount.toLocaleString("id-ID")} judul manga`
+                  : "Manga lokal"}
+              </small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.manga.pagesCount.toLocaleString("id-ID")} halaman · ${formatBytes(localStorageSummary.manga.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <div>
+              <strong>Kamus Yomitan</strong>
+              <small>
+                {localStorageSummary
+                  ? `${localStorageSummary.dictionaries.termCount.toLocaleString("id-ID")} entri`
+                  : "Kamus lokal"}
+              </small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.dictionaries.count.toLocaleString("id-ID")} kamus · ${localStorageSummary.dictionaries.estimated ? "~" : ""}${formatBytes(localStorageSummary.dictionaries.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <p className="st-note" style={{ margin: 0 }}>
+              Buku, manga, dan kamus tidak disinkronkan ke server — impor ulang berkasnya jika kamu berpindah ke perangkat baru.
+            </p>
+            <Button
+              className="outline-button"
+              disabled={loadingLocalStorage}
+              onClick={() => void refreshLocalStorageSummary()}
+            >
+              <Icon name="refresh" size={14} /> {loadingLocalStorage ? "Menghitung…" : "Perbarui"}
+            </Button>
+          </div>
         </section>
 
         <section className="st-card">
