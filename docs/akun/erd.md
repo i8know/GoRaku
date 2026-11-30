@@ -1,6 +1,6 @@
-# Entity Relationship Diagram (ERD) — GoRaku Fase B1 & B2
+# Entity Relationship Diagram (ERD) — GoRaku Fase B1, B2 & B3
 
-Diagram di bawah memodelkan seluruh tabel PostgreSQL pada schema `public` (dengan `ENABLE` + `FORCE ROW LEVEL SECURITY`) beserta kolom sinkronisasi Fase B2 (`client_updated_at`, `srs_cards.deleted_at`, `daily_counters.reset_at`) dan relasinya terhadap `auth.users` milik Supabase Auth.
+Diagram di bawah memodelkan seluruh tabel PostgreSQL pada schema `public` (dengan `ENABLE` + `FORCE ROW LEVEL SECURITY`) beserta kolom sinkronisasi Fase B2 (`client_updated_at`, `srs_cards.deleted_at`, `daily_counters.reset_at`), tabel media kartu Fase B3 (`media_objects`, `deck_media`), bucket privat `storage.buckets('card-media')`, dan relasinya terhadap `auth.users` milik Supabase Auth.
 
 ```mermaid
 erDiagram
@@ -11,7 +11,10 @@ erDiagram
   AUTH_USERS ||--o{ SRS_CARDS : "owns (cascade)"
   AUTH_USERS ||--o{ REVIEW_LOGS : "owns (cascade)"
   AUTH_USERS ||--o{ DAILY_COUNTERS : "owns (cascade)"
+  AUTH_USERS ||--o{ MEDIA_OBJECTS : "owns (cascade)"
+  AUTH_USERS ||--o{ DECK_MEDIA : "owns (cascade)"
   DECKS ||--o{ CARDS : "(user_id, deck_id) cascade"
+  MEDIA_OBJECTS ||--o{ DECK_MEDIA : "ref-counted by (user_id, hash)"
 
   AUTH_USERS {
     uuid id PK
@@ -103,13 +106,36 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+
+  MEDIA_OBJECTS {
+    uuid user_id PK,FK
+    text hash PK
+    bigint size
+    text mime
+    text status
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  DECK_MEDIA {
+    uuid user_id PK,FK
+    text deck_id PK
+    text name PK
+    text hash
+    bigint size
+    text mime
+    bigint client_updated_at
+    bigint deleted_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
 ```
 
-## Ringkasan RPC Merge Atomik (Fase B2)
+## Ringkasan RPC Merge Atomik & Kuota Media (Fase B2 & B3)
 
-Seluruh fungsi pada migrasi `202611270001_sync_b2.sql` berjalan dengan `SECURITY INVOKER`, `SET search_path = public`, hak eksekusi hanya untuk `authenticated` (dicabut dari `public` dan `anon`), selalu memaksa `user_id = (select auth.uid())`, serta mengembalikan `{ applied, skipped, rejected[] }` agar satu baris tidak valid (CHECK/FK) tidak menggagalkan seluruh batch:
+Seluruh fungsi pada migrasi `202611270001_sync_b2.sql` dan `202611300001_media_b3.sql` berjalan dengan `SECURITY INVOKER`, `SET search_path = public`, hak eksekusi hanya untuk `authenticated` (dicabut dari `public` dan `anon`), selalu memaksa `user_id = (select auth.uid())`, serta mengembalikan `{ applied, skipped, rejected[] }` untuk operasi batch sinkronisasi:
 
-| RPC | Aturan Merge Per Baris | Indeks Keyset Pull |
+| RPC | Aturan Merge / Kuota | Indeks Pendukung |
 | :--- | :--- | :--- |
 | `sync_upsert_settings(jsonb)` | LWW ketat pada `client_updated_at` (`>` menang; seri pertahankan server) | `(user_id, updated_at desc)` |
 | `sync_upsert_decks(jsonb)` | LWW ketat pada `client_updated_at`, termasuk tombstone `deleted_at` | `(user_id, updated_at asc, id asc)` |
@@ -117,3 +143,9 @@ Seluruh fungsi pada migrasi `202611270001_sync_b2.sql` berjalan dengan `SECURITY
 | `sync_upsert_srs(jsonb)` | `last_review` lebih besar menang, seri → `reps` lebih besar; hidup hanya bila `deleted_at IS NULL` atau `last_review > deleted_at` | `(user_id, updated_at asc, deck_id asc, card_id asc)` |
 | `sync_upsert_counters(jsonb)` | `reset_at` lebih besar mereset counter ke epoch baru; `reset_at` sama → `GREATEST(...)` | `(user_id, updated_at asc, deck_id asc, study_day asc)` |
 | `sync_insert_review_logs(jsonb)` | Append-only `ON CONFLICT (user_id, device_id, card_id, reviewed_at) DO NOTHING` | `(user_id, id asc)` |
+| `sync_upsert_deck_media(jsonb)` | LWW ketat pada `client_updated_at`, mendukung tombstone `deleted_at` (epoch ms) | `(user_id, updated_at asc, deck_id asc, name asc)` & parsial `(user_id, hash) WHERE deleted_at IS NULL` |
+| `media_reserve(hash, size, mime)` | Kunci advisory per akun, cek kuota 50 MB & batas per berkas, deduplikasi hash, sisipkan status `reserved` (syarat policy `INSERT` di `storage.objects`) | `(user_id, status, updated_at asc)` |
+| `media_commit(hash)` | Verifikasi objek ada di `storage.objects`, rekonsiliasi ukuran aktual, ubah status ke `stored` | PK `(user_id, hash)` |
+| `media_gc(grace_s, stale_s)` | Hapus baris `media_objects` tanpa referensi `deck_media` aktif + reservasi basi; kembalikan `paths[]` untuk dihapus lewat Storage API `.remove()` | `(user_id, status, updated_at asc)` & parsial `deck_media_user_hash_live_idx` |
+| `media_quota_status()` | Kembalikan `{ used_bytes, quota_bytes, stored_count, reserved_count }` untuk UI kuota | `(user_id, status, updated_at asc)` |
+| `media_purge_all_metadata()` | Tombstone seluruh `deck_media` aktif & hapus `media_objects` milik pemanggil untuk aksi "Hapus media saya dari server" | PK `(user_id, hash)` |
