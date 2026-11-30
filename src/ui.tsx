@@ -89,8 +89,32 @@ export function Tabs<T extends string>({ items, value, onChange }: { items: read
   );
 }
 
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} className={`pg-toggle ${on ? "on" : ""}`} onClick={() => onChange(!on)}><i /></button>;
+export function Toggle({
+  on,
+  onChange,
+  label,
+  disabled,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      className={`pg-toggle ${on ? "on" : ""}`}
+      onClick={() => {
+        if (!disabled) onChange(!on);
+      }}
+    >
+      <i />
+    </button>
+  );
 }
 
 /**

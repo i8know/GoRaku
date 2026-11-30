@@ -13,9 +13,9 @@ export default function PrivacyPolicyPage() {
           className="mb-6 rounded-xl border border-[rgba(185,60,34,0.3)] bg-[rgba(185,60,34,0.08)] px-4 py-3 text-sm text-[var(--tinta)]"
         >
           <strong>Draf — perlu ditinjau.</strong> Dokumen ini merupakan rancangan kebijakan
-          privasi untuk sistem akun dan sinkronisasi data belajar GoRaku (Tahap B2) dan wajib
-          ditinjau oleh pengelola sebelum peluncuran penuh. Versi persetujuan:{" "}
-          <code>{CURRENT_CONSENT_VERSION}</code>.
+          privasi untuk sistem akun, sinkronisasi data belajar, dan sinkronisasi media kartu
+          opsional GoRaku (Tahap B3) serta wajib ditinjau oleh pengelola sebelum peluncuran penuh.
+          Versi persetujuan: <code>{CURRENT_CONSENT_VERSION}</code>.
         </div>
 
         <header className="mb-8 border-b border-[var(--line)] pb-5">
@@ -24,15 +24,15 @@ export default function PrivacyPolicyPage() {
             Kebijakan Privasi
           </h1>
           <p className="mt-2 text-sm text-[var(--tinta-2)]">
-            Transparansi penyimpanan lokal dan sinkronisasi lintas perangkat atas data akun dan
-            progres belajar bahasa Jepang di GoRaku.
+            Transparansi penyimpanan lokal dan sinkronisasi lintas perangkat atas data akun,
+            progres belajar, serta media kartu opsional di GoRaku.
           </p>
         </header>
 
         <div className="grid gap-6 text-sm leading-relaxed text-[var(--tinta-2)]">
           <section>
             <h2 className="text-base font-bold text-[var(--tinta)] mb-2">
-              1. Data yang disinkronkan ke server Supabase (Tahap B2)
+              1. Data yang disinkronkan ke server Supabase (Tahap B2 &amp; B3)
             </h2>
             <p>
               GoRaku bekerja secara <em>local-first</em>: data belajar Anda tetap disimpan di
@@ -54,7 +54,7 @@ export default function PrivacyPolicyPage() {
               <li>
                 <strong>Deck &amp; isi teks kartu (<code>decks</code>, <code>cards</code>):</strong>{" "}
                 judul, hierarki sub-deck, metadata deck, serta isi teks kartu (kata, bacaan, arti,
-                kalimat, terjemahan, tag, dan nama referensi media — <em>tanpa</em> berkas media).
+                kalimat, terjemahan, tag, dan nama referensi media).
               </li>
               <li>
                 <strong>Jadwal FSRS, riwayat ulasan &amp; counter harian</strong> (
@@ -62,11 +62,25 @@ export default function PrivacyPolicyPage() {
                 status stabilitas/kesulitan FSRS, catatan ulasan per kartu beserta ID perangkat acak
                 (<code>device_id</code>), dan hitungan kartu baru/ulasan harian.
               </li>
+              <li>
+                <strong>Berkas media kartu — opsional / <em>opt-in</em> (Tahap B3):</strong>{" "}
+                nonaktif secara bawaan. Hanya apabila Anda secara sadar mengaktifkan sakelar{" "}
+                <em>Sinkronkan media kartu</em> di Pengaturan setelah menyetujui versi kebijakan
+                ini, audio pelafalan dan gambar raster kartu (termasuk potongan gelembung manga pada
+                kartu) akan divalidasi dengan <em>magic bytes</em> (berkas SVG dan skrip ditolak),
+                diubah ukurannya bila melebihi 1024 px, lalu diunggah ke bucket privat{" "}
+                <code>card-media</code> dengan jalur beralamat hash konten (
+                <code>&lt;user_id&gt;/&lt;sha256&gt;</code> tanpa nama berkas asli) beserta metadata
+                pemetaan di <code>media_objects</code> dan <code>deck_media</code>. Kuota bawaan
+                adalah <strong>50 MB per akun</strong> (maks. 3 MB/audio, 1,5 MB/gambar). Objek
+                yang tidak lagi dirujuk oleh kartu mana pun dibersihkan melalui{" "}
+                <em>garbage collection</em> berkala atau tombol <em>Bersihkan penyimpanan</em>.
+              </li>
             </ul>
             <p className="mt-2">
-              Pengunggahan data belajar tidak akan dimulai sebelum Anda menyetujui versi kebijakan
-              terbaru ini. Anda juga dapat menjeda sinkronisasi kapan saja pada perangkat tertentu
-              melalui menu Pengaturan.
+              Pengunggahan data belajar maupun media kartu tidak akan dimulai sebelum Anda
+              menyetujui versi kebijakan terbaru ini. Anda dapat menjeda sinkronisasi atau
+              mematikan sinkronisasi media kartu kapan saja melalui menu Pengaturan.
             </p>
           </section>
 
@@ -77,20 +91,21 @@ export default function PrivacyPolicyPage() {
             <p>
               Data berikut tetap terisolasi per akun hanya di penyimpanan peramban perangkat ini (
               <code>localStorage</code> dan <code>IndexedDB</code>) dan{" "}
-              <strong>tidak diunggah ke server</strong> pada Tahap B2:
+              <strong>tidak diunggah ke server</strong>:
             </p>
             <ul className="list-disc pl-5 mt-2 grid gap-1">
               <li>
-                <strong>Berkas media kartu:</strong> audio pelafalan dan gambar kartu (dari impor{" "}
-                <code>.apkg</code> maupun potongan gelembung manga). Kartu tetap tampil normal di
-                perangkat lain dengan pemberitahuan media lokal dan cadangan suara sistem (TTS).
-              </li>
-              <li>
                 <strong>Buku, novel &amp; manga:</strong> seluruh berkas EPUB/TXT/CBZ, halaman
-                manga, dan cache OCR.
+                manga, dan cache OCR (impor ulang berkasnya jika Anda berpindah ke perangkat baru).
               </li>
               <li>
                 <strong>Kamus Yomitan:</strong> seluruh paket kamus yang Anda impor.
+              </li>
+              <li>
+                <strong>Berkas media kartu saat opsi media nonaktif:</strong> apabila Anda tidak
+                menyalakan sinkronisasi media kartu, audio dan gambar kartu tetap lokal saja dan
+                kartu di perangkat lain tetap tampil normal dengan pemberitahuan media lokal serta
+                cadangan suara sistem (TTS).
               </li>
               <li>
                 <strong>Data lokal lainnya:</strong> antrean Sentence Mining (<code>minedQueue</code>
@@ -113,18 +128,26 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="text-base font-bold text-[var(--tinta)] mb-2">
-              4. Hak Anda atas Data (Ekspor &amp; Penghapusan Akun)
+              4. Hak Anda atas Data (Ekspor, Hapus Media Server &amp; Penghapusan Akun)
             </h2>
             <ul className="list-disc pl-5 grid gap-1.5">
               <li>
                 <strong>Ekspor data:</strong> Anda dapat mengunduh profil, pengaturan, deck,
-                kartu, progres SRS, serta metadata buku &amp; kamus dalam format JSON kapan saja
-                melalui halaman Profil.
+                kartu, pemetaan media kartu (nama, ukuran, hash SHA-256, tipe MIME), progres SRS,
+                serta metadata buku &amp; kamus dalam format JSON kapan saja melalui halaman Profil.
+              </li>
+              <li>
+                <strong>Hapus media saya dari server:</strong> Melalui menu{" "}
+                <strong>Pengaturan → Penyimpanan media</strong>, Anda dapat menghapus seluruh objek
+                media akun Anda dari bucket privat <code>card-media</code> dan metadata server kapan
+                saja tanpa menghapus salinan media lokal di perangkat ini.
               </li>
               <li>
                 <strong>Hapus akun permanen:</strong> Melalui menu Profil, Anda dapat menghapus
-                akun Supabase (<code>auth.users</code> dan seluruh baris terhubung via CASCADE)
-                sekaligus membersihkan seluruh penyimpanan lokal akun tersebut di peramban ini.
+                akun Supabase. Server akan menghapus terlebih dahulu seluruh berkas media Anda di
+                bucket Storage <code>card-media</code>, kemudian menghapus <code>auth.users</code>{" "}
+                dan seluruh baris basis data terhubung via CASCADE, sekaligus membersihkan seluruh
+                penyimpanan lokal akun tersebut di peramban ini.
               </li>
             </ul>
           </section>
