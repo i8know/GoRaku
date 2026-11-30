@@ -7,8 +7,9 @@ import {
   useReviewStoreHydrated,
   waitForReviewStoreHydration,
 } from "../store/useReviewStore";
-import { getMedia, type StoredCard } from "../lib/deckDb";
+import type { StoredCard } from "../lib/deckDb";
 import { loadDeckCards } from "../lib/deckCards";
+import { ensureMediaAvailable } from "../lib/sync/mediaSync";
 import { loadHydratedSessionQueue, selectLearnMoreBatch } from "../lib/sessionQueue";
 import {
   classifyReviewKeyEvent,
@@ -27,6 +28,53 @@ import { speakJapanese } from "../lib/tts";
 
 type ReviewCard = ReviewSessionCard;
 type UndoHistoryItem = ReviewUndoItem;
+export type MediaSlotStatus = "loading" | "ready" | "missing" | "offline" | "over_quota" | "failed";
+
+export function describeMissingMediaSlot(
+  slot: "audio" | "sentenceAudio" | "image",
+  status: MediaSlotStatus | undefined,
+): { text: string; canRetry: boolean } | null {
+  if (!status || status === "ready") return null;
+  const isAudio = slot !== "image";
+  if (status === "loading") {
+    return {
+      text: isAudio ? "Mengunduh audio asli… (suara sistem tetap siap)" : "Mengunduh gambar kartu…",
+      canRetry: false,
+    };
+  }
+  if (status === "over_quota") {
+    return {
+      text: isAudio
+        ? "Audio tidak diunggah karena kuota penuh · memakai suara sistem."
+        : "Gambar tidak diunggah karena kuota penyimpanan media penuh.",
+      canRetry: false,
+    };
+  }
+  if (status === "offline") {
+    return {
+      text: isAudio
+        ? "Offline · audio asli belum tersimpan di perangkat ini (memakai suara sistem)."
+        : "Offline · gambar belum tersimpan di perangkat ini.",
+      canRetry: true,
+    };
+  }
+  if (status === "failed") {
+    return {
+      text: isAudio
+        ? "Gagal mengunduh audio asli · memakai suara sistem."
+        : "Gagal mengunduh gambar kartu.",
+      canRetry: true,
+    };
+  }
+  return {
+    text: isAudio
+      ? slot === "audio"
+        ? "Audio asli hanya di perangkat sumber · memakai suara sistem."
+        : "Audio kalimat asli hanya di perangkat sumber · memakai suara sistem."
+      : "Gambar hanya tersimpan di perangkat sumber.",
+    canRetry: false,
+  };
+}
 
 export function ReviewGradeButtons({
   isDrill,
@@ -68,7 +116,12 @@ export default function ReviewPage() {
   const [showAnswer, setShowAnswer] = useState(false);
   const [history, setHistory] = useState<UndoHistoryItem[]>([]);
   const [media, setMedia] = useState<{ audio?: string; sentenceAudio?: string; image?: string }>({});
-  const [missingMedia, setMissingMedia] = useState<{ audio?: boolean; sentenceAudio?: boolean; image?: boolean }>({});
+  const [mediaStatus, setMediaStatus] = useState<{
+    audio?: MediaSlotStatus;
+    sentenceAudio?: MediaSlotStatus;
+    image?: MediaSlotStatus;
+  }>({});
+  const [mediaRetryTick, setMediaRetryTick] = useState(0);
   const [playing, setPlaying] = useState<"word" | "sentence" | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const drillSeqRef = useRef(0);
@@ -104,41 +157,61 @@ export default function ReviewPage() {
     // Queue is intentionally built once per deck; SRS updates during the session must not reshuffle it.
   }, [deck?.id, reviewHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Resolve media blobs for the current card (supports both .apkg media and manga bubble crops).
+  // Resolve media blobs for the current card (local cache first, then on-demand B3 download with SHA-256 check).
   useEffect(() => {
     setMedia({});
-    setMissingMedia({});
-    if (!card || !deck) return;
+    if (!card || !deck) {
+      setMediaStatus({});
+      return;
+    }
     let alive = true;
     const urls: string[] = [];
     const lookupDeckId = card.deckId || deck.id;
+
+    const initialStatus: {
+      audio?: MediaSlotStatus;
+      sentenceAudio?: MediaSlotStatus;
+      image?: MediaSlotStatus;
+    } = {};
+    for (const k of ["audio", "sentenceAudio", "image"] as const) {
+      if (card[k]) initialStatus[k] = "loading";
+    }
+    setMediaStatus(initialStatus);
+
     (async () => {
-      const out: typeof media = {};
-      const missing: typeof missingMedia = {};
-      for (const k of ["audio", "sentenceAudio", "image"] as const) {
-        const name = card[k];
-        if (!name) continue;
-        const blob = await getMedia(lookupDeckId, name).catch(() => undefined);
-        if (!blob) {
-          missing[k] = true;
-          continue;
-        }
-        const url = URL.createObjectURL(blob);
-        urls.push(url);
-        out[k] = url;
-      }
-      if (alive) {
-        setMedia(out);
-        setMissingMedia(missing);
-      } else {
-        urls.forEach((u) => URL.revokeObjectURL(u));
-      }
+      const slots = (["audio", "sentenceAudio", "image"] as const).filter((k) => Boolean(card[k]));
+      await Promise.all(
+        slots.map(async (k) => {
+          const name = card[k]!;
+          const res = await ensureMediaAvailable(lookupDeckId, name).catch(
+            () => ({ status: "failed" as const }),
+          );
+          if (!alive) return;
+          if (res.status === "ready" && res.blob) {
+            const url = URL.createObjectURL(res.blob);
+            urls.push(url);
+            setMedia((prev) => ({ ...prev, [k]: url }));
+            setMediaStatus((prev) => ({ ...prev, [k]: "ready" }));
+          } else {
+            const mapped: MediaSlotStatus =
+              res.status === "offline"
+                ? "offline"
+                : res.status === "over_quota"
+                  ? "over_quota"
+                  : res.status === "failed"
+                    ? "failed"
+                    : "missing";
+            setMediaStatus((prev) => ({ ...prev, [k]: mapped }));
+          }
+        }),
+      );
     })();
+
     return () => {
       alive = false;
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [card, deck]);
+  }, [card, deck, mediaRetryTick]);
 
   const stopAudio = () => {
     audioRef.current?.pause();
@@ -397,6 +470,10 @@ export default function ReviewPage() {
     desiredRetention: settings.desiredRetention,
   });
 
+  const audioNotice = describeMissingMediaSlot("audio", mediaStatus.audio);
+  const sentenceAudioNotice = describeMissingMediaSlot("sentenceAudio", mediaStatus.sentenceAudio);
+  const imageNotice = describeMissingMediaSlot("image", mediaStatus.image);
+
   return (
     <div className="review-container">
       <div className="review-header flex-wrap gap-2">
@@ -466,30 +543,56 @@ export default function ReviewPage() {
             <button
               className={`review-audio-btn ${playing === "word" ? "rv-playing" : ""}`}
               onClick={() => (playing === "word" ? stopAudio() : play("word"))}
-              aria-label={missingMedia.audio ? "Putar pengucapan kata (suara sistem)" : "Putar audio"}
-              title={
-                missingMedia.audio
-                  ? "Audio asli belum tersinkron di perangkat ini · memakai suara sistem (R)"
-                  : "Putar pengucapan kata (R)"
-              }
+              aria-label={audioNotice ? "Putar pengucapan kata (suara sistem)" : "Putar audio"}
+              title={audioNotice ? audioNotice.text : "Putar pengucapan kata (R)"}
             >
               <Icon name="volume" size={22} />
             </button>
           </div>
-          {missingMedia.audio && (
-            <p className="rv-missing-media" role="note">
-              Audio asli hanya di perangkat sumber · memakai suara sistem.
+          {audioNotice && (
+            <p className="rv-missing-media" role="note" aria-live="polite">
+              <span>{audioNotice.text}</span>
+              {audioNotice.canRetry && (
+                <button
+                  type="button"
+                  className="rv-retry-btn"
+                  onClick={() => setMediaRetryTick((n) => n + 1)}
+                >
+                  Coba lagi
+                </button>
+              )}
             </p>
           )}
           {showAnswer && (
             <div className="review-answer">
-              {media.image ? (
-                <img className="rv-image" src={media.image} alt="" />
-              ) : missingMedia.image ? (
-                <p className="rv-missing-media" role="note">
-                  <Icon name="eye" size={13} /> Gambar hanya tersimpan di perangkat sumber (media belum disinkronkan).
-                </p>
-              ) : null}
+              {card.image && (
+                <div className={`rv-media-frame${media.image ? " is-ready" : ""}`}>
+                  {media.image ? (
+                    <img
+                      className="rv-image"
+                      src={media.image}
+                      alt=""
+                      onError={() => {
+                        setMedia((prev) => ({ ...prev, image: undefined }));
+                        setMediaStatus((prev) => ({ ...prev, image: "failed" }));
+                      }}
+                    />
+                  ) : imageNotice ? (
+                    <p className="rv-missing-media" role="note" aria-live="polite">
+                      <Icon name="eye" size={13} /> <span>{imageNotice.text}</span>
+                      {imageNotice.canRetry && (
+                        <button
+                          type="button"
+                          className="rv-retry-btn"
+                          onClick={() => setMediaRetryTick((n) => n + 1)}
+                        >
+                          Coba lagi
+                        </button>
+                      )}
+                    </p>
+                  ) : null}
+                </div>
+              )}
               {card.meaning && <p className="review-meaning" dangerouslySetInnerHTML={{ __html: sanitizeInline(card.meaning) }} />}
               {(card.sentence || card.translation) && (
                 <div className="review-context">
@@ -500,19 +603,24 @@ export default function ReviewPage() {
                         className={`rv-mini-audio ${playing === "sentence" ? "rv-playing" : ""}`}
                         onClick={() => play("sentence")}
                         aria-label="Putar audio kalimat"
-                        title={
-                          missingMedia.sentenceAudio
-                            ? "Audio kalimat asli belum tersedia di perangkat ini · memakai suara sistem"
-                            : "Dengarkan kalimat"
-                        }
+                        title={sentenceAudioNotice ? sentenceAudioNotice.text : "Dengarkan kalimat"}
                       >
                         <Icon name="volume" size={15} />
                       </button>
                     </div>
                   )}
-                  {missingMedia.sentenceAudio && (
-                    <p className="rv-missing-media" role="note">
-                      Audio kalimat asli hanya di perangkat sumber · memakai suara sistem.
+                  {sentenceAudioNotice && (
+                    <p className="rv-missing-media" role="note" aria-live="polite">
+                      <span>{sentenceAudioNotice.text}</span>
+                      {sentenceAudioNotice.canRetry && (
+                        <button
+                          type="button"
+                          className="rv-retry-btn"
+                          onClick={() => setMediaRetryTick((n) => n + 1)}
+                        >
+                          Coba lagi
+                        </button>
+                      )}
                     </p>
                   )}
                   {card.translation && <p className="review-translation" dangerouslySetInnerHTML={{ __html: sanitizeInline(card.translation) }} />}

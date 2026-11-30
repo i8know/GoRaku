@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { deckDexie, getCards, type ReviewLogEntry } from "./deckDb";
+import { deckDexie, getAllLiveDeckMedia, getCards, type ReviewLogEntry } from "./deckDb";
 import {
   clearLegacyLocalData,
   getLegacyAdoptedBy,
@@ -17,6 +17,7 @@ import { switchUserStorageScope } from "./userScopeCoordinator";
 import { clearScopedLocalDataForUser } from "./userStorageScope";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
+import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { useReviewStore } from "../store/useReviewStore";
 import { useSyncStore } from "../store/useSyncStore";
 
@@ -67,6 +68,14 @@ export interface UserAccountExportPayload {
     activity: ReturnType<typeof useReviewStore.getState>["activity"];
     reviewLogs: ReviewLogEntry[];
   };
+  mediaMapping: Array<{
+    deckId: string;
+    name: string;
+    hash: string;
+    size: number;
+    mime: string;
+  }>;
+  mediaNote: string;
 }
 
 /**
@@ -138,6 +147,20 @@ export async function buildUserAccountExportJson(
     dictionaries = [];
   }
 
+  let mediaMapping: UserAccountExportPayload["mediaMapping"] = [];
+  try {
+    const liveMedia = await getAllLiveDeckMedia();
+    mediaMapping = liveMedia.map((m) => ({
+      deckId: m.deckId,
+      name: m.name,
+      hash: m.hash,
+      size: m.size,
+      mime: m.mime,
+    }));
+  } catch {
+    mediaMapping = [];
+  }
+
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -163,6 +186,9 @@ export async function buildUserAccountExportJson(
       activity: reviewState.activity,
       reviewLogs,
     },
+    mediaMapping,
+    mediaNote:
+      "Berkas biner media kartu (audio/gambar) tidak dibundel di dalam berkas JSON ini agar ukuran tetap ringkas; pemetaan nama, ukuran, tipe MIME, dan hash SHA-256 tercantum di mediaMapping, dan berkas media yang disinkronkan tetap tersedia melalui aplikasi GoRaku.",
   };
 }
 
@@ -247,6 +273,7 @@ export async function deleteCurrentUserAccount(options?: {
   // Penghapusan di server berhasil -> bersihkan seluruh data lokal milik user ini tanpa menghapus data akun lain
   const adoptedLegacyByThisUser = getLegacyAdoptedBy() === userId;
   useSyncStore.getState().resetSyncState();
+  useMediaSyncStore.getState().resetMediaSyncState();
   await Promise.allSettled([flushReviewStorageWrites()]);
   await switchUserStorageScope(null);
   await clearScopedLocalDataForUser(userId);

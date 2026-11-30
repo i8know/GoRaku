@@ -366,7 +366,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
             await deleteCards(commitMeta.deckId, commitMeta.writtenCardIds, { rollbackOnly: true });
           }
           if (commitMeta.writtenMediaNames.length > 0) {
-            await deleteMedia(commitMeta.deckId, commitMeta.writtenMediaNames);
+            await deleteMedia(commitMeta.deckId, commitMeta.writtenMediaNames, { rollbackOnly: true });
           }
         }
       } catch {

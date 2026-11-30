@@ -3,6 +3,8 @@ import { Icon, Button } from "../ui";
 import { draftFromCard, textToHtml, type CardDraft } from "../lib/deckCards";
 import { renderJapanese } from "../lib/ankiText";
 import type { StoredCard } from "../lib/deckDb";
+import { ensureMediaAvailable } from "../lib/sync/mediaSync";
+import { speakJapanese } from "../lib/tts";
 
 interface Props {
   deckTitle: string;
@@ -20,7 +22,50 @@ export default function CardEditorModal({ deckTitle, card, onClose, onSave, onDe
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [mediaPreview, setMediaPreview] = useState<{
+    audio?: { status: string; url?: string };
+    sentenceAudio?: { status: string; url?: string };
+    image?: { status: string; url?: string };
+  }>({});
+  const [mediaRetry, setMediaRetry] = useState(0);
   const wordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!card || (!card.audio && !card.sentenceAudio && !card.image)) {
+      setMediaPreview({});
+      return;
+    }
+    let alive = true;
+    const urls: string[] = [];
+    const nextInit: typeof mediaPreview = {};
+    if (card.audio) nextInit.audio = { status: "loading" };
+    if (card.sentenceAudio) nextInit.sentenceAudio = { status: "loading" };
+    if (card.image) nextInit.image = { status: "loading" };
+    setMediaPreview(nextInit);
+
+    (async () => {
+      for (const slot of ["audio", "sentenceAudio", "image"] as const) {
+        const name = card[slot];
+        if (!name) continue;
+        const res = await ensureMediaAvailable(card.deckId, name).catch(
+          () => ({ status: "failed" as const, blob: undefined }),
+        );
+        if (!alive) return;
+        if (res.status === "ready" && res.blob) {
+          const url = URL.createObjectURL(res.blob);
+          urls.push(url);
+          setMediaPreview((prev) => ({ ...prev, [slot]: { status: "ready", url } }));
+        } else {
+          setMediaPreview((prev) => ({ ...prev, [slot]: { status: res.status } }));
+        }
+      }
+    })();
+
+    return () => {
+      alive = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [card, mediaRetry]);
 
   const set = (k: keyof CardDraft) => (e: { target: { value: string } }) => setDraft((d) => ({ ...d, [k]: e.target.value }));
   const valid = draft.word.trim().length > 0 && (draft.meaning.trim().length > 0 || draft.sentence.trim().length > 0);
@@ -113,6 +158,85 @@ export default function CardEditorModal({ deckTitle, card, onClose, onSave, onDe
                 {!draft.meaning && !draft.sentence && <p className="imp-trans">Isi arti atau kalimat untuk sisi belakang.</p>}
               </div>
             </div>
+            {editing && card && (card.audio || card.sentenceAudio || card.image) && (
+              <div className="ce-media-strip" aria-live="polite">
+                <span className="imp-sub">Lampiran media</span>
+                {card.image && (
+                  <div className="ce-media-item">
+                    {mediaPreview.image?.status === "ready" && mediaPreview.image.url ? (
+                      <img
+                        src={mediaPreview.image.url}
+                        alt=""
+                        className="ce-media-thumb"
+                        onError={() =>
+                          setMediaPreview((p) => ({ ...p, image: { status: "failed" } }))
+                        }
+                      />
+                    ) : (
+                      <small>
+                        <Icon name="eye" size={12} />{" "}
+                        {mediaPreview.image?.status === "loading"
+                          ? "Mengunduh gambar…"
+                          : mediaPreview.image?.status === "over_quota"
+                            ? "Gambar melebihi kuota media"
+                            : mediaPreview.image?.status === "failed"
+                              ? "Gagal mengunduh gambar"
+                              : mediaPreview.image?.status === "offline"
+                                ? "Offline · gambar belum tersedia"
+                                : "Gambar hanya di perangkat sumber"}
+                      </small>
+                    )}
+                    {(mediaPreview.image?.status === "failed" || mediaPreview.image?.status === "offline") && (
+                      <button type="button" className="rv-retry-btn" onClick={() => setMediaRetry((n) => n + 1)}>
+                        Coba lagi
+                      </button>
+                    )}
+                  </div>
+                )}
+                {(["audio", "sentenceAudio"] as const).map((slot) => {
+                  const name = card[slot];
+                  if (!name) return null;
+                  const st = mediaPreview[slot]?.status ?? "missing";
+                  const label = slot === "audio" ? "Audio kata" : "Audio kalimat";
+                  return (
+                    <div key={slot} className="ce-media-item">
+                      <button
+                        type="button"
+                        className="rv-retry-btn"
+                        onClick={() => {
+                          const src = mediaPreview[slot]?.url;
+                          if (src) {
+                            void new Audio(src).play().catch(() => {});
+                          } else {
+                            speakJapanese(slot === "audio" ? draft.reading || draft.word : draft.sentence);
+                          }
+                        }}
+                      >
+                        <Icon name="volume" size={12} /> {label}
+                      </button>
+                      <small>
+                        {st === "ready"
+                          ? "Tersedia lokal"
+                          : st === "loading"
+                            ? "Mengunduh…"
+                            : st === "over_quota"
+                              ? "Melebihi kuota (suara sistem)"
+                              : st === "failed"
+                                ? "Gagal unduh (suara sistem)"
+                                : st === "offline"
+                                  ? "Offline (suara sistem)"
+                                  : "Hanya di perangkat sumber (suara sistem)"}
+                      </small>
+                      {(st === "failed" || st === "offline") && (
+                        <button type="button" className="rv-retry-btn" onClick={() => setMediaRetry((n) => n + 1)}>
+                          Coba lagi
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <p className="ce-tip"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> untuk {editing ? "menyimpan" : "simpan & tambah lagi"}</p>
           </aside>
         </div>

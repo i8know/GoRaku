@@ -5,6 +5,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mergeCounterRecord, mergeLwwRecord, mergeSrsRecord } from "../merge";
 import { parseDeletedAtMs } from "../mappers";
+import {
+  DEFAULT_MEDIA_QUOTA_BYTES,
+  isAllowedMediaMime,
+  maxBytesForMime,
+  MEDIA_BUCKET_NAME,
+} from "../mediaConfig";
+import { isValidSha256Hex } from "../mediaValidation";
 import type { SRSCard } from "../../srs";
 
 interface StoredServerSettings {
@@ -77,6 +84,27 @@ interface StoredServerLog {
   updated_at: string;
 }
 
+interface StoredServerMediaObject {
+  user_id: string;
+  hash: string;
+  size: number;
+  mime: string;
+  status: "reserved" | "stored";
+  updated_at: string;
+}
+
+interface StoredServerDeckMedia {
+  user_id: string;
+  deck_id: string;
+  name: string;
+  hash: string;
+  size: number;
+  mime: string;
+  client_updated_at: number;
+  deleted_at: number | null;
+  updated_at: string;
+}
+
 export interface MockSyncServerOptions {
   onRpc?: (fn: string, rows: unknown[], callIndex: number) => { data?: unknown; error?: unknown } | void;
   onSelect?: (table: string, callIndex: number) => { data?: unknown[]; error?: unknown } | void;
@@ -90,10 +118,17 @@ export class MockSyncServer {
   srs = new Map<string, StoredServerSrs>();
   counters = new Map<string, StoredServerCounter>();
   logs: StoredServerLog[] = [];
+  mediaObjects = new Map<string, StoredServerMediaObject>();
+  deckMedia = new Map<string, StoredServerDeckMedia>();
+  storageObjects = new Map<string, { bytes: Uint8Array; mime: string }>();
+  mediaQuotaBytes = DEFAULT_MEDIA_QUOTA_BYTES;
   nextLogId = 1;
   clockMs = 1_764_200_000_000;
   rpcCallCount = 0;
   selectCallCount = 0;
+  storageUploadCount = 0;
+  storageDownloadCount = 0;
+  storageRemoveCount = 0;
   refreshCalls = 0;
 
   private tickIso(): string {
@@ -104,11 +139,207 @@ export class MockSyncServer {
   createClientForUser(userId: string, opts: MockSyncServerOptions = {}): SupabaseClient {
     const server = this;
 
-    const rpc = async (fn: string, args: { p_rows?: unknown[] }) => {
+    const rpc = async (fn: string, args: Record<string, unknown> = {}) => {
       server.rpcCallCount += 1;
       const rows = Array.isArray(args?.p_rows) ? args.p_rows : [];
       const hooked = opts.onRpc?.(fn, rows, server.rpcCallCount);
       if (hooked) return { data: hooked.data ?? null, error: hooked.error ?? null };
+
+      // Phase B3 Media RPCs
+      if (fn === "media_reserve") {
+        const hash = String(args.p_hash ?? "").trim().toLowerCase();
+        const size = Math.round(Number(args.p_size ?? 0));
+        const mime = String(args.p_mime ?? "").trim().toLowerCase();
+        if (!isValidSha256Hex(hash)) {
+          return { data: { ok: false, code: "INVALID_HASH", reason: "Hash tidak valid." }, error: null };
+        }
+        if (!isAllowedMediaMime(mime)) {
+          return { data: { ok: false, code: "UNSUPPORTED_MIME", reason: "MIME tidak diizinkan." }, error: null };
+        }
+        if (size < 1 || size > maxBytesForMime(mime)) {
+          return { data: { ok: false, code: "FILE_TOO_LARGE", reason: "Ukuran melebihi batas." }, error: null };
+        }
+        const used = [...server.mediaObjects.values()]
+          .filter((o) => o.user_id === userId)
+          .reduce((s, o) => s + o.size, 0);
+        const pk = `${userId}::${hash}`;
+        const existing = server.mediaObjects.get(pk);
+        if (existing) {
+          if (existing.status === "stored") {
+            return {
+              data: {
+                ok: true,
+                status: "stored",
+                needs_upload: false,
+                deduped: true,
+                path: `${userId}/${hash}`,
+                used_bytes: used,
+                quota_bytes: server.mediaQuotaBytes,
+              },
+              error: null,
+            };
+          }
+          if (used - existing.size + size > server.mediaQuotaBytes) {
+            return {
+              data: {
+                ok: false,
+                code: "QUOTA_EXCEEDED",
+                reason: "Kuota penyimpanan media akun telah penuh.",
+                used_bytes: used,
+                quota_bytes: server.mediaQuotaBytes,
+              },
+              error: null,
+            };
+          }
+          existing.size = size;
+          existing.mime = mime;
+          existing.updated_at = server.tickIso();
+          return {
+            data: {
+              ok: true,
+              status: "reserved",
+              needs_upload: true,
+              deduped: false,
+              path: `${userId}/${hash}`,
+              used_bytes: used - existing.size + size,
+              quota_bytes: server.mediaQuotaBytes,
+            },
+            error: null,
+          };
+        }
+        if (used + size > server.mediaQuotaBytes) {
+          return {
+            data: {
+              ok: false,
+              code: "QUOTA_EXCEEDED",
+              reason: "Kuota penyimpanan media akun telah penuh.",
+              used_bytes: used,
+              quota_bytes: server.mediaQuotaBytes,
+            },
+            error: null,
+          };
+        }
+        server.mediaObjects.set(pk, {
+          user_id: userId,
+          hash,
+          size,
+          mime,
+          status: "reserved",
+          updated_at: server.tickIso(),
+        });
+        return {
+          data: {
+            ok: true,
+            status: "reserved",
+            needs_upload: true,
+            deduped: false,
+            path: `${userId}/${hash}`,
+            used_bytes: used + size,
+            quota_bytes: server.mediaQuotaBytes,
+          },
+          error: null,
+        };
+      }
+
+      if (fn === "media_commit") {
+        const hash = String(args.p_hash ?? "").trim().toLowerCase();
+        const pk = `${userId}::${hash}`;
+        const existing = server.mediaObjects.get(pk);
+        if (!existing) {
+          return { data: { ok: false, code: "NOT_RESERVED", reason: "Reservasi tidak ditemukan." }, error: null };
+        }
+        const obj = server.storageObjects.get(`${userId}/${hash}`);
+        if (!obj) {
+          return { data: { ok: false, code: "OBJECT_NOT_FOUND", reason: "Objek belum ada di Storage." }, error: null };
+        }
+        existing.size = obj.bytes.byteLength;
+        existing.status = "stored";
+        existing.updated_at = server.tickIso();
+        const used = [...server.mediaObjects.values()]
+          .filter((o) => o.user_id === userId)
+          .reduce((s, o) => s + o.size, 0);
+        return {
+          data: {
+            ok: true,
+            status: "stored",
+            hash,
+            size: existing.size,
+            used_bytes: used,
+            quota_bytes: server.mediaQuotaBytes,
+          },
+          error: null,
+        };
+      }
+
+      if (fn === "media_gc") {
+        const paths: string[] = [];
+        let freed = 0;
+        const liveHashes = new Set(
+          [...server.deckMedia.values()]
+            .filter((d) => d.user_id === userId && d.deleted_at === null)
+            .map((d) => d.hash),
+        );
+        for (const [pk, obj] of [...server.mediaObjects.entries()]) {
+          if (obj.user_id !== userId) continue;
+          if (obj.status === "reserved" || !liveHashes.has(obj.hash)) {
+            paths.push(`${userId}/${obj.hash}`);
+            freed += obj.size;
+            server.mediaObjects.delete(pk);
+          }
+        }
+        const used = [...server.mediaObjects.values()]
+          .filter((o) => o.user_id === userId)
+          .reduce((s, o) => s + o.size, 0);
+        return {
+          data: {
+            deleted_count: paths.length,
+            freed_bytes: freed,
+            paths,
+            used_bytes: used,
+            quota_bytes: server.mediaQuotaBytes,
+          },
+          error: null,
+        };
+      }
+
+      if (fn === "media_quota_status") {
+        const mine = [...server.mediaObjects.values()].filter((o) => o.user_id === userId);
+        return {
+          data: {
+            used_bytes: mine.reduce((s, o) => s + o.size, 0),
+            quota_bytes: server.mediaQuotaBytes,
+            stored_count: mine.filter((o) => o.status === "stored").length,
+            reserved_count: mine.filter((o) => o.status === "reserved").length,
+          },
+          error: null,
+        };
+      }
+
+      if (fn === "media_purge_all_metadata") {
+        const nowMs = Date.now();
+        for (const dm of server.deckMedia.values()) {
+          if (dm.user_id === userId && dm.deleted_at === null) {
+            const ts = Math.max(nowMs, dm.client_updated_at + 1);
+            dm.deleted_at = ts;
+            dm.client_updated_at = ts;
+            dm.hash = "";
+            dm.size = 0;
+            dm.mime = "";
+            dm.updated_at = server.tickIso();
+          }
+        }
+        const paths: string[] = [];
+        for (const [pk, obj] of [...server.mediaObjects.entries()]) {
+          if (obj.user_id === userId) {
+            paths.push(`${userId}/${obj.hash}`);
+            server.mediaObjects.delete(pk);
+          }
+        }
+        return {
+          data: { deleted_count: paths.length, paths, used_bytes: 0, quota_bytes: server.mediaQuotaBytes },
+          error: null,
+        };
+      }
 
       let applied = 0;
       let skipped = 0;
@@ -360,6 +591,49 @@ export class MockSyncServer {
           });
           applied += 1;
         }
+      } else if (fn === "sync_upsert_deck_media") {
+        for (const raw of rows) {
+          const r = raw as Record<string, unknown>;
+          const deckId = String(r.deck_id ?? "");
+          const name = String(r.name ?? "");
+          const key = `${deckId}::${name}`;
+          const hash = String(r.hash ?? "").trim().toLowerCase();
+          const mime = String(r.mime ?? "").trim().toLowerCase();
+          const size = Math.round(Number(r.size ?? 0));
+          const delAt = r.deleted_at === null || r.deleted_at === undefined ? null : Math.round(Number(r.deleted_at));
+          const incomingTs = Math.max(0, Math.round(Number(r.client_updated_at ?? 0)));
+
+          if (!deckId || !name || deckId.length > 128 || name.length > 255) {
+            rejected.push({ key, code: "23514", reason: "deck_media_len_chk" });
+            continue;
+          }
+          if (delAt === null && (!isValidSha256Hex(hash) || !isAllowedMediaMime(mime) || size < 1 || size > maxBytesForMime(mime))) {
+            rejected.push({ key, code: "23514", reason: "deck_media_chk" });
+            continue;
+          }
+          const pk = `${userId}::${key}`;
+          const existing = server.deckMedia.get(pk);
+          const merged = mergeLwwRecord(
+            existing ? { client_updated_at: existing.client_updated_at } : null,
+            { client_updated_at: incomingTs },
+          );
+          if (merged.winner === "incoming") {
+            server.deckMedia.set(pk, {
+              user_id: userId,
+              deck_id: deckId,
+              name,
+              hash: delAt !== null ? "" : hash,
+              size: delAt !== null ? 0 : size,
+              mime: delAt !== null ? "" : mime,
+              client_updated_at: incomingTs,
+              deleted_at: delAt,
+              updated_at: server.tickIso(),
+            });
+            applied += 1;
+          } else {
+            skipped += 1;
+          }
+        }
       }
 
       return { data: { applied, skipped, rejected }, error: null };
@@ -389,6 +663,8 @@ export class MockSyncServer {
           rows = [...server.counters.values()].filter((r) => r.user_id === userId).map((r) => ({ ...r }));
         } else if (table === "review_logs") {
           rows = server.logs.filter((r) => r.user_id === userId).map((r) => ({ ...r }));
+        } else if (table === "deck_media") {
+          rows = [...server.deckMedia.values()].filter((r) => r.user_id === userId).map((r) => ({ ...r }));
         }
 
         rows = rows.filter((row) => filters.every((f) => f(row)));
@@ -490,9 +766,71 @@ export class MockSyncServer {
       return builder;
     };
 
+    const storage = {
+      from: (bucket: string) => ({
+        upload: async (path: string, body: Blob | Uint8Array, upOpts?: { contentType?: string; upsert?: boolean }) => {
+          server.storageUploadCount += 1;
+          if (bucket !== MEDIA_BUCKET_NAME) {
+            return { data: null, error: { statusCode: 404, message: "Bucket not found" } };
+          }
+          const prefix = `${userId}/`;
+          if (!path.startsWith(prefix)) {
+            return { data: null, error: { statusCode: 403, message: "new row violates row-level security policy" } };
+          }
+          const hash = path.slice(prefix.length);
+          const reservation = server.mediaObjects.get(`${userId}::${hash}`);
+          if (!reservation || reservation.status !== "reserved") {
+            return { data: null, error: { statusCode: 403, message: "new row violates row-level security policy" } };
+          }
+          if (server.storageObjects.has(path) && !upOpts?.upsert) {
+            return { data: null, error: { statusCode: 409, message: "The resource already exists" } };
+          }
+          const bytes = body instanceof Blob ? new Uint8Array(await body.arrayBuffer()) : new Uint8Array(body);
+          if (bytes.byteLength > reservation.size) {
+            return { data: null, error: { statusCode: 403, message: "new row violates row-level security policy" } };
+          }
+          server.storageObjects.set(path, { bytes, mime: upOpts?.contentType ?? reservation.mime });
+          return { data: { path }, error: null };
+        },
+        download: async (path: string) => {
+          server.storageDownloadCount += 1;
+          if (bucket !== MEDIA_BUCKET_NAME || !path.startsWith(`${userId}/`)) {
+            return { data: null, error: { statusCode: 403, message: "permission denied" } };
+          }
+          const obj = server.storageObjects.get(path);
+          if (!obj) {
+            return { data: null, error: { statusCode: 404, message: "Object not found" } };
+          }
+          return { data: new Blob([new Uint8Array(obj.bytes)], { type: obj.mime }), error: null };
+        },
+        remove: async (paths: string[]) => {
+          server.storageRemoveCount += 1;
+          const removed: Array<{ name: string }> = [];
+          for (const p of paths) {
+            if (bucket === MEDIA_BUCKET_NAME && p.startsWith(`${userId}/`) && server.storageObjects.delete(p)) {
+              removed.push({ name: p });
+            }
+          }
+          return { data: removed, error: null };
+        },
+        list: async (prefix: string, listOpts?: { limit?: number; offset?: number }) => {
+          if (bucket !== MEDIA_BUCKET_NAME || prefix !== userId) {
+            return { data: [], error: null };
+          }
+          const all = [...server.storageObjects.keys()]
+            .filter((k) => k.startsWith(`${userId}/`))
+            .map((k) => ({ name: k.slice(userId.length + 1) }));
+          const start = listOpts?.offset ?? 0;
+          const lim = listOpts?.limit ?? 100;
+          return { data: all.slice(start, start + lim), error: null };
+        },
+      }),
+    };
+
     return {
       rpc,
       from,
+      storage,
       auth: {
         refreshSession: async () => {
           server.refreshCalls += 1;
@@ -503,13 +841,15 @@ export class MockSyncServer {
     } as unknown as SupabaseClient;
   }
 
-  /** Simulasikan penghapusan akun CASCADE di server (untuk uji Task 7). */
+  /** Simulasikan penghapusan akun CASCADE di server (untuk uji Task 7 & B3 Task 6). */
   deleteAllUserData(userId: string): void {
     this.settings.delete(userId);
     for (const k of [...this.decks.keys()]) if (k.startsWith(`${userId}::`)) this.decks.delete(k);
     for (const k of [...this.cards.keys()]) if (k.startsWith(`${userId}::`)) this.cards.delete(k);
     for (const k of [...this.srs.keys()]) if (k.startsWith(`${userId}::`)) this.srs.delete(k);
     for (const k of [...this.counters.keys()]) if (k.startsWith(`${userId}::`)) this.counters.delete(k);
+    for (const k of [...this.mediaObjects.keys()]) if (k.startsWith(`${userId}::`)) this.mediaObjects.delete(k);
+    for (const k of [...this.deckMedia.keys()]) if (k.startsWith(`${userId}::`)) this.deckMedia.delete(k);
     this.logs = this.logs.filter((l) => l.user_id !== userId);
   }
 
@@ -519,7 +859,15 @@ export class MockSyncServer {
     for (const r of this.cards.values()) if (r.user_id === userId) n++;
     for (const r of this.srs.values()) if (r.user_id === userId) n++;
     for (const r of this.counters.values()) if (r.user_id === userId) n++;
+    for (const r of this.mediaObjects.values()) if (r.user_id === userId) n++;
+    for (const r of this.deckMedia.values()) if (r.user_id === userId) n++;
     n += this.logs.filter((l) => l.user_id === userId).length;
+    return n;
+  }
+
+  countStorageObjectsForUser(userId: string): number {
+    let n = 0;
+    for (const k of this.storageObjects.keys()) if (k.startsWith(`${userId}/`)) n++;
     return n;
   }
 }

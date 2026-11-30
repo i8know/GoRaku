@@ -1,10 +1,14 @@
 // Supabase Edge Function: Menghapus akun pengguna yang sedang terautentikasi.
 // Menggunakan JWT pemanggil (auth.getUser()) untuk memverifikasi identitas,
-// lalu memakai SUPABASE_SERVICE_ROLE_KEY hanya di lingkungan server Edge Function
-// untuk menghapus user terkait di `auth.users` (data public.* terhapus lewat ON DELETE CASCADE).
+// lalu memakai SUPABASE_SERVICE_ROLE_KEY hanya di lingkungan server Edge Function untuk:
+// 1. Menghapus seluruh objek media milik pengguna di bucket privat `card-media` (`<user_id>/*`)
+//    lewat Storage API (karena menghapus `auth.users` TIDAK meng-cascade ke objek Storage).
+// 2. Hanya bila pembersihan Storage sukses total, menghapus user terkait di `auth.users`
+//    (seluruh baris public.* ikut terhapus lewat ON DELETE CASCADE).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { CARD_MEDIA_BUCKET, purgeUserStoragePrefix } from "./storagePurge.ts";
 
 const BASE_CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers":
@@ -133,7 +137,8 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 2. Hapus hanya pengguna yang terverifikasi memakai hak admin di lingkungan server
+    // 2. Bersihkan seluruh objek Storage milik pengguna SEBELUM menghapus `auth.users`
+    //    Jika gagal, hentikan & kembalikan 500 agar tidak pernah meninggalkan berkas yatim (orphan).
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
       auth: {
         persistSession: false,
@@ -141,6 +146,23 @@ Deno.serve(async (req: Request) => {
       },
     });
 
+    const storagePurge = await purgeUserStoragePrefix(
+      supabaseAdmin.storage.from(CARD_MEDIA_BUCKET),
+      user.id,
+    );
+    if (!storagePurge.ok) {
+      console.error("[delete-account] storage purge failed");
+      return jsonResponse(
+        {
+          error:
+            "Gagal membersihkan berkas media akun dari penyimpanan. Akun tidak dihapus — silakan coba lagi.",
+        },
+        500,
+        cors.headers,
+      );
+    }
+
+    // 3. Hapus hanya pengguna yang terverifikasi memakai hak admin di lingkungan server
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(
       user.id,
     );
@@ -155,7 +177,11 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse(
-      { deleted: true, userId: user.id },
+      {
+        deleted: true,
+        userId: user.id,
+        removedMediaObjects: storagePurge.removedCount,
+      },
       200,
       cors.headers,
     );

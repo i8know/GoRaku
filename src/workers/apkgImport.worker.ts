@@ -555,7 +555,7 @@ async function handleCommitImport(options: WorkerCommitOptions) {
         }
       } else {
         await deleteCards(deckId, newlyAddedCardIds, { rollbackOnly: true });
-        await deleteMedia(deckId, writtenMediaNames);
+        await deleteMedia(deckId, writtenMediaNames, { rollbackOnly: true });
       }
     } catch {
       /* ignore rollback error */

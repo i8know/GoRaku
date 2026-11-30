@@ -5,22 +5,40 @@ import SignOutButton from "../components/SignOutButton";
 import { deriveSyncPresentation } from "../components/SyncStatusBadge";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
+import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { useReviewStore } from "../store/useReviewStore";
 import { useSyncStore } from "../store/useSyncStore";
 import { CURRENT_CONSENT_VERSION, isSupabaseConfigured, normalizeJlptLevel } from "../lib/supabase";
 import { listDictionaries, type DictionaryRecord } from "../lib/lexiconDb";
 import { clearAllReviewLogs, type SyncEntity } from "../lib/deckDb";
+import { formatBytes } from "../lib/deckStats";
+import {
+  getLocalDeviceStorageSummary,
+  type LocalDeviceStorageSummary,
+} from "../lib/localStorageSummary";
 import { flushReviewStorageWrites } from "../lib/reviewStorage";
 import {
   downloadScheduleBackupJson,
   importScheduleBackup,
 } from "../lib/scheduleBackup";
 import {
+  getPerDeckMediaUsage,
+  purgeAllServerMedia,
+  refreshMediaQueueCounts,
+  refreshMediaQuotaStatus,
+  retryMediaUploadQueue,
+  runMediaGc,
+  setMediaSyncEnabled,
+  type PerDeckMediaUsage,
+} from "../lib/sync/mediaSync";
+import {
   dismissQuarantinedItem,
   retryQuarantinedItem,
   setSyncPausedOnDevice,
   syncNow,
 } from "../lib/sync/syncController";
+
+export const PURGE_SERVER_MEDIA_CONFIRMATION_WORD = "HAPUS MEDIA";
 
 const SYNC_ENTITY_LABELS: Record<SyncEntity, string> = {
   settings: "Pengaturan",
@@ -29,6 +47,7 @@ const SYNC_ENTITY_LABELS: Record<SyncEntity, string> = {
   srs_cards: "Jadwal SRS",
   daily_counters: "Counter Harian",
   review_logs: "Riwayat Ulasan",
+  deck_media: "Media Kartu",
 };
 
 function formatSyncTimestamp(ts: number | null): string {
@@ -66,8 +85,22 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const syncPausedOnDevice = useSyncStore((s) => s.pausedOnDevice);
   const syncProgress = useSyncStore((s) => s.progress);
 
+  const mediaEnabled = useMediaSyncStore((s) => s.enabled);
+  const mediaUsedBytes = useMediaSyncStore((s) => s.usedBytes);
+  const mediaQuotaBytes = useMediaSyncStore((s) => s.quotaBytes);
+  const mediaStoredCount = useMediaSyncStore((s) => s.storedCount);
+  const mediaTransferring = useMediaSyncStore((s) => s.transferring);
+  const mediaProgress = useMediaSyncStore((s) => s.progress);
+  const mediaQueueCounts = useMediaSyncStore((s) => s.queueCounts);
+  const mediaLastQuotaMessage = useMediaSyncStore((s) => s.lastQuotaMessage);
+  const mediaLastError = useMediaSyncStore((s) => s.lastError);
+
   const syncAvailable = authStatus === "signedIn" && (authConfigured || isSupabaseConfigured);
   const syncConsentPending = authProfile?.consent_version !== CURRENT_CONSENT_VERSION;
+  const mediaUsedPct = Math.min(
+    100,
+    Math.round((mediaUsedBytes / Math.max(1, mediaQuotaBytes)) * 100),
+  );
   const syncView = deriveSyncPresentation({
     status: syncStatus,
     pendingCount: syncPendingCount,
@@ -79,8 +112,13 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   });
 
   useEffect(() => {
-    if (location.hash === "#sinkronisasi" && typeof document !== "undefined") {
-      document.getElementById("sinkronisasi")?.scrollIntoView({ behavior: "auto", block: "start" });
+    if (
+      (location.hash === "#sinkronisasi" || location.hash === "#penyimpanan-media") &&
+      typeof document !== "undefined"
+    ) {
+      document
+        .getElementById(location.hash.slice(1))
+        ?.scrollIntoView({ behavior: "auto", block: "start" });
     }
   }, [location.hash]);
 
@@ -106,8 +144,35 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const [size, setSize] = useState(settings.size);
   const [dictModalOpen, setDictModalOpen] = useState(false);
   const [dictionaries, setDictionaries] = useState<DictionaryRecord[]>([]);
+  const [localStorageSummary, setLocalStorageSummary] = useState<LocalDeviceStorageSummary | null>(null);
+  const [loadingLocalStorage, setLoadingLocalStorage] = useState(false);
+  const [deckMediaUsage, setDeckMediaUsage] = useState<PerDeckMediaUsage[]>([]);
+  const [runningMediaGc, setRunningMediaGc] = useState(false);
+  const [purgeOpen, setPurgeOpen] = useState(false);
+  const [purgeInput, setPurgeInput] = useState("");
+  const [purgingMedia, setPurgingMedia] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const importFileRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshMediaPanelData = async () => {
+    await Promise.all([
+      refreshMediaQueueCounts().catch(() => {}),
+      getPerDeckMediaUsage().then(setDeckMediaUsage).catch(() => setDeckMediaUsage([])),
+      syncAvailable && !syncConsentPending ? refreshMediaQuotaStatus().catch(() => null) : Promise.resolve(null),
+    ]);
+  };
+
+  const refreshLocalStorageSummary = async () => {
+    setLoadingLocalStorage(true);
+    try {
+      const next = await getLocalDeviceStorageSummary();
+      setLocalStorageSummary(next);
+    } catch {
+      // Abaikan kegagalan baca penyimpanan
+    } finally {
+      setLoadingLocalStorage(false);
+    }
+  };
 
   const handleExportSchedule = async () => {
     try {
@@ -134,7 +199,14 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
 
   useEffect(() => {
     void listDictionaries().then(setDictionaries).catch(() => {});
+    void refreshLocalStorageSummary();
   }, []);
+
+  useEffect(() => {
+    if (!syncAvailable) return;
+    void refreshMediaPanelData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncAvailable, syncConsentPending, mediaEnabled, mediaStoredCount]);
 
   const handleSave = async () => {
     const cleanName = name.trim();
@@ -342,10 +414,402 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
               )}
 
               <p className="st-note mt-2">
-                Media kartu (audio/gambar), buku/novel, manga, dan kamus Yomitan tetap disimpan lokal di perangkat masing-masing.
+                Buku/novel, manga, dan kamus Yomitan tetap disimpan lokal di perangkat masing-masing. Media kartu (audio/gambar) bersifat opsional dan dapat diatur pada bagian Penyimpanan media.
               </p>
             </>
           )}
+        </section>
+
+        <section className="st-card" id="penyimpanan-media" aria-labelledby="settings-media-storage-heading">
+          <div className="st-title">
+            <span><Icon name="volume" size={18} /></span>
+            <div>
+              <h2 id="settings-media-storage-heading">Penyimpanan media</h2>
+              <p>Sinkronisasi opsional audio &amp; gambar kartu dengan kuota per akun</p>
+            </div>
+          </div>
+
+          {!syncAvailable ? (
+            <p className="st-note">
+              Masuk ke akun GoRaku dengan layanan Supabase aktif untuk menyalakan sinkronisasi media kartu (opsional, nonaktif secara bawaan). Buku/novel, halaman manga, dan kamus Yomitan tidak pernah disinkronkan.
+            </p>
+          ) : (
+            <>
+              <div className="st-row">
+                <div>
+                  <strong>Sinkronkan media kartu</strong>
+                  <small>
+                    Nonaktif secara bawaan · unggah audio &amp; gambar kartu ke bucket privat akunmu
+                  </small>
+                </div>
+                <Toggle
+                  on={mediaEnabled}
+                  disabled={syncConsentPending}
+                  onChange={(next) => {
+                    if (syncConsentPending) {
+                      notify("Setujui versi kebijakan privasi terbaru terlebih dahulu");
+                      return;
+                    }
+                    setMediaSyncEnabled(next);
+                    notify(
+                      next
+                        ? "Sinkronisasi media kartu diaktifkan"
+                        : "Sinkronisasi media kartu dimatikan (salinan lokal tetap utuh)",
+                    );
+                  }}
+                  label="Sinkronkan media kartu"
+                />
+              </div>
+
+              {syncConsentPending && (
+                <p className="st-note" role="note">
+                  Setujui versi Kebijakan Privasi terbaru (<code>{CURRENT_CONSENT_VERSION}</code>) terlebih dahulu sebelum mengaktifkan sinkronisasi media kartu.
+                </p>
+              )}
+
+              <div className="st-storage-meter">
+                <div className="st-storage-meter-head">
+                  <strong>Kuota penyimpanan media akun</strong>
+                  <span>
+                    {formatBytes(mediaUsedBytes)} / {formatBytes(mediaQuotaBytes)} ({mediaUsedPct}%)
+                  </span>
+                </div>
+                <div
+                  className="st-storage-bar"
+                  role="progressbar"
+                  aria-label="Kuota penyimpanan media akun"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={mediaUsedPct}
+                >
+                  <span style={{ width: `${mediaUsedPct}%` }} />
+                </div>
+                <small className="st-note" style={{ margin: 0 }}>
+                  {mediaStoredCount.toLocaleString("id-ID")} objek tersimpan di server · tersisa{" "}
+                  {formatBytes(Math.max(0, mediaQuotaBytes - mediaUsedBytes))}
+                </small>
+              </div>
+
+              <div aria-live="polite" style={{ display: "grid", gap: "6px" }}>
+                {mediaTransferring && mediaProgress && (
+                  <p className="st-note" style={{ margin: 0 }}>
+                    {mediaProgress.phase === "upload" ? "Mengunggah media kartu…" : "Mengunduh media kartu…"}{" "}
+                    ({mediaProgress.done}/{mediaProgress.total})
+                  </p>
+                )}
+
+                {(mediaQueueCounts.pending > 0 ||
+                  mediaQueueCounts.uploading > 0 ||
+                  mediaQueueCounts.failed > 0 ||
+                  mediaQueueCounts.overQuota > 0 ||
+                  mediaQueueCounts.rejected > 0) && (
+                  <div className="st-media-queue-pills" aria-label="Status antrean media">
+                    {mediaQueueCounts.pending > 0 && (
+                      <span className="st-media-pill">{mediaQueueCounts.pending} menunggu</span>
+                    )}
+                    {mediaQueueCounts.uploading > 0 && (
+                      <span className="st-media-pill">{mediaQueueCounts.uploading} mengunggah</span>
+                    )}
+                    {mediaQueueCounts.failed > 0 && (
+                      <span className="st-media-pill is-warn">{mediaQueueCounts.failed} gagal</span>
+                    )}
+                    {mediaQueueCounts.overQuota > 0 && (
+                      <span className="st-media-pill is-warn">
+                        {mediaQueueCounts.overQuota} tertahan (kuota penuh)
+                      </span>
+                    )}
+                    {mediaQueueCounts.rejected > 0 && (
+                      <span className="st-media-pill is-warn">
+                        {mediaQueueCounts.rejected} ditolak (tipe/ukuran tidak didukung)
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {(mediaLastQuotaMessage || mediaLastError) && (
+                <div className="sync-alert" role="alert">
+                  <Icon name="alert" size={15} />
+                  <span>{mediaLastQuotaMessage || mediaLastError}</span>
+                </div>
+              )}
+
+              <div>
+                <div className="st-row" style={{ marginBottom: 4 }}>
+                  <div>
+                    <strong>Rincian per deck</strong>
+                    <small>Media kartu yang terpetakan ke penyimpanan akun</small>
+                  </div>
+                </div>
+                {deckMediaUsage.length > 0 ? (
+                  <ul className="st-media-decks">
+                    {deckMediaUsage.map((item) => (
+                      <li key={item.deckId}>
+                        <strong title={item.title}>{item.title}</strong>
+                        <span className="st-storage-val">
+                          {item.fileCount.toLocaleString("id-ID")} berkas · {formatBytes(item.totalBytes)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="st-note" style={{ margin: 0 }}>
+                    Belum ada media kartu yang tersinkron di server.
+                  </p>
+                )}
+              </div>
+
+              <div className="st-actions">
+                {(mediaQueueCounts.failed > 0 || mediaQueueCounts.overQuota > 0) && (
+                  <Button
+                    className="outline-button"
+                    disabled={syncConsentPending}
+                    onClick={() => {
+                      void retryMediaUploadQueue().then(() => {
+                        notify("Mencoba mengunggah ulang antrean media");
+                        void refreshMediaPanelData();
+                      });
+                    }}
+                  >
+                    <Icon name="refresh" size={15} /> Coba lagi antrean
+                  </Button>
+                )}
+
+                <Button
+                  className="outline-button"
+                  disabled={runningMediaGc || syncConsentPending}
+                  onClick={async () => {
+                    setRunningMediaGc(true);
+                    try {
+                      const res = await runMediaGc({ force: true });
+                      await refreshMediaPanelData();
+                      if (res.error) {
+                        notify(`Gagal membersihkan penyimpanan: ${res.error}`);
+                      } else if (res.deletedCount > 0) {
+                        notify(
+                          `Pembersihan selesai: ${res.deletedCount} objek dibebaskan (${formatBytes(res.freedBytes)})`,
+                        );
+                      } else {
+                        notify("Tidak ada objek media tak terpakai di server");
+                      }
+                    } finally {
+                      setRunningMediaGc(false);
+                    }
+                  }}
+                >
+                  <Icon name="sparkle" size={15} />{" "}
+                  {runningMediaGc ? "Membersihkan…" : "Bersihkan penyimpanan"}
+                </Button>
+
+                {!purgeOpen && (
+                  <Button
+                    className="outline-button warn"
+                    disabled={purgingMedia || syncConsentPending}
+                    onClick={() => {
+                      setPurgeInput("");
+                      setPurgeOpen(true);
+                    }}
+                  >
+                    <Icon name="trash" size={15} /> Hapus media saya dari server
+                  </Button>
+                )}
+              </div>
+
+              {purgeOpen && (
+                <div className="st-media-purge-box" role="region" aria-label="Konfirmasi hapus media server">
+                  <p>
+                    Tindakan ini menghapus seluruh objek media kartu akunmu di server Supabase dan
+                    mengosongkan kuota menjadi 0 B. <strong>Salinan media lokal di perangkat ini tetap utuh.</strong>{" "}
+                    Ketik <code>{PURGE_SERVER_MEDIA_CONFIRMATION_WORD}</code> untuk melanjutkan.
+                  </p>
+                  <input
+                    type="text"
+                    value={purgeInput}
+                    onChange={(e) => setPurgeInput(e.target.value)}
+                    placeholder={`Ketik ${PURGE_SERVER_MEDIA_CONFIRMATION_WORD}`}
+                    aria-label={`Ketik ${PURGE_SERVER_MEDIA_CONFIRMATION_WORD} untuk konfirmasi`}
+                    disabled={purgingMedia}
+                  />
+                  <div className="st-actions">
+                    <Button
+                      className="outline-button warn"
+                      disabled={
+                        purgingMedia ||
+                        purgeInput.trim().toUpperCase() !== PURGE_SERVER_MEDIA_CONFIRMATION_WORD
+                      }
+                      onClick={async () => {
+                        setPurgingMedia(true);
+                        try {
+                          const res = await purgeAllServerMedia();
+                          await Promise.all([refreshMediaPanelData(), refreshLocalStorageSummary()]);
+                          if (res.ok) {
+                            setPurgeOpen(false);
+                            setPurgeInput("");
+                            notify(
+                              `Media server berhasil dihapus (${res.deletedCount} objek). Salinan lokal tetap utuh.`,
+                            );
+                          } else {
+                            notify(res.error || "Gagal menghapus media dari server");
+                          }
+                        } finally {
+                          setPurgingMedia(false);
+                        }
+                      }}
+                    >
+                      <Icon name="trash" size={15} />{" "}
+                      {purgingMedia ? "Menghapus…" : "Konfirmasi hapus media server"}
+                    </Button>
+                    <Button
+                      className="outline-button"
+                      disabled={purgingMedia}
+                      onClick={() => {
+                        setPurgeOpen(false);
+                        setPurgeInput("");
+                      }}
+                    >
+                      Batal
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <p className="st-note mt-2">
+                Yang disinkronkan saat aktif: audio dan gambar raster kartu flashcard (kuota bawaan
+                50 MB/akun; audio ≤ 3 MB; gambar ≤ 1,5 MB setelah diubah ukuran ≤ 1024 px; SVG
+                ditolak). Buku/novel, halaman manga, dan kamus Yomitan tetap lokal saja dan tidak
+                pernah diunggah.
+              </p>
+            </>
+          )}
+        </section>
+
+        <section className="st-card" id="penyimpanan-lokal" aria-labelledby="settings-local-storage-heading">
+          <div className="st-title">
+            <span><Icon name="deck" size={18} /></span>
+            <div>
+              <h2 id="settings-local-storage-heading">Penyimpanan di perangkat ini</h2>
+              <p>Pemakaian IndexedDB &amp; media lokal pada peramban ini (hanya baca)</p>
+            </div>
+          </div>
+
+          {localStorageSummary?.estimate && localStorageSummary.estimate.quota > 0 ? (
+            <div className="st-storage-meter">
+              <div className="st-storage-meter-head">
+                <strong>Total terpakai di peramban</strong>
+                <span>
+                  {formatBytes(localStorageSummary.estimate.usage)} /{" "}
+                  {formatBytes(localStorageSummary.estimate.quota)} (
+                  {Math.min(
+                    100,
+                    Math.round(
+                      (localStorageSummary.estimate.usage / localStorageSummary.estimate.quota) * 100,
+                    ),
+                  )}
+                  %)
+                </span>
+              </div>
+              <div
+                className="st-storage-bar"
+                role="progressbar"
+                aria-label="Pemakaian penyimpanan peramban"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(
+                  100,
+                  Math.round(
+                    (localStorageSummary.estimate.usage / localStorageSummary.estimate.quota) * 100,
+                  ),
+                )}
+              >
+                <span
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        (localStorageSummary.estimate.usage / localStorageSummary.estimate.quota) *
+                          100,
+                      ),
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="st-note">
+              {loadingLocalStorage
+                ? "Menghitung pemakaian penyimpanan lokal…"
+                : "Estimasi kuota peramban tidak tersedia di lingkungan ini."}
+            </p>
+          )}
+
+          <div className="st-row">
+            <div>
+              <strong>Media kartu</strong>
+              <small>Audio &amp; gambar kartu flashcard</small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.cardMedia.count.toLocaleString("id-ID")} berkas · ${formatBytes(localStorageSummary.cardMedia.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <div>
+              <strong>Buku / novel</strong>
+              <small>EPUB &amp; TXT di Perpustakaan</small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.novels.count.toLocaleString("id-ID")} buku · ${formatBytes(localStorageSummary.novels.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <div>
+              <strong>Halaman manga</strong>
+              <small>
+                {localStorageSummary
+                  ? `${localStorageSummary.manga.booksCount.toLocaleString("id-ID")} judul manga`
+                  : "Manga lokal"}
+              </small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.manga.pagesCount.toLocaleString("id-ID")} halaman · ${formatBytes(localStorageSummary.manga.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <div>
+              <strong>Kamus Yomitan</strong>
+              <small>
+                {localStorageSummary
+                  ? `${localStorageSummary.dictionaries.termCount.toLocaleString("id-ID")} entri`
+                  : "Kamus lokal"}
+              </small>
+            </div>
+            <span className="st-storage-val">
+              {localStorageSummary
+                ? `${localStorageSummary.dictionaries.count.toLocaleString("id-ID")} kamus · ${localStorageSummary.dictionaries.estimated ? "~" : ""}${formatBytes(localStorageSummary.dictionaries.bytes)}`
+                : "—"}
+            </span>
+          </div>
+
+          <div className="st-row">
+            <p className="st-note" style={{ margin: 0 }}>
+              Buku, manga, dan kamus tidak disinkronkan ke server — impor ulang berkasnya jika kamu berpindah ke perangkat baru.
+            </p>
+            <Button
+              className="outline-button"
+              disabled={loadingLocalStorage}
+              onClick={() => void refreshLocalStorageSummary()}
+            >
+              <Icon name="refresh" size={14} /> {loadingLocalStorage ? "Menghitung…" : "Perbarui"}
+            </Button>
+          </div>
         </section>
 
         <section className="st-card">

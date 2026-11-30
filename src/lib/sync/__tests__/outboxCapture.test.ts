@@ -85,7 +85,7 @@ describe("Task 3 — Dexie v4 & Outbox Capture", () => {
     // Buka ulang dengan DeckDatabase (v4)
     const v4 = new DeckDatabase(legacyDbName);
     await v4.open();
-    expect(v4.verno).toBe(4);
+    expect(v4.verno).toBe(5);
     expect((await v4.kv.get("k1"))?.value).toBe("v1");
     expect(await v4.reviewLogs.count()).toBe(1);
     const cardCount = await new Promise<number>((resolve, reject) => {
@@ -208,6 +208,7 @@ describe("Task 3 — Dexie v4 & Outbox Capture", () => {
       "srs_cards",
       "daily_counters",
       "review_logs",
+      "deck_media",
     ]);
   });
 

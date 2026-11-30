@@ -2,7 +2,20 @@
 // and the SRS store (schedules) in sync. UI code should go through these helpers
 // instead of calling deckDb directly.
 
-import { deleteCards, getCards, getDeckMediaCount, getSyncMeta, listStoredDeckIds, putCards, putMedia, type StoredCard } from "./deckDb";
+import {
+  deleteCards,
+  deleteMedia,
+  getCards,
+  getDeckMediaEntry,
+  getDeckMediaCount,
+  getMedia,
+  getSyncMeta,
+  listStoredDeckIds,
+  putCards,
+  putDeckMediaEntries,
+  putMedia,
+  type StoredCard,
+} from "./deckDb";
 import { sanitizeInline, toPlain } from "./ankiText";
 import { toHiragana } from "./kana";
 import { compressBubbleImageForCard } from "./mangaCoordinates";
@@ -623,18 +636,39 @@ export async function updateCard(card: StoredCard, draft: CardDraft): Promise<St
   return next;
 }
 
+function collectCardMediaNames(cards: readonly StoredCard[]): Set<string> {
+  const names = new Set<string>();
+  for (const c of cards) {
+    if (c.audio) names.add(c.audio);
+    if (c.sentenceAudio) names.add(c.sentenceAudio);
+    if (c.image) names.add(c.image);
+  }
+  return names;
+}
+
 export async function removeCards(deckId: string, ids: string[]): Promise<void> {
+  const idSet = new Set(ids);
+  const allDeckCards = await getCards(deckId);
+  const removedCards = allDeckCards.filter((c) => idSet.has(c.id));
+  const remainingCards = allDeckCards.filter((c) => !idSet.has(c.id));
+  const removedMedia = collectCardMediaNames(removedCards);
+  const stillReferenced = collectCardMediaNames(remainingCards);
+  const unreferencedMedia = [...removedMedia].filter((n) => !stillReferenced.has(n));
+
   await ensureSeedDeckChainQueued(deckId);
   await deleteCards(deckId, ids);
+  if (unreferencedMedia.length > 0) {
+    await deleteMedia(deckId, unreferencedMedia);
+  }
   useReviewStore.getState().forgetCards(deckId, ids);
   await syncTotal(deckId);
 }
 
 /**
- * Memindahkan kartu dari `fromDeckId` ke `toDeckId` secara aman untuk sinkronisasi B2:
- * karena kunci primer kartu di server adalah `(user_id, deck_id, id)`, perpindahan memancarkan
- * tombstone di kunci lama + upsert di kunci baru sekaligus memindahkan status SRS kartu tersebut
- * tanpa kehilangan jadwal maupun menggandakan kartu.
+ * Memindahkan kartu dari `fromDeckId` ke `toDeckId` secara aman untuk sinkronisasi B2 & B3:
+ * karena kunci primer kartu di server adalah `(user_id, deck_id, id)` dan media adalah `(user_id, deck_id, name)`,
+ * perpindahan memancarkan tombstone di kunci lama + upsert di kunci baru sekaligus memindahkan
+ * status SRS, blob media lokal, dan pemetaan `deck_media` (tanpa mengunggah ulang hash yang sama).
  */
 export async function moveCardsBetweenDecks(
   fromDeckId: string,
@@ -648,6 +682,7 @@ export async function moveCardsBetweenDecks(
   const sourceCards = await getCards(fromDeckId);
   const toMove = sourceCards.filter((c) => idSet.has(c.id));
   if (toMove.length === 0) return [];
+  const remainingSourceCards = sourceCards.filter((c) => !idSet.has(c.id));
 
   const movedIds = toMove.map((c) => c.id);
   const movedCards: StoredCard[] = toMove.map((c) => ({ ...c, deckId: toDeckId }));
@@ -656,6 +691,49 @@ export async function moveCardsBetweenDecks(
   await ensureSeedDeckChainQueued(fromDeckId);
 
   const now = Date.now();
+
+  // Pindahkan/salin blob media lokal & re-key pemetaan `deck_media` (dedup hash tanpa unggah ulang)
+  const movedMediaNames = [...collectCardMediaNames(toMove)];
+  const remainingMediaNames = collectCardMediaNames(remainingSourceCards);
+  const blobsToCopy: [string, Blob][] = [];
+  const mappedToUpsert: import("./sync/mappers").DeckMediaEntry[] = [];
+  const unmappedNamesToQueue: string[] = [];
+
+  for (const name of movedMediaNames) {
+    const existingBlob = await getMedia(fromDeckId, name).catch(() => undefined);
+    if (existingBlob) {
+      blobsToCopy.push([name, existingBlob]);
+    }
+    const existingMap = await getDeckMediaEntry(fromDeckId, name).catch(() => undefined);
+    if (existingMap && existingMap.deletedAt === null) {
+      mappedToUpsert.push({
+        deckId: toDeckId,
+        name,
+        hash: existingMap.hash,
+        size: existingMap.size,
+        mime: existingMap.mime,
+        clientUpdatedAt: Math.max(now, existingMap.clientUpdatedAt + 1),
+        deletedAt: null,
+      });
+    } else if (existingBlob) {
+      unmappedNamesToQueue.push(name);
+    }
+  }
+
+  if (blobsToCopy.length > 0) {
+    // Tulis ke deck tujuan tanpa duplikasi antrean untuk item yang sudah punya hash server
+    await putMedia(toDeckId, blobsToCopy, { suppressSync: true });
+    if (unmappedNamesToQueue.length > 0) {
+      const unmappedBlobs = blobsToCopy.filter(([n]) => unmappedNamesToQueue.includes(n));
+      if (unmappedBlobs.length > 0) {
+        await putMedia(toDeckId, unmappedBlobs);
+      }
+    }
+  }
+  if (mappedToUpsert.length > 0) {
+    await putDeckMediaEntries(mappedToUpsert, { enqueueOutbox: true });
+  }
+
   await putCards(movedCards, { clientTs: now });
 
   // Pindahkan status SRS kartu agar jadwal FSRS tidak hilang di perangkat lokal maupun server
@@ -669,6 +747,10 @@ export async function moveCardsBetweenDecks(
   }
 
   await deleteCards(fromDeckId, movedIds, { clientTs: now });
+  const unrefFromSource = movedMediaNames.filter((n) => !remainingMediaNames.has(n));
+  if (unrefFromSource.length > 0) {
+    await deleteMedia(fromDeckId, unrefFromSource, { clientTs: now });
+  }
   if (movedSrsList.length > 0) {
     useReviewStore.getState().forgetCards(fromDeckId, movedIds);
   }

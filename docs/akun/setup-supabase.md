@@ -1,6 +1,6 @@
-# Panduan Setup Supabase & Deploy Produksi GoRaku (Tahap B1)
+# Panduan Setup Supabase & Deploy Produksi GoRaku (Tahap B1–B3)
 
-Dokumen ini menjelaskan langkah konfigurasi proyek Supabase, environment lokal, GitHub Actions, serta pemeriksaan keamanan sebelum merilis Tahap B1 ke produksi.
+Dokumen ini menjelaskan langkah konfigurasi proyek Supabase, environment lokal, GitHub Actions, serta pemeriksaan keamanan sebelum merilis Tahap B1–B3 ke produksi.
 
 ## 1. Environment Variables & Keamanan Kunci
 
@@ -15,9 +15,13 @@ Template tanpa nilai tersedia di `.env.example`.
 
 ## 2. Pengaturan Dashboard Supabase
 
-1. **Skema SQL & RLS:**
-   - Ikuti petunjuk di `supabase/README.md` untuk menerapkan migrasi `supabase/migrations/202611190001_init_accounts_b1.sql`.
-   - Verifikasi isolasi antar-pengguna menggunakan skrip di `supabase/tests/`.
+1. **Skema SQL, Storage & RLS:**
+   - Ikuti petunjuk di `supabase/README.md` untuk menerapkan seluruh migrasi berurutan:
+     - `supabase/migrations/202611190001_init_accounts_b1.sql` (akun & RLS dasar)
+     - `supabase/migrations/202611240001_harden_constraints.sql` (constraint keamanan)
+     - `supabase/migrations/202611270001_sync_b2.sql` (RPC merge sinkronisasi B2)
+     - `supabase/migrations/202611300001_media_b3.sql` (bucket privat `card-media`, tabel `media_objects`/`deck_media`, kebijakan `storage.objects`, RPC kuota keras & GC B3)
+   - Verifikasi isolasi antar-pengguna & kuota menggunakan skrip di `supabase/tests/` terhadap proyek **TES** (bukan produksi).
 2. **Authentication → URL Configuration:**
    - **Site URL:** arahkan ke URL utama produksi Anda (mis. `https://<username>.github.io/GoRaku/`).
    - **Redirect URLs:** tambahkan semua rute pengalihan yang dipakai autentikasi dan reset kata sandi, dengan mempertimbangkan subpath (`APP_BASE_PATH`):
@@ -28,12 +32,17 @@ Template tanpa nilai tersedia di `.env.example`.
 3. **Authentication → Providers:**
    - Pastikan provider **Email** aktif (konfirmasi email aktif agar alur "Cek email kamu" & kirim ulang verifikasi berfungsi).
    - Untuk **Masuk dengan Google**, aktifkan provider **Google**, masukkan Client ID & Client Secret Google Cloud Anda, dan daftarkan Authorized Redirect URI milik proyek Supabase Anda pada Google Cloud Console.
-4. **Edge Function `delete-account`:**
-   - Deploy `supabase/functions/delete-account` ke Supabase Edge Functions:
+4. **Edge Function `delete-account` (Wajib Redeploy pada Tahap B3):**
+   - Deploy / redeploy `supabase/functions/delete-account` (termasuk helper `storagePurge.ts`) ke Supabase Edge Functions setiap kali diperbarui:
      ```bash
-     supabase functions deploy delete-account
+     npx supabase functions deploy delete-account
      ```
-   - Supabase secara otomatis menyuntikkan `SUPABASE_URL`, `SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` ke lingkungan server Deno Edge Function tersebut. Fungsi memverifikasi JWT pemanggil via `auth.getUser()` terlebih dahulu dan hanya menghapus akun pemilik JWT itu sendiri.
+   - Setel secret `ALLOWED_ORIGINS` agar mencakup origin produksi GoRaku (pisahkan dengan koma bila ada beberapa origin, tanpa garis miring di akhir):
+     ```bash
+     npx supabase secrets set ALLOWED_ORIGINS="https://goraku-beta.vercel.app"
+     ```
+   - Supabase secara otomatis menyuntikkan `SUPABASE_URL`, `SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` ke lingkungan server Deno Edge Function tersebut.
+   - **Urutan aman B3:** fungsi memverifikasi JWT pemanggil via `auth.getUser()`, menghapus terlebih dahulu seluruh objek media pengguna pada bucket privat `card-media` (`<user_id>/*`) via Storage API `.list()` + `.remove()`, dan **hanya jika pembersihan Storage sukses total** baru memanggil `auth.admin.deleteUser(user.id)` (yang menghapus seluruh baris `public.*` lewat `ON DELETE CASCADE`). Bila pembersihan Storage gagal, fungsi mengembalikan HTTP `500` tanpa menghapus akun agar tidak meninggalkan berkas yatim (*orphaned files*).
 
 ## 3. GitHub Pages & Content-Security-Policy (CSP)
 
