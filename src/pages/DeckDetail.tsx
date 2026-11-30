@@ -15,7 +15,9 @@ import {
   type CardStateKey,
 } from "../lib/deckStats";
 import { addCards, exportDeck, loadDeckCards, removeCards, splitLevel, updateCard, type CardDraft } from "../lib/deckCards";
-import { deleteDeckData, getMedia, type StoredCard } from "../lib/deckDb";
+import { deleteDeckData, type StoredCard } from "../lib/deckDb";
+import { downloadDeckMedia, ensureMediaAvailable } from "../lib/sync/mediaSync";
+import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { aggregateParentStats, getLeafDescendantDecks, extractLevelCode } from "../lib/deckSubdecks";
 import { toPlain } from "../lib/ankiText";
 import { speakJapanese } from "../lib/tts";
@@ -98,6 +100,9 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
   const [subdeckFilter, setSubdeckFilter] = useState<string>("all");
   const [sort, setSort] = useState<(typeof SORTS)[number]>("Urutan asli");
   const [page, setPage] = useState(0);
+  const [downloadingDeckMedia, setDownloadingDeckMedia] = useState<{ done: number; total: number } | null>(null);
+  const deckMediaAbortRef = useRef<AbortController | null>(null);
+  const mediaSyncEnabled = useMediaSyncStore((s) => s.enabled);
   const plainCacheRef = useRef<Map<string, string>>(new Map());
   const activeAudioRef = useRef<{ audio: HTMLAudioElement; url?: string } | null>(null);
 
@@ -123,17 +128,23 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
     async (c: StoredCard) => {
       stopRowAudio();
       if (!c.audio) return;
-      const blob = await getMedia(c.deckId || deckId, c.audio).catch(() => undefined);
-      if (!blob) {
+      const res = await ensureMediaAvailable(c.deckId || deckId, c.audio).catch(
+        () => ({ status: "failed" as const, blob: undefined }),
+      );
+      if (res.status !== "ready" || !res.blob) {
         const spoken = speakJapanese(c.reading || c.word);
-        notify(
-          spoken
-            ? "Audio asli belum ada di perangkat ini · memutar suara sistem"
-            : "Audio asli hanya tersimpan di perangkat sumber (media tidak disinkronkan)",
-        );
+        const reason =
+          res.status === "offline"
+            ? "Offline · audio asli belum tersedia lokal"
+            : res.status === "failed"
+              ? "Gagal mengunduh audio asli"
+              : res.status === "over_quota"
+                ? "Audio tidak diunggah karena kuota penuh"
+                : "Audio asli hanya tersimpan di perangkat sumber";
+        notify(spoken ? `${reason} · memutar suara sistem` : reason);
         return;
       }
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(res.blob);
       const audio = new Audio(url);
       activeAudioRef.current = { audio, url };
       const cleanup = () => {
@@ -146,6 +157,39 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
     },
     [deckId, notify, stopRowAudio],
   );
+
+  const handleDownloadDeckMedia = useCallback(async () => {
+    if (!deckId) return;
+    if (downloadingDeckMedia) {
+      deckMediaAbortRef.current?.abort();
+      return;
+    }
+    const ctrl = new AbortController();
+    deckMediaAbortRef.current = ctrl;
+    setDownloadingDeckMedia({ done: 0, total: 1 });
+    try {
+      const summary = await downloadDeckMedia(deckId, {
+        signal: ctrl.signal,
+        onProgress: (done, total) => setDownloadingDeckMedia({ done, total }),
+      });
+      if (summary.aborted) {
+        notify(`Unduhan media dibatalkan (${summary.downloaded} berkas tersimpan)`);
+      } else if (summary.total === 0) {
+        notify("Deck ini tidak memiliki berkas media");
+      } else if (summary.downloaded === 0 && summary.failed === 0 && summary.missingRemote === 0) {
+        notify("Semua media deck ini sudah tersedia offline di perangkat ini");
+      } else {
+        const parts = [`${summary.downloaded} media diunduh`];
+        if (summary.bytes > 0) parts.push(formatBytes(summary.bytes));
+        if (summary.failed > 0) parts.push(`${summary.failed} gagal`);
+        if (summary.missingRemote > 0) parts.push(`${summary.missingRemote} hanya di perangkat sumber`);
+        notify(parts.join(" · "));
+      }
+    } finally {
+      deckMediaAbortRef.current = null;
+      setDownloadingDeckMedia(null);
+    }
+  }, [deckId, downloadingDeckMedia, notify]);
 
   const setTab = (t: Tab) => {
     setTabState(t);
@@ -345,6 +389,14 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
             </p>
           </div>
           <div className="dd-hero-actions">
+            {mediaSyncEnabled && (cards?.some((c) => c.audio || c.sentenceAudio || c.image) ?? false) && (
+              <Button className="dd-ghost" onClick={() => void handleDownloadDeckMedia()}>
+                <Icon name="download" size={15} />{" "}
+                {downloadingDeckMedia
+                  ? `Batal unduh (${downloadingDeckMedia.done}/${downloadingDeckMedia.total})`
+                  : "Unduh media deck ini"}
+              </Button>
+            )}
             <Button className="dd-ghost" onClick={() => setEditor({ mode: "add" })}><Icon name="plus" size={15} /> Tambah kartu</Button>
             <Button className="primary-light" onClick={study} disabled={!canStudy}>
               {canStudy ? <>Belajar sekarang <b className="dd-pill">{stats.due}</b> <Icon name="arrow" size={15} /></> : <>Selesai hari ini <Icon name="check" size={15} /></>}

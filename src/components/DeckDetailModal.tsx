@@ -111,8 +111,16 @@ export default function DeckDetailModal({ deck, stats, srsDeck, onClose, onStudy
                       <span className="dk-read" lang="ja">{c.reading}</span>
                       <span className="dk-mean">{toPlain(c.meaning)}</span>
                       <span className="dk-icons">
-                        {c.audio && <Icon name="volume" size={13} />}
-                        {c.image && <Icon name="eye" size={13} />}
+                        {c.audio && (
+                          <span title="Kartu memiliki audio" aria-label="Kartu memiliki audio">
+                            <Icon name="volume" size={13} />
+                          </span>
+                        )}
+                        {c.image && (
+                          <span title="Kartu memiliki gambar" aria-label="Kartu memiliki gambar">
+                            <Icon name="eye" size={13} />
+                          </span>
+                        )}
                       </span>
                       <em className={`dk-state ${st.cls}`}>{st.label}</em>
                     </div>

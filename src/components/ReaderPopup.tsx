@@ -116,6 +116,7 @@ export default function ReaderPopup({
   const [selectedCandidateIdx, setSelectedCandidateIdx] = useState(0);
   const [includeBubbleImage, setIncludeBubbleImage] = useState(true);
   const [bubblePreviewUrl, setBubblePreviewUrl] = useState<string | null>(null);
+  const [bubbleImgError, setBubbleImgError] = useState(false);
   const [customNote, setCustomNote] = useState(
     chapterLabel && chapterLabel !== bookTitle
       ? `${bookTitle} • ${chapterLabel}`
@@ -125,6 +126,7 @@ export default function ReaderPopup({
   const popupRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    setBubbleImgError(false);
     if (!bubbleImageBlob) {
       setBubblePreviewUrl(null);
       return;
@@ -715,11 +717,22 @@ export default function ReaderPopup({
 
                     {includeBubbleImage && (
                       <div className="max-h-36 overflow-hidden rounded-lg border border-black/10 bg-black/5 flex items-center justify-center p-1.5">
-                        <img
-                          src={bubblePreviewUrl}
-                          alt="Crop gelembung dialog manga"
-                          className="max-h-32 object-contain rounded"
-                        />
+                        {bubbleImgError ? (
+                          <p
+                            className="text-[11px] m-0 py-2 px-3 text-center"
+                            style={{ color: "var(--tinta-2)" }}
+                            role="note"
+                          >
+                            Pratinjau gambar gelembung tidak dapat dimuat.
+                          </p>
+                        ) : (
+                          <img
+                            src={bubblePreviewUrl}
+                            alt="Crop gelembung dialog manga"
+                            className="max-h-32 object-contain rounded"
+                            onError={() => setBubbleImgError(true)}
+                          />
+                        )}
                       </div>
                     )}
                   </div>
