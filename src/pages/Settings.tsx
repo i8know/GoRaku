@@ -34,6 +34,7 @@ const SYNC_ENTITY_LABELS: Record<SyncEntity, string> = {
   srs_cards: "Jadwal SRS",
   daily_counters: "Counter Harian",
   review_logs: "Riwayat Ulasan",
+  deck_media: "Media Kartu",
 };
 
 function formatSyncTimestamp(ts: number | null): string {

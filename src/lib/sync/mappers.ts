@@ -8,6 +8,8 @@ import type { SRSCard } from "../srs";
 import { clampDayStartHour, DEFAULT_DAY_START_HOUR, normalizeStudyDayKey } from "../studyDay";
 import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../fsrsScheduler";
 import type { DeckImportMeta, DeckItem, DeckLimitOverride } from "../../store/useAppStore";
+import { isAllowedMediaMime, maxBytesForMime } from "./mediaConfig";
+import { isValidSha256Hex } from "./mediaValidation";
 
 export const SEED_DECK_IDS: ReadonlySet<string> = new Set([
   "1",
@@ -651,5 +653,96 @@ export function settingsFromServerRow(row: unknown): {
       ...(parsedLimits !== undefined ? { deckLimits: parsedLimits } : {}),
     },
     clientUpdatedAt,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Deck Media Mapping (Fase B3 — metadata nama berkas -> SHA-256 objek Storage)
+// ---------------------------------------------------------------------------
+
+export interface DeckMediaEntry {
+  deckId: string;
+  name: string;
+  hash: string;
+  size: number;
+  mime: string;
+  clientUpdatedAt: number;
+  deletedAt: number | null;
+}
+
+export interface ServerDeckMediaPayload {
+  deck_id: string;
+  name: string;
+  hash: string;
+  size: number;
+  mime: string;
+  client_updated_at: number;
+  deleted_at: number | null;
+}
+
+export function deckMediaToServerPayload(entry: DeckMediaEntry): ServerDeckMediaPayload {
+  const deletedAt = entry.deletedAt !== null ? Math.max(0, Math.round(entry.deletedAt)) : null;
+  return {
+    deck_id: entry.deckId,
+    name: entry.name,
+    hash: deletedAt !== null ? "" : entry.hash.toLowerCase(),
+    size: deletedAt !== null ? 0 : Math.max(0, Math.round(entry.size)),
+    mime: deletedAt !== null ? "" : entry.mime.toLowerCase(),
+    client_updated_at: Math.max(0, Math.round(entry.clientUpdatedAt)),
+    deleted_at: deletedAt,
+  };
+}
+
+/**
+ * Memvalidasi baris `deck_media` tak tepercaya dari server sebelum disimpan di Dexie lokal.
+ * Tidak pernah membangun URL atau path dari `name`; hanya menerima hash SHA-256 valid & MIME allowlist.
+ */
+export function deckMediaFromServerRow(row: unknown): DeckMediaEntry | null {
+  if (!isPlainObject(row)) return null;
+  const deckId = typeof row.deck_id === "string" ? row.deck_id.trim() : "";
+  const name = typeof row.name === "string" ? row.name.trim() : "";
+  if (!deckId || deckId.length > 128 || !name || name.length > 255) return null;
+  if (!isSafeKey(deckId) || !isSafeKey(name)) return null;
+
+  const clientUpdatedAt = Math.max(0, Math.round(finiteNumber(row.client_updated_at, -1)));
+  if (clientUpdatedAt < 0) return null;
+
+  const rawDel = row.deleted_at;
+  const deletedAt =
+    rawDel === null || rawDel === undefined
+      ? null
+      : Math.max(0, Math.round(finiteNumber(rawDel, -1)));
+  if (rawDel !== null && rawDel !== undefined && (deletedAt === null || deletedAt < 0)) {
+    return null;
+  }
+
+  if (deletedAt !== null) {
+    return {
+      deckId,
+      name,
+      hash: "",
+      size: 0,
+      mime: "",
+      clientUpdatedAt,
+      deletedAt,
+    };
+  }
+
+  const hash = typeof row.hash === "string" ? row.hash.trim().toLowerCase() : "";
+  const mime = typeof row.mime === "string" ? row.mime.trim().toLowerCase() : "";
+  const size = Math.round(finiteNumber(row.size, 0));
+
+  if (!isValidSha256Hex(hash)) return null;
+  if (!isAllowedMediaMime(mime)) return null;
+  if (size < 1 || size > maxBytesForMime(mime)) return null;
+
+  return {
+    deckId,
+    name,
+    hash,
+    size,
+    mime,
+    clientUpdatedAt,
+    deletedAt: null,
   };
 }

@@ -10,9 +10,19 @@ import {
 } from "../deckDb";
 import { CURRENT_CONSENT_VERSION, isSupabaseConfigured } from "../supabase";
 import { useAuthStore } from "../../store/useAuthStore";
+import { useMediaSyncStore } from "../../store/useMediaSyncStore";
 import { useSyncStore } from "../../store/useSyncStore";
-import { registerOutboxDirtyListener } from "./captureControl";
+import {
+  registerMediaQueueDirtyListener,
+  registerOutboxDirtyListener,
+} from "./captureControl";
 import { getLastSyncAtMeta, runSyncCycle, type SyncCycleResult } from "./engine";
+import {
+  processMediaUploadQueue,
+  refreshMediaQueueCounts,
+  refreshMediaQuotaStatus,
+  runMediaGc,
+} from "./mediaSync";
 import { computeBackoffMs } from "./merge";
 import { withSyncTabLock } from "./tabLock";
 
@@ -23,11 +33,13 @@ export const MAX_AUTO_CONSECUTIVE_FAILURES = 5;
 
 let started = false;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let mediaDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let pollInterval: ReturnType<typeof setInterval> | null = null;
 let inFlightByUser = new Map<string, Promise<SyncCycleResult | null>>();
 let consecutiveFailures = 0;
 let unsubDirty: (() => void) | null = null;
+let unsubMediaDirty: (() => void) | null = null;
 let unsubAuth: (() => void) | null = null;
 let prevAuthKey = "";
 
@@ -77,6 +89,10 @@ function clearTimers(): void {
   if (debounceTimer !== null) {
     clearTimeout(debounceTimer);
     debounceTimer = null;
+  }
+  if (mediaDebounceTimer !== null) {
+    clearTimeout(mediaDebounceTimer);
+    mediaDebounceTimer = null;
   }
   if (retryTimer !== null) {
     clearTimeout(retryTimer);
@@ -150,10 +166,12 @@ export async function syncNow(options: { manual?: boolean; pushOnly?: boolean } 
         progress: null,
       });
 
+      const mediaEnabled = useMediaSyncStore.getState().enabled;
       const result = await runSyncCycle({
         client,
         userId,
         pushOnly: options.pushOnly,
+        includeDeckMedia: mediaEnabled,
         onProgress: (info) => {
           useSyncStore.getState().setSyncState({ progress: info });
         },
@@ -173,6 +191,11 @@ export async function syncNow(options: { manual?: boolean; pushOnly?: boolean } 
           progress: null,
           malformedSkipped: result.malformedSkipped,
         });
+        if (!options.pushOnly && mediaEnabled) {
+          void processMediaUploadQueue({ client, userId }).then(() =>
+            runMediaGc({ client, userId }),
+          );
+        }
       } else if (result.error) {
         const err = result.error;
         if (err.kind === "auth") {
@@ -313,11 +336,17 @@ function handleAuthStoreChange(): void {
 
   if (auth.status !== "signedIn" || !auth.user?.id) {
     useSyncStore.getState().resetSyncState();
+    useMediaSyncStore.getState().resetMediaSyncState();
     return;
   }
 
   useSyncStore.getState().loadPausedPreference(auth.user.id);
+  const mediaEnabled = useMediaSyncStore.getState().loadEnabledPreference(auth.user.id);
   void refreshSyncCounters();
+  void refreshMediaQueueCounts();
+  if (mediaEnabled && auth.profile?.consent_version === CURRENT_CONSENT_VERSION) {
+    void refreshMediaQuotaStatus();
+  }
 
   if (auth.profile?.consent_version === CURRENT_CONSENT_VERSION && isTabVisible()) {
     void syncNow({ manual: false });
@@ -333,6 +362,18 @@ export function initSyncController(): () => void {
 
   unsubDirty = registerOutboxDirtyListener(() => {
     scheduleDebouncedSync();
+  });
+
+  unsubMediaDirty = registerMediaQueueDirtyListener(() => {
+    void refreshMediaQueueCounts();
+    if (!useMediaSyncStore.getState().enabled) return;
+    if (mediaDebounceTimer !== null) clearTimeout(mediaDebounceTimer);
+    mediaDebounceTimer = setTimeout(() => {
+      mediaDebounceTimer = null;
+      if (isAccountEligibleForSync().eligible && useMediaSyncStore.getState().enabled) {
+        void processMediaUploadQueue();
+      }
+    }, SYNC_DEBOUNCE_MS);
   });
 
   unsubAuth = useAuthStore.subscribe(() => {
@@ -372,8 +413,10 @@ export function stopSyncController(): void {
     pollInterval = null;
   }
   unsubDirty?.();
+  unsubMediaDirty?.();
   unsubAuth?.();
   unsubDirty = null;
+  unsubMediaDirty = null;
   unsubAuth = null;
   prevAuthKey = "";
   consecutiveFailures = 0;

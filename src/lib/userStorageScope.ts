@@ -36,6 +36,7 @@ export const LEGACY_SIDEBAR_COLLAPSED_KEY = "goraku_sidebar_collapsed";
 
 export const DEVICE_ID_KEY_PREFIX = "goraku-device-id";
 export const SYNC_PAUSED_KEY_PREFIX = "goraku-sync-paused";
+export const MEDIA_SYNC_ENABLED_KEY_PREFIX = "goraku-media-sync-enabled";
 
 let activeUserId: string | null = null;
 let persistWriteSuppressionCount = 0;
@@ -218,7 +219,13 @@ export const ALL_USER_SCOPED_BASE_KEYS = [
   LEGACY_SIDEBAR_COLLAPSED_KEY,
   DEVICE_ID_KEY_PREFIX,
   SYNC_PAUSED_KEY_PREFIX,
+  MEDIA_SYNC_ENABLED_KEY_PREFIX,
 ] as const;
+
+/** Mengembalikan true hanya jika pengguna aktif secara eksplisit mengaktifkan sinkronisasi media kartu (B3). */
+export function isMediaSyncEnabledLocally(userId: string | null = activeUserId): boolean {
+  return getScopedStorageItem(MEDIA_SYNC_ENABLED_KEY_PREFIX, userId) === "1";
+}
 
 export const USER_DB_CLOSE_CHANNEL = "goraku-close-dbs";
 

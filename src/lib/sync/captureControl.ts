@@ -6,6 +6,7 @@ let syncCaptureSuppressionCount = 0;
 
 type OutboxDirtyListener = () => void;
 const dirtyListeners = new Set<OutboxDirtyListener>();
+const mediaDirtyListeners = new Set<OutboxDirtyListener>();
 
 export function isSyncCaptureSuppressed(): boolean {
   return syncCaptureSuppressionCount > 0;
@@ -38,6 +39,24 @@ export function registerOutboxDirtyListener(listener: OutboxDirtyListener): () =
 
 export function notifyOutboxDirty(): void {
   for (const listener of dirtyListeners) {
+    try {
+      listener();
+    } catch {
+      // Abaikan galat pendengar agar tidak mengganggu penulisan lokal
+    }
+  }
+}
+
+
+export function registerMediaQueueDirtyListener(listener: OutboxDirtyListener): () => void {
+  mediaDirtyListeners.add(listener);
+  return () => {
+    mediaDirtyListeners.delete(listener);
+  };
+}
+
+export function notifyMediaQueueDirty(): void {
+  for (const listener of mediaDirtyListeners) {
     try {
       listener();
     } catch {

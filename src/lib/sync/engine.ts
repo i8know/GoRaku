@@ -22,6 +22,7 @@ import {
   markOutboxIdsDone,
   markOutboxKeysQuarantined,
   putCards,
+  putDeckMediaEntries,
   setSyncMeta,
   SYNC_ENTITY_ORDER,
   type NewSyncOutboxItem,
@@ -41,6 +42,7 @@ import {
   cardToServerPayload,
   dailyCounterToServerPayload,
   deckFromServerRow,
+  deckMediaFromServerRow,
   deckToServerPayload,
   isSeedCardId,
   isSeedDeckId,
@@ -50,6 +52,7 @@ import {
   settingsToServerPayload,
   srsCardFromServerRow,
   srsCardToServerPayload,
+  type DeckMediaEntry,
 } from "./mappers";
 import {
   classifySyncError,
@@ -78,6 +81,7 @@ const META_CARD_TIMESTAMPS = "cardTimestamps";
 const META_SRS_TOMBSTONES = "srsTombstones";
 const META_DELETED_DECK_IDS = "deletedDeckIds";
 const META_DELETED_CARD_KEYS = "deletedCardKeys";
+const META_DECK_MEDIA_TIMESTAMPS = "deckMediaTimestamps";
 
 const RPC_BY_ENTITY: Record<SyncEntity, string> = {
   settings: "sync_upsert_settings",
@@ -86,6 +90,7 @@ const RPC_BY_ENTITY: Record<SyncEntity, string> = {
   srs_cards: "sync_upsert_srs",
   daily_counters: "sync_upsert_counters",
   review_logs: "sync_insert_review_logs",
+  deck_media: "sync_upsert_deck_media",
 };
 
 export interface SyncProgressCallbackPayload {
@@ -103,6 +108,8 @@ export interface SyncCycleOptions {
   pullPageSize?: number;
   /** Hanya jalankan push (mis. flush cepat saat keluar akun). */
   pushOnly?: boolean;
+  /** Tarik pemetaan `deck_media` (hanya aktif ketika opt-in sinkronisasi media B3 menyala). */
+  includeDeckMedia?: boolean;
   onProgress?: (info: SyncProgressCallbackPayload) => void;
   /** Hook pengujian untuk menghentikan siklus di antara langkah secara aman. */
   shouldAbort?: () => boolean;
@@ -432,7 +439,9 @@ async function pushOutbox(
         ? { ...((await getSyncMeta<Record<string, number>>(META_DECK_TIMESTAMPS)) ?? {}) }
         : entity === "cards"
           ? { ...((await getSyncMeta<Record<string, number>>(META_CARD_TIMESTAMPS)) ?? {}) }
-          : null;
+          : entity === "deck_media"
+            ? { ...((await getSyncMeta<Record<string, number>>(META_DECK_MEDIA_TIMESTAMPS)) ?? {}) }
+            : null;
     const pushedSrsTombstones =
       entity === "srs_cards"
         ? { ...((await getSyncMeta<Record<string, number>>(META_SRS_TOMBSTONES)) ?? {}) }
@@ -560,8 +569,14 @@ async function pushOutbox(
       }
     }
 
+    const metaTsKey =
+      entity === "decks"
+        ? META_DECK_TIMESTAMPS
+        : entity === "cards"
+          ? META_CARD_TIMESTAMPS
+          : META_DECK_MEDIA_TIMESTAMPS;
     if (pushedTsMap && pushedTsDirty) {
-      await setSyncMeta(entity === "decks" ? META_DECK_TIMESTAMPS : META_CARD_TIMESTAMPS, pushedTsMap);
+      await setSyncMeta(metaTsKey, pushedTsMap);
     }
     if (pushedSrsTombstones && pushedSrsTombstonesDirty) {
       await setSyncMeta(META_SRS_TOMBSTONES, pushedSrsTombstones);
@@ -1370,6 +1385,104 @@ async function pullIncremental(
       if (maxIdInPage > lastLogId) {
         lastLogId = maxIdInPage;
         await setSyncMeta("cursor:review_logs", lastLogId);
+      }
+
+      if (rows.length < pageSize) break;
+      await yieldToEventLoop();
+    }
+  }
+
+  // 7. Pull deck_media (hanya bila sinkronisasi media kartu B3 aktif; LWW pada client_updated_at)
+  if (opts.includeDeckMedia) {
+    const savedCursor = await getSyncMeta<CursorState>("cursor:deck_media");
+    const queryMinUpdatedAt = savedCursor ? subtractOverlapIso(savedCursor.updatedAt, CURSOR_OVERLAP_MS) : null;
+    let lastPageCursor: CursorState | null = null;
+    const dmTsMap: Record<string, number> = {
+      ...((await getSyncMeta<Record<string, number>>(META_DECK_MEDIA_TIMESTAMPS)) ?? {}),
+    };
+    let dmTsDirty = false;
+
+    while (true) {
+      if (isAbortRequested(opts)) {
+        if (dmTsDirty) await setSyncMeta(META_DECK_MEDIA_TIMESTAMPS, dmTsMap);
+        return { pulled: totalPulled, malformedSkipped, aborted: true };
+      }
+
+      const res = await callWithAuthRefreshOnce<Record<string, unknown>[]>(
+        opts.client,
+        async () => {
+          let q = opts.client
+            .from("deck_media")
+            .select("deck_id, name, hash, size, mime, client_updated_at, deleted_at, updated_at")
+            .eq("user_id", opts.userId)
+            .order("updated_at", { ascending: true })
+            .order("deck_id", { ascending: true })
+            .order("name", { ascending: true })
+            .limit(pageSize);
+
+          if (lastPageCursor) {
+            const [lastDeck, lastName] = lastPageCursor.pk.split("\0");
+            const ts = qVal(lastPageCursor.updatedAt);
+            const dk = qVal(lastDeck);
+            const nm = qVal(lastName);
+            q = q.or(
+              `updated_at.gt.${ts},and(updated_at.eq.${ts},deck_id.gt.${dk}),and(updated_at.eq.${ts},deck_id.eq.${dk},name.gt.${nm})`,
+            );
+          } else if (queryMinUpdatedAt) {
+            q = q.gte("updated_at", queryMinUpdatedAt);
+          }
+          const out = await q;
+          return { data: (out.data as Record<string, unknown>[]) ?? [], error: out.error };
+        },
+        authState,
+      );
+
+      if (res.error) {
+        if (dmTsDirty) await setSyncMeta(META_DECK_MEDIA_TIMESTAMPS, dmTsMap);
+        return { pulled: totalPulled, malformedSkipped, aborted: false, error: classifySyncError(res.error) };
+      }
+
+      const rows = Array.isArray(res.data) ? res.data : [];
+      if (rows.length === 0) break;
+
+      const entriesToPut: DeckMediaEntry[] = [];
+      for (const row of rows) {
+        const parsed = deckMediaFromServerRow(row);
+        if (!parsed) {
+          malformedSkipped += 1;
+          continue;
+        }
+        const key = `${parsed.deckId}::${parsed.name}`;
+        const existingLocalTs = dmTsMap[key];
+        const lww = mergeLwwRecord(
+          existingLocalTs !== undefined ? { client_updated_at: existingLocalTs } : null,
+          { client_updated_at: parsed.clientUpdatedAt, deleted_at: parsed.deletedAt },
+        );
+        if (lww.winner !== "incoming") continue;
+
+        dmTsMap[key] = parsed.clientUpdatedAt;
+        dmTsDirty = true;
+        entriesToPut.push(parsed);
+        totalPulled += 1;
+      }
+
+      if (entriesToPut.length > 0) {
+        await withSyncCaptureSuppressed(async () => {
+          await putDeckMediaEntries(entriesToPut, { enqueueOutbox: false });
+        });
+      }
+
+      const lastRow = rows[rows.length - 1];
+      const lastUpdated = typeof lastRow.updated_at === "string" ? lastRow.updated_at : "";
+      const lastDeck = typeof lastRow.deck_id === "string" ? lastRow.deck_id : "";
+      const lastName = typeof lastRow.name === "string" ? lastRow.name : "";
+      if (lastUpdated && lastDeck && lastName) {
+        lastPageCursor = { updatedAt: lastUpdated, pk: `${lastDeck}\0${lastName}` };
+        await setSyncMeta("cursor:deck_media", lastPageCursor);
+      }
+      if (dmTsDirty) {
+        await setSyncMeta(META_DECK_MEDIA_TIMESTAMPS, dmTsMap);
+        dmTsDirty = false;
       }
 
       if (rows.length < pageSize) break;

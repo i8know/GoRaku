@@ -24,8 +24,9 @@ export interface TabLockResult<T> {
 export async function withSyncTabLock<T>(
   userId: string,
   fn: () => Promise<T>,
+  scope: "sync" | "media" = "sync",
 ): Promise<TabLockResult<T>> {
-  const lockName = `goraku-sync:${userId}`;
+  const lockName = `goraku-${scope}:${userId}`;
 
   // 1. Jalur utama: Web Locks API
   const locks =
@@ -68,7 +69,7 @@ export async function withSyncTabLock<T>(
     return { acquired: true, value };
   }
 
-  const key = `${FALLBACK_LOCK_PREFIX}${userId}`;
+  const key = `${FALLBACK_LOCK_PREFIX}${scope}::${userId}`;
   const now = Date.now();
   try {
     const existingRaw = localStorage.getItem(key);

@@ -9,10 +9,20 @@ import {
   getDeckDbName,
   getOrCreateDeviceId,
   isBlockedUnauthenticatedStorageAccess,
+  isMediaSyncEnabledLocally,
   isPersistWriteSuppressed,
 } from "./userStorageScope";
-import { isSyncCaptureSuppressed, notifyOutboxDirty } from "./sync/captureControl";
-import { cardToServerPayload, reviewLogToServerPayload } from "./sync/mappers";
+import {
+  isSyncCaptureSuppressed,
+  notifyMediaQueueDirty,
+  notifyOutboxDirty,
+} from "./sync/captureControl";
+import {
+  cardToServerPayload,
+  deckMediaToServerPayload,
+  reviewLogToServerPayload,
+  type DeckMediaEntry,
+} from "./sync/mappers";
 
 export type { ReviewLogEntry };
 
@@ -54,7 +64,8 @@ export type SyncEntity =
   | "cards"
   | "srs_cards"
   | "daily_counters"
-  | "review_logs";
+  | "review_logs"
+  | "deck_media";
 
 export const SYNC_ENTITY_ORDER: readonly SyncEntity[] = [
   "settings",
@@ -63,7 +74,40 @@ export const SYNC_ENTITY_ORDER: readonly SyncEntity[] = [
   "srs_cards",
   "daily_counters",
   "review_logs",
+  "deck_media",
 ];
+
+export type MediaTransferStatus =
+  | "pending"
+  | "uploading"
+  | "failed"
+  | "over_quota"
+  | "rejected";
+
+export interface MediaTransferQueueRow {
+  id?: number;
+  deckId: string;
+  name: string;
+  status: MediaTransferStatus;
+  attempts: number;
+  nextRetryAt: number;
+  error?: string;
+  size?: number;
+  mime?: string;
+  hash?: string;
+  createdAt: number;
+}
+
+export interface MediaWriteSyncOptions {
+  suppressSync?: boolean;
+}
+
+export interface MediaDeleteSyncOptions {
+  suppressSync?: boolean;
+  /** True untuk rollback/batal impor .apkg: bersihkan antrean lokal tanpa memancarkan tombstone. */
+  rollbackOnly?: boolean;
+  clientTs?: number;
+}
 
 export type SyncOutboxOp = "upsert" | "delete";
 export type SyncOutboxStatus = "pending" | "quarantined";
@@ -116,6 +160,8 @@ export class DeckDatabase extends Dexie {
   kv!: Table<KVRecord, string>;
   syncOutbox!: Table<SyncOutboxRow, number>;
   syncMeta!: Table<SyncMetaRecord, string>;
+  deckMediaMap!: Table<DeckMediaEntry, [string, string]>;
+  mediaTransferQueue!: Table<MediaTransferQueueRow, number>;
 
   constructor(dbName = DB_NAME) {
     super(dbName);
@@ -164,6 +210,21 @@ export class DeckDatabase extends Dexie {
       .upgrade(() => {
         // Safe upgrade: existing cards, media, reviewLogs, and kv stores remain intact
         // while adding per-user syncOutbox and syncMeta tables for Phase B2.
+      });
+
+    this.version(5)
+      .stores({
+        cards: "",
+        media: "",
+        reviewLogs: "++id, deckId, cardId, reviewedAt, [deckId+cardId]",
+        kv: "key",
+        syncOutbox: "++id, [entity+key], entity, status, clientTs",
+        syncMeta: "key",
+        deckMediaMap: "[deckId+name], deckId, hash, deletedAt",
+        mediaTransferQueue: "++id, [deckId+name], status, nextRetryAt, createdAt",
+      })
+      .upgrade(() => {
+        // Safe upgrade: semua tabel v0.1–v4 tetap utuh; menambah pemetaan deck_media & antrean transfer B3.
       });
   }
 }
@@ -692,13 +753,25 @@ export async function listStoredDeckIds(): Promise<string[]> {
   });
 }
 
-export async function putMedia(deckId: string, entries: [name: string, blob: Blob][]): Promise<void> {
+export async function putMedia(
+  deckId: string,
+  entries: [name: string, blob: Blob][],
+  opts?: MediaWriteSyncOptions,
+): Promise<void> {
   if (entries.length === 0) return;
   const db = await openDb();
   const tx = db.transaction(MEDIA, "readwrite");
   const store = tx.objectStore(MEDIA);
   for (const [name, blob] of entries) store.put(blob, key(deckId, name));
   await done(tx);
+
+  // Hanya antrekan unggah B3 bila sinkronisasi media kartu diaktifkan secara eksplisit (opt-in)
+  if (shouldCaptureSync(opts?.suppressSync) && isMediaSyncEnabledLocally()) {
+    await enqueueMediaUploads(
+      deckId,
+      entries.map(([name]) => name),
+    );
+  }
 }
 
 export async function getMedia(deckId: string, name: string): Promise<Blob | undefined> {
@@ -774,22 +847,283 @@ export async function deleteCards(
   }
 }
 
-export async function deleteMedia(deckId: string, names: string[]): Promise<void> {
+export async function deleteMedia(
+  deckId: string,
+  names: string[],
+  opts?: MediaDeleteSyncOptions,
+): Promise<void> {
   if (names.length === 0) return;
   const db = await openDb();
   const tx = db.transaction(MEDIA, "readwrite");
   const store = tx.objectStore(MEDIA);
   for (const name of names) store.delete(key(deckId, name));
   await done(tx);
+
+  if (opts?.rollbackOnly) {
+    await removeMediaUploadQueueKeys(deckId, names);
+    return;
+  }
+
+  if (shouldCaptureSync(opts?.suppressSync)) {
+    await removeMediaUploadQueueKeys(deckId, names);
+    await tombstoneDeckMediaEntries(deckId, names, opts?.clientTs ?? Date.now());
+  }
 }
 
-export async function deleteDeckData(deckId: string): Promise<void> {
+export async function deleteDeckData(
+  deckId: string,
+  opts?: { suppressSync?: boolean },
+): Promise<void> {
+  if (shouldCaptureSync(opts?.suppressSync)) {
+    try {
+      await ensureDeckDbOpen();
+      const liveEntries = await deckDexie.deckMediaMap
+        .where("deckId")
+        .equals(deckId)
+        .filter((e) => e.deletedAt === null)
+        .toArray();
+      if (liveEntries.length > 0) {
+        await tombstoneDeckMediaEntries(
+          deckId,
+          liveEntries.map((e) => e.name),
+          Date.now(),
+        );
+      }
+      await deckDexie.mediaTransferQueue.where("deckId").equals(deckId).delete();
+    } catch {
+      // Tetap lanjutkan pembersihan lokal
+    }
+  } else {
+    try {
+      await ensureDeckDbOpen();
+      await deckDexie.deckMediaMap.where("deckId").equals(deckId).delete();
+      await deckDexie.mediaTransferQueue.where("deckId").equals(deckId).delete();
+    } catch {
+      // Abaikan
+    }
+  }
+
   const db = await openDb();
   const tx = db.transaction([CARDS, MEDIA], "readwrite");
   tx.objectStore(CARDS).delete(deckRange(deckId));
   tx.objectStore(MEDIA).delete(deckRange(deckId));
   await done(tx);
   await removeDeckReviewLogs(deckId);
+}
+
+// ---------------------------------------------------------------------------
+// Phase B3: Pemetaan `deck_media` lokal & Antrean Transfer Media Resumabel
+// ---------------------------------------------------------------------------
+
+export async function listDeckMediaNames(deckId: string): Promise<string[]> {
+  const db = await openDb();
+  const tx = db.transaction(MEDIA, "readonly");
+  const req = tx.objectStore(MEDIA).getAllKeys(deckRange(deckId));
+  const prefixLen = `${deckId}::`.length;
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => {
+      const keys = (req.result as IDBValidKey[]) ?? [];
+      const out: string[] = [];
+      for (const k of keys) {
+        if (typeof k === "string" && k.length > prefixLen) {
+          out.push(k.slice(prefixLen));
+        }
+      }
+      resolve(out);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function listAllStoredMediaKeys(): Promise<Array<{ deckId: string; name: string }>> {
+  const db = await openDb();
+  const tx = db.transaction(MEDIA, "readonly");
+  const req = tx.objectStore(MEDIA).getAllKeys();
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => {
+      const keys = (req.result as IDBValidKey[]) ?? [];
+      const out: Array<{ deckId: string; name: string }> = [];
+      for (const k of keys) {
+        if (typeof k !== "string") continue;
+        const sep = k.indexOf("::");
+        if (sep > 0 && sep + 2 < k.length) {
+          out.push({ deckId: k.slice(0, sep), name: k.slice(sep + 2) });
+        }
+      }
+      resolve(out);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function getDeckMediaEntry(
+  deckId: string,
+  name: string,
+): Promise<DeckMediaEntry | undefined> {
+  await ensureDeckDbOpen();
+  const direct = await deckDexie.deckMediaMap.get([deckId, name]);
+  if (direct && direct.deletedAt === null) return direct;
+
+  // Fallback ke deck induk untuk sub-deck impor .apkg (konsisten dengan `getMedia`)
+  try {
+    const { useAppStore } = await import("../store/useAppStore");
+    const allDecks = useAppStore.getState().decks;
+    let currentParentId = allDecks.find((d) => d.id === deckId)?.parentId;
+    const visited = new Set<string>();
+    while (currentParentId && !visited.has(currentParentId)) {
+      visited.add(currentParentId);
+      const ancestorEntry = await deckDexie.deckMediaMap.get([currentParentId, name]);
+      if (ancestorEntry && ancestorEntry.deletedAt === null) return ancestorEntry;
+      currentParentId = allDecks.find((d) => d.id === currentParentId)?.parentId;
+    }
+  } catch {
+    // Abaikan fallback
+  }
+  return undefined;
+}
+
+export async function getDeckMediaForDeck(deckId: string): Promise<DeckMediaEntry[]> {
+  await ensureDeckDbOpen();
+  return deckDexie.deckMediaMap
+    .where("deckId")
+    .equals(deckId)
+    .filter((e) => e.deletedAt === null)
+    .toArray();
+}
+
+export async function getAllLiveDeckMedia(): Promise<DeckMediaEntry[]> {
+  await ensureDeckDbOpen();
+  return deckDexie.deckMediaMap.filter((e) => e.deletedAt === null).toArray();
+}
+
+export async function putDeckMediaEntries(
+  entries: readonly DeckMediaEntry[],
+  opts?: { enqueueOutbox?: boolean },
+): Promise<void> {
+  if (entries.length === 0) return;
+  await ensureDeckDbOpen();
+  await deckDexie.deckMediaMap.bulkPut([...entries]);
+  if (opts?.enqueueOutbox) {
+    const outboxItems: NewSyncOutboxItem[] = entries.map((e) => ({
+      entity: "deck_media",
+      key: `${e.deckId}::${e.name}`,
+      op: e.deletedAt !== null ? "delete" : "upsert",
+      payload: deckMediaToServerPayload(e) as unknown as Record<string, unknown>,
+      clientTs: e.clientUpdatedAt,
+    }));
+    await enqueueOutboxBatch(outboxItems);
+  }
+}
+
+export async function tombstoneDeckMediaEntries(
+  deckId: string,
+  names: readonly string[],
+  clientTs: number = Date.now(),
+): Promise<number> {
+  if (names.length === 0) return 0;
+  await ensureDeckDbOpen();
+  const uniqueNames = [...new Set(names.filter(Boolean))];
+  const existing = await deckDexie.deckMediaMap.bulkGet(
+    uniqueNames.map((name) => [deckId, name] as [string, string]),
+  );
+
+  const toTombstone: DeckMediaEntry[] = [];
+  for (let i = 0; i < uniqueNames.length; i++) {
+    const prev = existing[i];
+    if (!prev || prev.deletedAt !== null) continue;
+    const nextTs = Math.max(clientTs, prev.clientUpdatedAt + 1);
+    toTombstone.push({
+      deckId,
+      name: uniqueNames[i],
+      hash: "",
+      size: 0,
+      mime: "",
+      clientUpdatedAt: nextTs,
+      deletedAt: nextTs,
+    });
+  }
+  if (toTombstone.length === 0) return 0;
+
+  await putDeckMediaEntries(toTombstone, { enqueueOutbox: true });
+  return toTombstone.length;
+}
+
+export async function enqueueMediaUploads(
+  deckId: string,
+  names: readonly string[],
+): Promise<number> {
+  if (names.length === 0) return 0;
+  await ensureDeckDbOpen();
+  const uniqueNames = [...new Set(names.filter(Boolean))];
+  const now = Date.now();
+  let added = 0;
+
+  await deckDexie.transaction("rw", deckDexie.mediaTransferQueue, async () => {
+    for (const name of uniqueNames) {
+      const existing = await deckDexie.mediaTransferQueue
+        .where("[deckId+name]")
+        .equals([deckId, name])
+        .first();
+      if (existing?.id !== undefined) {
+        await deckDexie.mediaTransferQueue.update(existing.id, {
+          status: "pending",
+          nextRetryAt: 0,
+          error: undefined,
+        });
+      } else {
+        await deckDexie.mediaTransferQueue.add({
+          deckId,
+          name,
+          status: "pending",
+          attempts: 0,
+          nextRetryAt: 0,
+          createdAt: now,
+        });
+      }
+      added += 1;
+    }
+  });
+
+  if (added > 0) notifyMediaQueueDirty();
+  return added;
+}
+
+export async function removeMediaUploadQueueKeys(
+  deckId: string,
+  names: readonly string[],
+): Promise<void> {
+  if (names.length === 0) return;
+  await ensureDeckDbOpen();
+  await deckDexie.transaction("rw", deckDexie.mediaTransferQueue, async () => {
+    for (const name of names) {
+      await deckDexie.mediaTransferQueue.where("[deckId+name]").equals([deckId, name]).delete();
+    }
+  });
+}
+
+export async function getAllMediaTransferQueueRows(): Promise<MediaTransferQueueRow[]> {
+  await ensureDeckDbOpen();
+  return deckDexie.mediaTransferQueue.orderBy("createdAt").toArray();
+}
+
+export async function getRunnableMediaUploadRows(now: number = Date.now()): Promise<MediaTransferQueueRow[]> {
+  await ensureDeckDbOpen();
+  const all = await deckDexie.mediaTransferQueue.orderBy("createdAt").toArray();
+  return all.filter(
+    (r) =>
+      (r.status === "pending" || r.status === "uploading" || r.status === "failed") &&
+      (r.nextRetryAt ?? 0) <= now,
+  );
+}
+
+export async function clearAllMediaTransferQueue(): Promise<void> {
+  await ensureDeckDbOpen();
+  await deckDexie.mediaTransferQueue.clear();
+}
+
+export async function clearAllDeckMediaMap(): Promise<void> {
+  await ensureDeckDbOpen();
+  await deckDexie.deckMediaMap.clear();
 }
 
 export async function storageEstimate(): Promise<{ usage: number; quota: number } | null> {
