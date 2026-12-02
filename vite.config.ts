@@ -22,18 +22,67 @@ export default defineConfig(({ command, mode }) => {
     'VITE_SUPABASE_URL' in process.env
       ? (process.env.VITE_SUPABASE_URL ?? '')
       : (loadedEnv.VITE_SUPABASE_URL ?? '')
+  const rawCaptchaSiteKey =
+    'VITE_CAPTCHA_SITE_KEY' in process.env
+      ? (process.env.VITE_CAPTCHA_SITE_KEY ?? '')
+      : (loadedEnv.VITE_CAPTCHA_SITE_KEY ?? '')
+  const enableTurnstileCsp = rawCaptchaSiteKey.trim().length > 0 && !/[*;\s'"<>]/.test(rawCaptchaSiteKey.trim())
+  const appVersion = process.env.npm_package_version || '1.0.0'
+  const rawCommit =
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    'local'
+  const appCommit = rawCommit.slice(0, 7)
 
   return {
     base: basePath,
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+      __APP_COMMIT__: JSON.stringify(appCommit),
+    },
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-motion',
+                test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/,
+                priority: 25,
+              },
+              {
+                name: 'vendor-supabase',
+                test: /[\\/]node_modules[\\/]@supabase[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-dexie',
+                test: /[\\/]node_modules[\\/]dexie[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-icons',
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+                priority: 15,
+              },
+            ],
+          },
+        },
+      },
     },
     plugins: [
       react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration, basePath),
-      supabaseCspPlugin(rawSupabaseUrl, isDevServe),
+      supabaseCspPlugin(rawSupabaseUrl, isDevServe, enableTurnstileCsp),
+      previewImmutableAssetsPlugin(),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -87,15 +136,38 @@ type FigmaSiteConfiguration = {
   }
 }
 
-/** Menyuntikkan origin exact `VITE_SUPABASE_URL` (dan `ws: wss:` hanya saat dev serve) ke `connect-src` CSP. */
-function supabaseCspPlugin(rawSupabaseUrl: string, allowDevWebSockets: boolean): Plugin {
+/** Menyuntikkan origin exact `VITE_SUPABASE_URL` (dan Turnstile bila aktif; `ws: wss:` hanya saat dev serve) ke CSP. */
+function supabaseCspPlugin(
+  rawSupabaseUrl: string,
+  allowDevWebSockets: boolean,
+  enableTurnstileCsp: boolean,
+): Plugin {
   return {
     name: 'goraku-supabase-csp',
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        return injectSupabaseConnectSrc(html, rawSupabaseUrl, { allowDevWebSockets })
+        return injectSupabaseConnectSrc(html, rawSupabaseUrl, {
+          allowDevWebSockets,
+          enableTurnstileCsp,
+        })
       },
+    },
+  }
+}
+
+/** Menyelaraskan header Cache-Control immutable pada `/assets/` & `/tesseract/` di `vite preview` agar identik dengan `vercel.json` saat offline. */
+function previewImmutableAssetsPlugin(): Plugin {
+  return {
+    name: 'goraku-preview-immutable-assets',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const reqPath = (req.url || '').split('?')[0]
+        if (reqPath.startsWith('/assets/') || reqPath.startsWith('/tesseract/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        }
+        next()
+      })
     },
   }
 }

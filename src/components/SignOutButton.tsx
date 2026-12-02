@@ -1,40 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "../ui";
-import { useAuthStore, type AuthActionResult } from "../store/useAuthStore";
+import { useAuthStore, type AuthActionResult, type SignOutScope } from "../store/useAuthStore";
 import { useToastStore } from "../store/useToastStore";
 import { flushSyncBeforeSignOut } from "../lib/sync/syncController";
+import {
+  isIntentionalSignOutActive,
+  markIntentionalSignOut,
+  scheduleIntentionalSignOutReset,
+} from "../lib/signOutState";
+
+export { isIntentionalSignOutActive, markIntentionalSignOut, scheduleIntentionalSignOutReset };
 
 export type SignOutButtonVariant = "label" | "icon";
-
-let intentionalSignOutPending = false;
-let intentionalSignOutResetTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function markIntentionalSignOut(): void {
-  if (intentionalSignOutResetTimer !== null) {
-    clearTimeout(intentionalSignOutResetTimer);
-    intentionalSignOutResetTimer = null;
-  }
-  intentionalSignOutPending = true;
-}
-
-export function scheduleIntentionalSignOutReset(): void {
-  if (intentionalSignOutResetTimer !== null) {
-    clearTimeout(intentionalSignOutResetTimer);
-  }
-  intentionalSignOutResetTimer = setTimeout(() => {
-    intentionalSignOutPending = false;
-    intentionalSignOutResetTimer = null;
-  }, 0);
-}
-
-export function isIntentionalSignOutActive(): boolean {
-  return intentionalSignOutPending;
-}
 
 export interface SignOutButtonProps {
   /** "label": ikon logout + teks "Keluar". "icon": ikon saja dengan aria-label & tooltip "Keluar". */
   variant?: SignOutButtonVariant;
+  /** Cakupan keluar akun: "local" (default, hanya perangkat ini) atau "global" (semua perangkat). */
+  scope?: SignOutScope;
   className?: string;
   iconSize?: number;
   onBeforeSignOut?: () => void;
@@ -48,6 +32,7 @@ export interface SignOutFlowControllerDeps {
   onBeforeSignOut?: () => void;
   onPendingChange: (pending: boolean) => void;
   flushBeforeSignOut?: () => Promise<{ remainingPending: number }>;
+  successNotice?: string;
 }
 
 /**
@@ -79,6 +64,8 @@ export function createSignOutFlowHandler(
       const res = await deps.signOut();
       if (res?.error) {
         deps.notify(res.error);
+      } else if (deps.successNotice) {
+        deps.notify(deps.successNotice);
       }
       deps.navigateToLogin();
       return true;
@@ -147,6 +134,7 @@ export function SignOutButtonView({
 
 export default function SignOutButton({
   variant = "label",
+  scope = "local",
   className = "",
   iconSize = 16,
   onBeforeSignOut,
@@ -169,7 +157,7 @@ export default function SignOutButton({
 
   const handleSignOut = createSignOutFlowHandler(
     {
-      signOut,
+      signOut: () => signOut(scope),
       notify,
       onBeforeSignOut,
       flushBeforeSignOut: () => flushSyncBeforeSignOut(3_000),

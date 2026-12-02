@@ -202,7 +202,7 @@ describe("SignOutButton & jalur keluar di seluruh aplikasi", () => {
         display_name: "Hana",
         jlpt_level: "N3",
         consented_at: "2026-11-19T00:00:00.000Z",
-        consent_version: "2026-11-30-b3",
+        consent_version: "2026-12-02-b4",
       };
 
       // 1. Sidebar penuh (tidak diciutkan)
@@ -318,7 +318,7 @@ describe("SignOutButton & jalur keluar di seluruh aplikasi", () => {
                 display_name: "Hana",
                 jlpt_level: "N3",
                 consented_at: "2026-11-19T00:00:00.000Z",
-                consent_version: "2026-11-30-b3",
+                consent_version: "2026-12-02-b4",
               },
               error: null,
             })),
@@ -356,6 +356,7 @@ describe("SignOutButton & jalur keluar di seluruh aplikasi", () => {
     await triggerSignOut();
 
     expect(redirectedToLogin).toBe(true);
+    expect(mockClient.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(useAuthStore.getState().status).toBe("signedOut");
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAppStore.getState().user).toBeNull();

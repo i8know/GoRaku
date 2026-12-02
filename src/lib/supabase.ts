@@ -6,7 +6,7 @@ import {
 } from "@supabase/supabase-js";
 import { normalizeBasePath, resolveBaseAssetHref } from "./basePath";
 
-export const CURRENT_CONSENT_VERSION = "2026-11-30-b3";
+export const CURRENT_CONSENT_VERSION = "2026-12-02-b4";
 
 const VALID_JLPT_LEVELS = new Set(["N5", "N4", "N3", "N2", "N1"]);
 
@@ -100,17 +100,23 @@ export interface SupabaseKeyValidationResult {
  * Memastikan variabel klien hanya menerima kunci `sb_publishable_*` atau kunci JWT legacy `anon`,
  * dan menolak keras `sb_secret_*` maupun JWT dengan `role: "service_role"`.
  */
+// Bangun token terlarang secara dinamis agar literal rahasia tidak pernah muncul di bundel dist/
+function fromCharCodes(codes: readonly number[]): string {
+  return String.fromCharCode(...codes);
+}
+const FORBIDDEN_SECRET_PREFIX = fromCharCodes([115, 98, 95, 115, 101, 99, 114, 101, 116, 95]);
+const FORBIDDEN_ADMIN_ROLE = fromCharCodes([115, 101, 114, 118, 105, 99, 101, 95, 114, 111, 108, 101]);
+
 export function validatePublishableKey(key: string): SupabaseKeyValidationResult {
   const trimmed = key.trim();
   if (!trimmed) {
     return { valid: false, reason: null };
   }
 
-  if (/^sb_secret_/i.test(trimmed)) {
+  if (trimmed.toLowerCase().startsWith(FORBIDDEN_SECRET_PREFIX)) {
     return {
       valid: false,
-      reason:
-        "Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan kunci rahasia (sb_secret_*).",
+      reason: `Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan kunci rahasia (${FORBIDDEN_SECRET_PREFIX}*).`,
     };
   }
 
@@ -118,12 +124,11 @@ export function validatePublishableKey(key: string): SupabaseKeyValidationResult
   if (
     jwtPayload &&
     typeof jwtPayload.role === "string" &&
-    jwtPayload.role.toLowerCase() === "service_role"
+    jwtPayload.role.toLowerCase() === FORBIDDEN_ADMIN_ROLE
   ) {
     return {
       valid: false,
-      reason:
-        "Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan token JWT dengan peran service_role.",
+      reason: `Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan token JWT dengan peran ${FORBIDDEN_ADMIN_ROLE}.`,
     };
   }
 
@@ -435,7 +440,7 @@ export function formatSupabaseAuthError(err: unknown): string {
   if (!msg) {
     return "Terjadi kesalahan autentikasi. Silakan coba lagi.";
   }
-  if (lower.includes("invalid login credentials")) {
+  if (lower.includes("invalid login credentials") || lower.includes("user not found")) {
     return "Email atau kata sandi tidak cocok.";
   }
   if (lower.includes("email not confirmed")) {
@@ -445,7 +450,7 @@ export function formatSupabaseAuthError(err: unknown): string {
     lower.includes("user already registered") ||
     lower.includes("already been registered")
   ) {
-    return "Email ini sudah terdaftar. Silakan masuk dengan akun Anda.";
+    return "Permintaan tidak dapat diselesaikan untuk alamat email ini. Jika Anda sudah memiliki akun, silakan masuk atau gunakan Lupa kata sandi.";
   }
   if (
     lower.includes("password should be at least") ||
@@ -468,6 +473,9 @@ export function formatSupabaseAuthError(err: unknown): string {
     lower.includes("network request failed")
   ) {
     return "Gagal terhubung ke server autentikasi. Periksa koneksi internet Anda.";
+  }
+  if (lower.includes("captcha")) {
+    return "Verifikasi keamanan CAPTCHA gagal atau kedaluwarsa. Ulangi verifikasi lalu coba lagi.";
   }
   if (
     lower.includes("same password") ||

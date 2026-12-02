@@ -1,14 +1,12 @@
-name: Deploy ke GitHub Pages
+name: Deploy ke GitHub Pages (Manual)
 
+# Produksi GoRaku berjalan di Vercel (https://goraku-beta.vercel.app) dari cabang `main`.
+# Workflow GitHub Pages ini dipertahankan hanya sebagai cadangan manual (`workflow_dispatch`)
+# agar push ke `main` tidak menghabiskan kuota bandwidth Git LFS tanpa perlu.
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: "pages"
@@ -17,6 +15,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repositori beserta aset Git LFS
         uses: actions/checkout@v4
@@ -79,6 +79,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

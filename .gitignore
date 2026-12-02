@@ -14,6 +14,14 @@ logs/
 .tmp-*
 /.figma/design-context/
 
+# Cadangan basis data terenkripsi / plaintext tidak boleh masuk repositori publik
+*.sql.enc
+goraku-backup-*.sql
+goraku-restore-*.sql
+
+# Artefak kegagalan E2E lokal
+e2e-artifacts/
+
 # Tools raw downloads & cache
 tools/downloads/
 tools/.cache/

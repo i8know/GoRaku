@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuthStore, type AuthStatus } from "../store/useAuthStore";
-import { isIntentionalSignOutActive } from "./SignOutButton";
+import { isIntentionalSignOutActive } from "../lib/signOutState";
 
 export interface ProtectedRouteProps {
   children?: ReactNode;

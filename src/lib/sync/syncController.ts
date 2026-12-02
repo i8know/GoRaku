@@ -12,6 +12,7 @@ import { CURRENT_CONSENT_VERSION, isSupabaseConfigured } from "../supabase";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useMediaSyncStore } from "../../store/useMediaSyncStore";
 import { useSyncStore } from "../../store/useSyncStore";
+import { useToastStore } from "../../store/useToastStore";
 import {
   registerMediaQueueDirtyListener,
   registerOutboxDirtyListener,
@@ -70,6 +71,9 @@ export function isAccountEligibleForSync(): {
     return { eligible: false, reason: "unconfigured" };
   }
   if (auth.status !== "signedIn" || !auth.user?.id) {
+    return { eligible: false, reason: "signed_out" };
+  }
+  if (sync.status === "auth_required") {
     return { eligible: false, reason: "signed_out" };
   }
   // Blokir unggahan sampai versi persetujuan terbaru (B2) benar-benar disetujui di profil
@@ -199,6 +203,8 @@ export async function syncNow(options: { manual?: boolean; pushOnly?: boolean } 
       } else if (result.error) {
         const err = result.error;
         if (err.kind === "auth") {
+          clearTimers();
+          consecutiveFailures = 0;
           useSyncStore.getState().setSyncState({
             status: "auth_required",
             pendingCount: result.pendingRemaining,
@@ -206,6 +212,12 @@ export async function syncNow(options: { manual?: boolean; pushOnly?: boolean } 
             lastError: err.message,
             progress: null,
           });
+          useToastStore
+            .getState()
+            .notify(
+              "Sesi akun telah berakhir atau dicabut dari perangkat lain. Data lokal tetap aman — silakan masuk kembali.",
+            );
+          await useAuthStore.getState().handleRevokedSession();
         } else if (err.kind === "rls" || err.kind === "fatal") {
           useSyncStore.getState().setSyncState({
             status: "error",

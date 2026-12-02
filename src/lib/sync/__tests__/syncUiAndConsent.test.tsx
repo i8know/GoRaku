@@ -90,7 +90,7 @@ describe("Task 7 — Status Sinkronisasi UI, Gerbang Persetujuan B2, Privasi, Ek
   });
 
   it("1) Gerbang persetujuan B2: meminta persetujuan ulang dari versi B1 dan memblokir seluruh unggahan sampai diterima", async () => {
-    expect(CURRENT_CONSENT_VERSION).toBe("2026-11-30-b3");
+    expect(CURRENT_CONSENT_VERSION).toBe("2026-12-02-b4");
     const server = new MockSyncServer();
     const client = server.createClientForUser(USER_A);
 

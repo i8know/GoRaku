@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Icon, Button, PageHead, Toggle } from "../ui";
-import SignOutButton from "../components/SignOutButton";
+import SignOutButton, { createSignOutFlowHandler } from "../components/SignOutButton";
 import { deriveSyncPresentation } from "../components/SyncStatusBadge";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
@@ -33,6 +33,7 @@ import {
 } from "../lib/sync/mediaSync";
 import {
   dismissQuarantinedItem,
+  flushSyncBeforeSignOut,
   retryQuarantinedItem,
   setSyncPausedOnDevice,
   syncNow,
@@ -74,6 +75,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const authConfigured = useAuthStore((s) => s.isConfigured);
   const authProfile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const updateEmail = useAuthStore((s) => s.updateEmail);
+  const signOut = useAuthStore((s) => s.signOut);
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
 
@@ -152,7 +155,42 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const [purgeInput, setPurgeInput] = useState("");
   const [purgingMedia, setPurgingMedia] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmGlobalSignOut, setConfirmGlobalSignOut] = useState(false);
+  const [globalSigningOut, setGlobalSigningOut] = useState(false);
+  const globalSignOutInFlightRef = useRef(false);
+  const [changeEmailOpen, setChangeEmailOpen] = useState(false);
+  const [newEmailInput, setNewEmailInput] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
   const importFileRef = useRef<HTMLInputElement | null>(null);
+
+  const handleGlobalSignOut = createSignOutFlowHandler(
+    {
+      signOut: () => signOut("global"),
+      notify,
+      flushBeforeSignOut: () => flushSyncBeforeSignOut(3_000),
+      successNotice:
+        "Berhasil keluar dari semua perangkat. Sesi di perangkat lain akan berakhir paling lambat saat token aksesnya kedaluwarsa.",
+      navigateToLogin: () => navigate("/login", { replace: true, state: null }),
+      onPendingChange: setGlobalSigningOut,
+    },
+    globalSignOutInFlightRef,
+  );
+
+  const handleChangeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingEmail(true);
+    const res = await updateEmail(newEmailInput);
+    setSavingEmail(false);
+    if (res.error) {
+      notify(res.error);
+      return;
+    }
+    setChangeEmailOpen(false);
+    setNewEmailInput("");
+    notify(
+      "Tautan konfirmasi perubahan email telah dikirim. Periksa kotak masuk email baru (dan email lama jika diminta) untuk menyelesaikannya.",
+    );
+  };
 
   const refreshMediaPanelData = async () => {
     await Promise.all([
@@ -285,6 +323,95 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             </div>
             <SignOutButton variant="label" />
           </div>
+          {syncAvailable && (
+            <div className="st-actions" style={{ marginTop: 10 }}>
+              {!changeEmailOpen && (
+                <Button
+                  className="outline-button"
+                  onClick={() => {
+                    setNewEmailInput("");
+                    setChangeEmailOpen(true);
+                  }}
+                >
+                  <Icon name="edit" size={15} /> Ubah email
+                </Button>
+              )}
+              {!confirmGlobalSignOut && (
+                <Button
+                  className="outline-button warn"
+                  disabled={globalSigningOut}
+                  onClick={() => setConfirmGlobalSignOut(true)}
+                >
+                  <Icon name="logout" size={15} /> Keluar dari semua perangkat
+                </Button>
+              )}
+            </div>
+          )}
+          {syncAvailable && changeEmailOpen && (
+            <form
+              onSubmit={(e) => void handleChangeEmail(e)}
+              className="st-media-purge-box"
+              style={{ marginTop: 10, borderColor: "var(--garis)", background: "var(--tsuki)" }}
+            >
+              <p>
+                Masukkan alamat email baru. GoRaku akan mengirim tautan verifikasi sebelum email akun diperbarui.
+              </p>
+              <input
+                type="email"
+                value={newEmailInput}
+                onChange={(e) => setNewEmailInput(e.target.value)}
+                placeholder="email-baru@contoh.com"
+                aria-label="Alamat email baru"
+                required
+                disabled={savingEmail}
+              />
+              <div className="st-actions">
+                <Button type="submit" className="outline-button" disabled={savingEmail}>
+                  {savingEmail ? "Mengirim…" : "Kirim konfirmasi email"}
+                </Button>
+                <Button
+                  className="outline-button"
+                  disabled={savingEmail}
+                  onClick={() => {
+                    setChangeEmailOpen(false);
+                    setNewEmailInput("");
+                  }}
+                >
+                  Batal
+                </Button>
+              </div>
+            </form>
+          )}
+          {syncAvailable && confirmGlobalSignOut && (
+            <div
+              className="st-media-purge-box"
+              role="region"
+              aria-label="Konfirmasi keluar dari semua perangkat"
+              style={{ marginTop: 10 }}
+            >
+              <p>
+                Semua perangkat lain yang memakai akun ini akan dicabut sesinya dan berhenti bekerja
+                paling lambat saat token aksesnya kedaluwarsa. Data lokal pada perangkat ini tetap tersimpan aman.
+              </p>
+              <div className="st-actions">
+                <Button
+                  className="outline-button warn"
+                  disabled={globalSigningOut}
+                  onClick={() => void handleGlobalSignOut()}
+                >
+                  <Icon name="logout" size={15} />{" "}
+                  {globalSigningOut ? "Mengeluarkan…" : "Konfirmasi keluar semua perangkat"}
+                </Button>
+                <Button
+                  className="outline-button"
+                  disabled={globalSigningOut}
+                  onClick={() => setConfirmGlobalSignOut(false)}
+                >
+                  Batal
+                </Button>
+              </div>
+            </div>
+          )}
           <p className="st-note mt-3">
             Data belajarmu tetap tersimpan lokal di perangkat ini dan disinkronkan ke akunmu secara otomatis saat terhubung.
           </p>

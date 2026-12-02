@@ -1,4 +1,4 @@
-name: Verifikasi Tipe, Tes, dan Build
+name: Verifikasi Tipe, Tes, Build, dan Audit Keamanan
 
 on:
   pull_request:
@@ -6,12 +6,13 @@ on:
   push:
     branches: ["main"]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repositori
         uses: actions/checkout@v4
@@ -22,5 +23,59 @@ jobs:
           cache: "npm"
       - name: Pasang dependensi
         run: npm ci
-      - name: Jalankan typecheck, test, dan build
+      - name: Jalankan typecheck, test, build, dan postbuild check
         run: npm run verify
+
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Audit kerentanan produksi (gagalkan pada high/critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Peringatan kerentanan non-kritis / devDependencies (tidak menggagalkan CI)
+        run: npm audit --audit-level=moderate || echo "::warning::Terdapat temuan npm audit tingkat moderate/low atau devDependency. Tinjau sesuai panduan triase di docs/keamanan.md."
+
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Pasang dependensi
+        run: npm ci
+      - name: Cache biner Chromium Playwright
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Pasang Chromium Playwright (hanya jika cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Pasang dependensi sistem Chromium (saat cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Jalankan uji regresi E2E (build produksi + mock jaringan Supabase, tanpa rahasia)
+        run: npm run test:e2e
+      - name: Unggah tangkapan layar & trace hanya bila gagal (retensi singkat, tanpa kredensial)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-artifacts
+          path: e2e-artifacts/
+          retention-days: 3
+          if-no-files-found: ignore
