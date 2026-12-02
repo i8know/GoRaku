@@ -1,0 +1,51 @@
+name: Keep-Alive Supabase Free Tier (Mingguan)
+
+# Mencegah proyek Supabase Free Plan dijeda otomatis setelah 7 hari tanpa aktivitas.
+# Aman untuk repositori publik:
+# - Hanya memakai variabel publik (`vars.VITE_SUPABASE_URL` & `vars.VITE_SUPABASE_PUBLISHABLE_KEY`).
+# - Nol izin repositori (`permissions: {}`), tanpa secret key, tanpa dump/artefak.
+# - Catatan resmi GitHub Docs (diverifikasi 2 Desember 2026): GitHub menonaktifkan workflow
+#   terjadwal otomatis setelah 60 hari tanpa aktivitas repositori. Ini sekadar pengganjal
+#   (stop-gap) pada paket gratis, bukan pengganti paket Pro.
+
+on:
+  schedule:
+    # Setiap Senin & Kamis pukul 04:00 UTC (selalu di bawah ambang 7 hari inaktif)
+    - cron: "0 4 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Ping endpoint kesehatan publik Supabase Auth
+        env:
+          PUBLIC_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          PUBLIC_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node -e '
+            const url = (process.env.PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+            const key = (process.env.PUBLIC_SUPABASE_KEY || "").trim();
+            if (!url || !key) {
+              console.log("LEWATI: Repository Variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY belum disetel.");
+              process.exit(0);
+            }
+            if (/^sb_secret_/i.test(key)) {
+              console.error("TOLAK: jangan pernah gunakan kunci rahasia pada keep-alive!");
+              process.exit(1);
+            }
+            (async () => {
+              const res = await fetch(`${url}/auth/v1/health`, {
+                method: "GET",
+                headers: { apikey: key },
+              });
+              console.log("Status kesehatan layanan:", res.status);
+              if (!res.ok) process.exit(1);
+            })().catch((err) => {
+              console.error("Gagal menghubungi endpoint kesehatan:", err.message);
+              process.exit(1);
+            });
+          '
