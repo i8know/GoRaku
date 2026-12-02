@@ -6,21 +6,52 @@ import ErrorBoundary, { ChunkLoadRecoveryHost } from './components/ErrorBoundary
 import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
 import ToastContainer from './components/ToastContainer'
-import LandingPage from './pages/Landing'
 import './aizome.css'
 import './index.css'
 import './pages.css'
 import './decks.css'
-import { installGlobalErrorHandlers } from './lib/diagnostics'
+import { installGlobalErrorHandlers, isChunkLoadError, recordDiagnosticError } from './lib/diagnostics'
+import { isSupabaseConfigured } from './lib/supabase'
+import { setUnauthenticatedScopeLocked } from './lib/userStorageScope'
 import { useToastStore } from './store/useToastStore'
-import { useAuthStore } from './store/useAuthStore'
-import { initUserStorageScopeSync } from './lib/userScopeCoordinator'
-import { initSyncController } from './lib/sync/syncController'
+import { registerAuthScopeChangeHandler, useAuthStore } from './store/useAuthStore'
 
 installGlobalErrorHandlers()
-initUserStorageScopeSync()
-initSyncController()
+// Kunci ruang penyimpanan tanpa akun secara sinkron sejak awal agar data warisan tidak pernah
+// terbaca sebelum login; modul Dexie/SRS/sinkronisasi baru dimuat lazy saat sesi aktif dimulai.
+setUnauthenticatedScopeLocked(isSupabaseConfigured)
 
+let scopeRuntimeReady = false
+let scopeRuntimePromise: Promise<{
+  switchUserStorageScope: (userId: string | null) => Promise<void>
+}> | null = null
+
+registerAuthScopeChangeHandler(async (userId) => {
+  if (!userId && !scopeRuntimeReady) return
+  if (!scopeRuntimePromise) {
+    scopeRuntimePromise = Promise.all([
+      import('./lib/userScopeCoordinator'),
+      import('./lib/sync/syncController'),
+    ])
+      .then(([scopeMod, syncMod]) => {
+        scopeMod.initUserStorageScopeSync()
+        syncMod.initSyncController()
+        scopeRuntimeReady = true
+        return { switchUserStorageScope: scopeMod.switchUserStorageScope }
+      })
+      .catch((err) => {
+        scopeRuntimePromise = null
+        if (isChunkLoadError(err)) {
+          recordDiagnosticError('chunk', err)
+        }
+        throw err
+      })
+  }
+  const { switchUserStorageScope } = await scopeRuntimePromise
+  await switchUserStorageScope(userId)
+})
+
+const LandingPage = lazy(() => import('./pages/Landing'))
 const ProtectedLayout = lazy(() => import('./components/Layout'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))

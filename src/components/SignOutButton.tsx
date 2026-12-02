@@ -4,33 +4,15 @@ import { Icon } from "../ui";
 import { useAuthStore, type AuthActionResult, type SignOutScope } from "../store/useAuthStore";
 import { useToastStore } from "../store/useToastStore";
 import { flushSyncBeforeSignOut } from "../lib/sync/syncController";
+import {
+  isIntentionalSignOutActive,
+  markIntentionalSignOut,
+  scheduleIntentionalSignOutReset,
+} from "../lib/signOutState";
+
+export { isIntentionalSignOutActive, markIntentionalSignOut, scheduleIntentionalSignOutReset };
 
 export type SignOutButtonVariant = "label" | "icon";
-
-let intentionalSignOutPending = false;
-let intentionalSignOutResetTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function markIntentionalSignOut(): void {
-  if (intentionalSignOutResetTimer !== null) {
-    clearTimeout(intentionalSignOutResetTimer);
-    intentionalSignOutResetTimer = null;
-  }
-  intentionalSignOutPending = true;
-}
-
-export function scheduleIntentionalSignOutReset(): void {
-  if (intentionalSignOutResetTimer !== null) {
-    clearTimeout(intentionalSignOutResetTimer);
-  }
-  intentionalSignOutResetTimer = setTimeout(() => {
-    intentionalSignOutPending = false;
-    intentionalSignOutResetTimer = null;
-  }, 0);
-}
-
-export function isIntentionalSignOutActive(): boolean {
-  return intentionalSignOutPending;
-}
 
 export interface SignOutButtonProps {
   /** "label": ikon logout + teks "Keluar". "icon": ikon saja dengan aria-label & tooltip "Keluar". */
