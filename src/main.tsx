@@ -6,6 +6,7 @@ import ErrorBoundary, { ChunkLoadRecoveryHost } from './components/ErrorBoundary
 import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
 import ToastContainer from './components/ToastContainer'
+import LoginPage from './pages/LoginPage'
 import './aizome.css'
 import './index.css'
 import './pages.css'
@@ -42,7 +43,7 @@ registerAuthScopeChangeHandler(async (userId) => {
       .catch((err) => {
         scopeRuntimePromise = null
         if (isChunkLoadError(err)) {
-          recordDiagnosticError('chunk', err)
+          recordDiagnosticError(err, 'chunk')
         }
         throw err
       })
@@ -53,7 +54,6 @@ registerAuthScopeChangeHandler(async (userId) => {
 
 const LandingPage = lazy(() => import('./pages/Landing'))
 const ProtectedLayout = lazy(() => import('./components/Layout'))
-const LoginPage = lazy(() => import('./pages/LoginPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicy'))
 const TermsOfServicePage = lazy(() => import('./pages/TermsOfService'))

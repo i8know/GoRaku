@@ -40,7 +40,7 @@ Berdasarkan dokumentasi resmi Supabase (`https://supabase.com/docs/guides/platfo
    GORAKU_BACKUP_PASSPHRASE="<frasa-sandi-kuat>" \
    node tools/backupDb.mjs --out "$HOME/goraku-private-backups"
    ```
-3. Skrip mengekspor dump ke berkas sementara di `os.tmpdir()`, mengenkripsinya menjadi `goraku-backup-YYYYMMDDTHHMMSSZ.sql.enc` (`AES-256-GCM`, kunci 256-bit diturunkan via `scrypt` dengan salt acak 16 byte & IV acak 12 byte + AAD), lalu **menimpa dan menghapus berkas plaintext sementara** pada blok `finally`.
+3. Skrip mengalirkan keluaran `supabase db dump` langsung ke memori (tanpa menulis berkas plaintext sementara ke `os.tmpdir()`), mengenkripsinya menjadi `goraku-backup-YYYYMMDDTHHMMSSZ-<nonce>.sql.enc` (`AES-256-GCM`, kunci 256-bit diturunkan via `scrypt` dengan salt acak 16 byte & IV acak 12 byte + AAD) dengan tulis eksklusif `wx` (`0o600`), lalu **menimpa buffer plaintext & kunci di memori dengan nol** pada blok `finally`.
 4. Simpan salinan terenkripsi di minimal 2 lokasi privat berbeda (aturan 3-2-1 ringan: disk lokal + cloud privat ber-2FA).
 
 ### Rotasi Passphrase

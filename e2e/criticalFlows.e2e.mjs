@@ -134,8 +134,10 @@ const tests = [
       // Deep link & refresh saat keluar -> redirect ke /login tanpa 404
       for (const p of ["/deck", "/library"]) {
         await page.goto(`${BASE_URL}${p}`, { waitUntil: "domcontentloaded" });
-        await page.waitForURL((u) => u.pathname === "/login", { timeout: 10_000 });
+        await page.waitForURL((u) => u.pathname === "/login", { timeout: 15_000 });
+        await page.locator('input[type="email"]').waitFor({ state: "visible", timeout: 15_000 });
         await page.reload({ waitUntil: "domcontentloaded" });
+        await page.locator('input[type="email"]').waitFor({ state: "visible", timeout: 15_000 });
         assert.equal(new URL(page.url()).pathname, "/login");
         assert.equal((await guards.collectCsp()).length, 0, `Rute ${p} bebas pelanggaran CSP`);
       }
@@ -159,7 +161,12 @@ const tests = [
       await page.locator('input[type="email"]').fill(MOCK_USER_EMAIL);
       await page.locator('input[type="password"]').fill("SandiSalah999!");
       await page.locator('button[type="submit"]').click();
-      const alertText = await page.locator('[role="alert"]').first().innerText();
+      const badCredAlert = page
+        .locator('[role="alert"]')
+        .filter({ hasText: "Email atau kata sandi tidak cocok" })
+        .first();
+      await badCredAlert.waitFor({ state: "visible", timeout: 15_000 });
+      const alertText = await badCredAlert.innerText();
       assert.ok(alertText.includes("Email atau kata sandi tidak cocok"), `Alert tak terduga: ${alertText}`);
       assert.ok(!/not found/i.test(alertText), "Tidak boleh membocorkan email tidak ditemukan");
       assert.equal((await guards.collectCsp()).length, 0);
@@ -176,15 +183,15 @@ const tests = [
 
       // Deep link & refresh pada /deck
       await page.goto(`${BASE_URL}/deck`, { waitUntil: "domcontentloaded" });
-      await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 10_000 });
+      await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 15_000 });
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 10_000 });
+      await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 15_000 });
 
       // Deep link & refresh pada /library
       await page.goto(`${BASE_URL}/library`, { waitUntil: "domcontentloaded" });
-      await page.locator("h1").first().waitFor({ state: "visible", timeout: 10_000 });
+      await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 });
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.locator("h1").first().waitFor({ state: "visible", timeout: 10_000 });
+      await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 });
 
       assert.equal((await guards.collectCsp()).length, 0);
       assert.equal(guards.pageErrors.length, 0);
@@ -197,23 +204,64 @@ const tests = [
       const guards = await attachGuards(page);
 
       await signInViaUi(page);
-      // Buka /deck dulu agar seed decks pasti terbuat di IndexedDB
+      // Buka /deck dulu agar seed decks & seluruh kartu ps-n1 pasti selesai ditulis ke IndexedDB
       await page.goto(`${BASE_URL}/deck`, { waitUntil: "domcontentloaded" });
-      await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 10_000 });
+      await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 15_000 });
+
+      // Tunggu deterministik sampai localStorage pengaturan & kartu ps-n1::sps-n1-01 benar-benar tersimpan
+      await page.waitForFunction(
+        async (uid) => {
+          if (!localStorage.getItem(`japanese-learning-storage::${uid}`)) return false;
+          const dbName = `goraku-${uid}-decks`;
+          return await new Promise((resolve) => {
+            const req = indexedDB.open(dbName);
+            req.onerror = () => resolve(false);
+            req.onsuccess = () => {
+              const db = req.result;
+              try {
+                if (!db.objectStoreNames.contains("cards")) {
+                  db.close();
+                  resolve(false);
+                  return;
+                }
+                const tx = db.transaction("cards", "readonly");
+                const getReq = tx.objectStore("cards").get("ps-n1::sps-n1-01");
+                getReq.onerror = () => {
+                  db.close();
+                  resolve(false);
+                };
+                getReq.onsuccess = () => {
+                  const found = Boolean(getReq.result);
+                  db.close();
+                  resolve(found);
+                };
+              } catch {
+                db.close();
+                resolve(false);
+              }
+            };
+          });
+        },
+        MOCK_USER_ID,
+        { timeout: 15_000 },
+      );
 
       // Atur batas kartu baru = 2 pada pengaturan agar sesi cepat selesai & tombol "Pelajari lebih" muncul,
       // serta sisipkan referensi media hilang pada kartu pertama ps-n1 di IndexedDB untuk uji missing-media hint
       await page.evaluate(async (uid) => {
         const lsKey = `japanese-learning-storage::${uid}`;
         const raw = localStorage.getItem(lsKey);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.state?.settings) {
-            parsed.state.settings.newCards = 2;
-            parsed.state.settings.audio = false;
-            localStorage.setItem(lsKey, JSON.stringify(parsed));
-          }
+        if (!raw) {
+          throw new Error(`localStorage ${lsKey} tidak ditemukan sebelum mutasi E2E`);
         }
+        const parsed = JSON.parse(raw);
+        if (!parsed?.state?.settings) {
+          throw new Error("Objek settings tidak ditemukan di localStorage");
+        }
+        parsed.state.settings.newCards = 2;
+        parsed.state.settings.audio = false;
+        localStorage.setItem(lsKey, JSON.stringify(parsed));
+
         const dbName = `goraku-${uid}-decks`;
         await new Promise((resolve, reject) => {
           const req = indexedDB.open(dbName);
@@ -229,11 +277,13 @@ const tests = [
               getReq.onsuccess = () => {
                 try {
                   const card = getReq.result;
-                  if (card) {
-                    card.audio = "missing-e2e.mp3";
-                    card.image = "missing-e2e.png";
-                    store.put(card, cardKey);
+                  if (!card) {
+                    reject(new Error(`Kartu ${cardKey} belum ada di IndexedDB`));
+                    return;
                   }
+                  card.audio = "missing-e2e.mp3";
+                  card.image = "missing-e2e.png";
+                  store.put(card, cardKey);
                 } catch (e) {
                   reject(e);
                 }
@@ -252,13 +302,13 @@ const tests = [
 
       // Muat ulang agar newCards=2 terbaca dari localStorage, lalu masuk mode OFFLINE
       await page.goto(`${BASE_URL}/deck/ps-n1/review`, { waitUntil: "domcontentloaded" });
-      await page.locator(".review-word").waitFor({ state: "visible", timeout: 10_000 });
+      await page.locator(".review-word").waitFor({ state: "visible", timeout: 15_000 });
 
       // Masuk mode offline penuh
       await context.setOffline(true);
 
       // Pastikan missing-media hint tampil tenang untuk audio & gambar (tanpa <img> rusak)
-      await page.locator(".rv-missing-media").first().waitFor({ state: "visible" });
+      await page.locator(".rv-missing-media").first().waitFor({ state: "visible", timeout: 15_000 });
       const countTextBefore = await page.locator(".review-count").innerText();
       assert.ok(countTextBefore.includes("1 / 2"), `Harusnya 1 / 2, didapat: ${countTextBefore}`);
 
@@ -283,16 +333,54 @@ const tests = [
       await page.keyboard.press("3");
 
       // Layar selesai muncul + tombol "Pelajari lebih +5 kartu baru" berfungsi offline!
-      await page.getByText("Sesi selesai!").waitFor({ state: "visible", timeout: 10_000 });
+      await page.getByText("Sesi selesai!").waitFor({ state: "visible", timeout: 15_000 });
       await page.getByRole("button", { name: /Pelajari lebih \+5 kartu baru/i }).click();
-      await page.locator(".review-word").waitFor({ state: "visible", timeout: 10_000 });
+      await page.locator(".review-word").waitFor({ state: "visible", timeout: 15_000 });
+
+      // Pastikan antrean syncOutbox di IndexedDB sudah mencatat perubahan offline sebelum keluar
+      await page.waitForFunction(
+        async (uid) => {
+          const dbName = `goraku-${uid}-decks`;
+          return await new Promise((resolve) => {
+            const req = indexedDB.open(dbName);
+            req.onerror = () => resolve(false);
+            req.onsuccess = () => {
+              const db = req.result;
+              try {
+                if (!db.objectStoreNames.contains("syncOutbox")) {
+                  db.close();
+                  resolve(false);
+                  return;
+                }
+                const tx = db.transaction("syncOutbox", "readonly");
+                const countReq = tx.objectStore("syncOutbox").count();
+                countReq.onerror = () => {
+                  db.close();
+                  resolve(false);
+                };
+                countReq.onsuccess = () => {
+                  const ok = (countReq.result || 0) > 0;
+                  db.close();
+                  resolve(ok);
+                };
+              } catch {
+                db.close();
+                resolve(false);
+              }
+            };
+          });
+        },
+        MOCK_USER_ID,
+        { timeout: 15_000 },
+      );
 
       // Keluar akun saat offline dengan perubahan tertunda -> toast peringatan & redirect ke /login
       await page.locator(".signout-btn, .signout-icon-btn").first().click();
-      await page.getByText(/perubahan belum tersinkron/i).waitFor({ state: "visible", timeout: 10_000 });
-      await page.waitForURL((u) => u.pathname === "/login", { timeout: 10_000 });
+      await page.getByText(/perubahan belum tersinkron/i).waitFor({ state: "visible", timeout: 15_000 });
+      await page.waitForURL((u) => u.pathname === "/login", { timeout: 15_000 });
 
       await context.setOffline(false);
+      await page.locator('input[type="email"]').waitFor({ state: "visible", timeout: 15_000 });
       assert.equal((await guards.collectCsp()).length, 0);
       assert.equal(guards.pageErrors.length, 0);
     },
@@ -311,7 +399,7 @@ const tests = [
       );
 
       await page.goto(`${BASE_URL}/progress`, { waitUntil: "domcontentloaded" });
-      await page.locator("#eb-heading").waitFor({ state: "visible", timeout: 10_000 });
+      await page.locator("#eb-heading").waitFor({ state: "visible", timeout: 15_000 });
       const heading = await page.locator("#eb-heading").innerText();
       assert.ok(
         heading.includes("Pembaruan aplikasi") || heading.includes("gangguan tak terduga"),
@@ -344,7 +432,7 @@ try {
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-      context.setDefaultTimeout(10_000);
+      context.setDefaultTimeout(15_000);
       await installSupabaseNetworkMock(context);
       await context.tracing.start({ screenshots: true, snapshots: true });
 

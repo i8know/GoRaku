@@ -82,6 +82,7 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration, basePath),
       supabaseCspPlugin(rawSupabaseUrl, isDevServe, enableTurnstileCsp),
+      previewImmutableAssetsPlugin(),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -151,6 +152,22 @@ function supabaseCspPlugin(
           enableTurnstileCsp,
         })
       },
+    },
+  }
+}
+
+/** Menyelaraskan header Cache-Control immutable pada `/assets/` & `/tesseract/` di `vite preview` agar identik dengan `vercel.json` saat offline. */
+function previewImmutableAssetsPlugin(): Plugin {
+  return {
+    name: 'goraku-preview-immutable-assets',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const reqPath = (req.url || '').split('?')[0]
+        if (reqPath.startsWith('/assets/') || reqPath.startsWith('/tesseract/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        }
+        next()
+      })
     },
   }
 }

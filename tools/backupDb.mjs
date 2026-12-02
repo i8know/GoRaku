@@ -8,10 +8,10 @@
  *   node tools/backupDb.mjs [--out /path/aman/di/luar/repo]
  *
  * Alur:
- * 1. Memanggil `npx supabase db dump --db-url <env>` ke berkas sementara plaintext.
+ * 1. Memanggil `npx supabase db dump --db-url <env>` langsung ke stdout (tanpa berkas plaintext di disk).
  * 2. Mengenkripsi dump memakai AES-256-GCM dengan kunci turunan `crypto.scrypt` (salt 16B, IV 12B, authTag 16B).
- * 3. Menulis `goraku-backup-YYYYMMDDTHHMMSSZ.sql.enc` dengan izin 0o600.
- * 4. Selalu menimpa & menghapus berkas plaintext sementara pada blok `finally`.
+ * 3. Menulis `goraku-backup-YYYYMMDDTHHMMSSZ.sql.enc` secara eksklusif (`wx`, izin 0o600) di luar repo Git.
+ * 4. Menimpa buffer plaintext & kunci di memori dengan nol pada blok `finally`.
  */
 
 import crypto from "node:crypto";
@@ -26,6 +26,7 @@ export const SALT_LEN = 16;
 export const IV_LEN = 12;
 export const TAG_LEN = 16;
 export const MIN_PASSPHRASE_LENGTH = 12;
+const MAX_DUMP_BUFFER_BYTES = 256 * 1024 * 1024; // 256 MiB
 
 export function encryptBackupBuffer(plaintextBuf, passphrase) {
   if (typeof passphrase !== "string" || passphrase.length < MIN_PASSPHRASE_LENGTH) {
@@ -36,12 +37,15 @@ export function encryptBackupBuffer(plaintextBuf, passphrase) {
   const salt = crypto.randomBytes(SALT_LEN);
   const iv = crypto.randomBytes(IV_LEN);
   const key = crypto.scryptSync(passphrase, salt, 32, { N: 16384, r: 8, p: 1 });
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(BACKUP_MAGIC);
-  const encrypted = Buffer.concat([cipher.update(plaintextBuf), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  key.fill(0);
-  return Buffer.concat([BACKUP_MAGIC, salt, iv, tag, encrypted]);
+  try {
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    cipher.setAAD(BACKUP_MAGIC);
+    const encrypted = Buffer.concat([cipher.update(plaintextBuf), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return Buffer.concat([BACKUP_MAGIC, salt, iv, tag, encrypted]);
+  } finally {
+    key.fill(0);
+  }
 }
 
 export function decryptBackupBuffer(encryptedBuf, passphrase) {
@@ -86,20 +90,6 @@ function utcStamp(date = new Date()) {
   return date.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
 }
 
-function safeUnlinkPlaintext(filePath) {
-  try {
-    if (!fs.existsSync(filePath)) return;
-    const stat = fs.statSync(filePath);
-    if (stat.size > 0) {
-      // Timpa dengan nol sebelum unlink (best-effort)
-      fs.writeFileSync(filePath, Buffer.alloc(Math.min(stat.size, 1024 * 1024), 0));
-    }
-    fs.unlinkSync(filePath);
-  } catch {
-    // Abaikan galat hapus jika berkas belum terbuat
-  }
-}
-
 const isMain =
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -123,7 +113,7 @@ if (isMain) {
   const outDir =
     outFlagIdx !== -1 && process.argv[outFlagIdx + 1]
       ? path.resolve(process.argv[outFlagIdx + 1])
-      : path.join(os.tmpdir(), "goraku-backups");
+      : path.join(os.homedir(), "goraku-backups");
 
   const repoRoot = path.resolve(process.cwd());
   if (outDir === repoRoot || outDir.startsWith(`${repoRoot}${path.sep}`)) {
@@ -135,28 +125,40 @@ if (isMain) {
 
   fs.mkdirSync(outDir, { recursive: true, mode: 0o700 });
   const stamp = utcStamp();
-  const tmpPlainPath = path.join(os.tmpdir(), `goraku-plain-${stamp}-${process.pid}.sql`);
-  const encPath = path.join(outDir, `goraku-backup-${stamp}.sql.enc`);
+  const nonce = crypto.randomBytes(4).toString("hex");
+  const encPath = path.join(outDir, `goraku-backup-${stamp}-${nonce}.sql.enc`);
 
+  let plainBuf = null;
   try {
-    console.log("Menjalankan supabase db dump ke berkas sementara…");
+    console.log("Menjalankan supabase db dump langsung ke memori (tanpa berkas plaintext sementara)…");
     const npxBin = process.platform === "win32" ? "npx.cmd" : "npx";
     const dumpRes = spawnSync(
       npxBin,
-      ["supabase", "db", "dump", "--db-url", dbUrl, "-f", tmpPlainPath],
-      { stdio: "inherit" },
+      ["supabase", "db", "dump", "--db-url", dbUrl],
+      {
+        stdio: ["inherit", "pipe", "inherit"],
+        maxBuffer: MAX_DUMP_BUFFER_BYTES,
+      },
     );
+    if (dumpRes.error) {
+      console.error("Gagal menjalankan supabase db dump:", dumpRes.error.message);
+      process.exit(1);
+    }
     if (dumpRes.status !== 0) {
       console.error("Gagal menjalankan supabase db dump. Periksa koneksi & kredensial DB.");
       process.exit(dumpRes.status ?? 1);
     }
 
-    const plainBuf = fs.readFileSync(tmpPlainPath);
+    plainBuf = Buffer.isBuffer(dumpRes.stdout)
+      ? dumpRes.stdout
+      : Buffer.from(dumpRes.stdout ?? "");
     const encBuf = encryptBackupBuffer(plainBuf, passphrase);
-    fs.writeFileSync(encPath, encBuf, { mode: 0o600 });
+    fs.writeFileSync(encPath, encBuf, { flag: "wx", mode: 0o600 });
     console.log(`Cadangan terenkripsi selesai: ${encPath} (${encBuf.length} byte).`);
     console.log("Simpan berkas ini di penyimpanan privat terenkripsi (di luar repositori Git).");
   } finally {
-    safeUnlinkPlaintext(tmpPlainPath);
+    if (Buffer.isBuffer(plainBuf)) {
+      plainBuf.fill(0);
+    }
   }
 }

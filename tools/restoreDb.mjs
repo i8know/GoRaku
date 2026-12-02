@@ -1,11 +1,11 @@
 /**
  * Skrip dekripsi cadangan lokal untuk dijalankan PEMILIK di mesin pribadinya.
- * Hanya mendekripsi `.sql.enc` menjadi berkas `.sql` sementara dan MENCETAK perintah `psql`
+ * Hanya mendekripsi `.sql.enc` menjadi berkas `.sql` privat dan MENCETAK perintah `psql`
  * yang tepat — TIDAK PERNAH mengeksekusi pemulihan secara otomatis ke basis data mana pun.
  *
  * Cara pakai:
  *   GORAKU_BACKUP_PASSPHRASE="frasa-sandi-anda" \
- *   node tools/restoreDb.mjs /path/ke/goraku-backup-YYYYMMDDTHHMMSSZ.sql.enc [--out /tmp/restore.sql]
+ *   node tools/restoreDb.mjs /path/ke/goraku-backup-YYYYMMDDTHHMMSSZ.sql.enc [--out /path/privat/restore.sql]
  */
 
 import fs from "node:fs";
@@ -34,16 +34,32 @@ if (isMain) {
   }
 
   const encPath = path.resolve(inputArg);
-  if (!fs.existsSync(encPath)) {
-    console.error(`Berkas tidak ditemukan: ${encPath}`);
+  let encBuf;
+  try {
+    encBuf = fs.readFileSync(encPath);
+  } catch (err) {
+    const code = err && typeof err === "object" && "code" in err ? err.code : "";
+    console.error(
+      code === "ENOENT"
+        ? `Berkas tidak ditemukan: ${encPath}`
+        : `Gagal membaca berkas cadangan: ${encPath}`,
+    );
     process.exit(1);
   }
 
   const outIdx = process.argv.indexOf("--out");
-  const outSqlPath =
-    outIdx !== -1 && process.argv[outIdx + 1]
-      ? path.resolve(process.argv[outIdx + 1])
-      : path.join(os.tmpdir(), `goraku-restore-${Date.now()}.sql`);
+  let outSqlPath;
+  if (outIdx !== -1 && process.argv[outIdx + 1]) {
+    outSqlPath = path.resolve(process.argv[outIdx + 1]);
+  } else {
+    const privateDir = fs.mkdtempSync(path.join(os.homedir(), ".goraku-restore-"));
+    try {
+      fs.chmodSync(privateDir, 0o700);
+    } catch {
+      // Abaikan pada sistem berkas yang tidak mendukung chmod POSIX (Windows)
+    }
+    outSqlPath = path.join(privateDir, "restore.sql");
+  }
 
   const repoRoot = path.resolve(process.cwd());
   if (outSqlPath === repoRoot || outSqlPath.startsWith(`${repoRoot}${path.sep}`)) {
@@ -53,11 +69,14 @@ if (isMain) {
     process.exit(1);
   }
 
-  const encBuf = fs.readFileSync(encPath);
   const plainBuf = decryptBackupBuffer(encBuf, passphrase);
-  fs.writeFileSync(outSqlPath, plainBuf, { mode: 0o600 });
+  try {
+    fs.writeFileSync(outSqlPath, plainBuf, { flag: "wx", mode: 0o600 });
+    console.log(`Dekripsi berhasil (${plainBuf.length} byte): ${outSqlPath}`);
+  } finally {
+    plainBuf.fill(0);
+  }
 
-  console.log(`Dekripsi berhasil (${plainBuf.length} byte): ${outSqlPath}`);
   console.log("\nJalankan perintah berikut secara manual (selalu uji di proyek TES lebih dulu):");
   console.log(`  psql "$SUPABASE_RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f "${outSqlPath}"`);
   console.log("\nLangkah wajib segera setelah pemulihan:");
