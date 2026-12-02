@@ -435,7 +435,7 @@ export function formatSupabaseAuthError(err: unknown): string {
   if (!msg) {
     return "Terjadi kesalahan autentikasi. Silakan coba lagi.";
   }
-  if (lower.includes("invalid login credentials")) {
+  if (lower.includes("invalid login credentials") || lower.includes("user not found")) {
     return "Email atau kata sandi tidak cocok.";
   }
   if (lower.includes("email not confirmed")) {
@@ -445,7 +445,7 @@ export function formatSupabaseAuthError(err: unknown): string {
     lower.includes("user already registered") ||
     lower.includes("already been registered")
   ) {
-    return "Email ini sudah terdaftar. Silakan masuk dengan akun Anda.";
+    return "Permintaan tidak dapat diselesaikan untuk alamat email ini. Jika Anda sudah memiliki akun, silakan masuk atau gunakan Lupa kata sandi.";
   }
   if (
     lower.includes("password should be at least") ||

@@ -165,7 +165,7 @@ export default function LoginPage() {
       if (res.needsEmailConfirmation) {
         setPendingConfirmationEmail(cleanEmail);
         setNotice(
-          "Cek email kamu — klik tautan konfirmasi yang kami kirim untuk mengaktifkan akun GoRaku.",
+          "Jika alamat email ini belum terdaftar, kami telah mengirimkan tautan konfirmasi ke kotak masuk Anda. Jika Anda sudah memiliki akun, silakan masuk atau gunakan Lupa kata sandi.",
         );
         return;
       }
@@ -177,6 +177,9 @@ export default function LoginPage() {
     setSubmitting(false);
     if (res.error) {
       setError(res.error);
+      if (res.error.toLowerCase().includes("belum terverifikasi")) {
+        setPendingConfirmationEmail(cleanEmail);
+      }
       return;
     }
     navigate(redirectTarget, { replace: true });
@@ -210,7 +213,9 @@ export default function LoginPage() {
       setError(res.error);
       return;
     }
-    setNotice("Email verifikasi baru telah dikirim. Periksa kotak masuk atau folder spam Anda.");
+    setNotice(
+      "Jika alamat email tersebut masih menunggu verifikasi, tautan konfirmasi baru telah dikirim. Periksa kotak masuk atau folder spam Anda.",
+    );
   };
 
   const titleText =

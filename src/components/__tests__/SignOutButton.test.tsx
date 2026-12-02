@@ -356,6 +356,7 @@ describe("SignOutButton & jalur keluar di seluruh aplikasi", () => {
     await triggerSignOut();
 
     expect(redirectedToLogin).toBe(true);
+    expect(mockClient.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(useAuthStore.getState().status).toBe("signedOut");
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAppStore.getState().user).toBeNull();

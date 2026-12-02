@@ -20,6 +20,7 @@ import { useAppStore } from "./useAppStore";
 
 export type AuthStatus = "loading" | "signedOut" | "signedIn";
 export type ProfileLoadState = "idle" | "loaded" | "error";
+export type SignOutScope = "local" | "global";
 
 export interface AuthActionResult {
   error: string | null;
@@ -73,9 +74,11 @@ interface AuthStoreState {
   signUp: (params: SignUpParams) => Promise<SignUpResult>;
   signIn: (email: string, password: string) => Promise<AuthActionResult>;
   signInWithGoogle: (redirectPath?: string) => Promise<AuthActionResult>;
-  signOut: () => Promise<AuthActionResult>;
+  signOut: (scope?: SignOutScope) => Promise<AuthActionResult>;
+  handleRevokedSession: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<AuthActionResult>;
   updatePassword: (newPassword: string, currentPassword?: string) => Promise<AuthActionResult>;
+  updateEmail: (newEmail: string) => Promise<AuthActionResult>;
   resendConfirmation: (email: string) => Promise<AuthActionResult>;
   fetchProfile: () => Promise<ProfileRecord | null>;
   updateProfile: (patch: UpdateProfileParams) => Promise<AuthActionResult>;
@@ -87,6 +90,7 @@ const MISSING_CONFIG_ERROR =
 
 let activeSubscription: { unsubscribe: () => void } | null = null;
 let initGeneration = 0;
+let revokingSessionPromise: Promise<void> | null = null;
 
 async function notifyScopeHandler(userId: string | null): Promise<void> {
   if (!scopeChangeHandler) return;
@@ -370,10 +374,27 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           },
         });
         if (error) {
+          const lower = (error.message ?? "").toLowerCase();
+          // Anti-enumerasi: jika email sudah terdaftar, tampilkan respons netral yang sama
+          if (
+            lower.includes("user already registered") ||
+            lower.includes("already been registered")
+          ) {
+            return { error: null, needsEmailConfirmation: true };
+          }
           return {
             error: formatSupabaseAuthError(error),
             needsEmailConfirmation: false,
           };
+        }
+        // Supabase dapat mengembalikan user dengan identities kosong untuk email terdaftar (obfuscated)
+        if (
+          !data.session &&
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          return { error: null, needsEmailConfirmation: true };
         }
         if (data.session) {
           await applySignedInSession(client, data.session);
@@ -412,22 +433,51 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       }
     },
 
-    signOut: async () => {
+    signOut: async (scope: SignOutScope = "local") => {
       const client = get()._client;
       set({ recoveryMode: false });
       if (!client) {
         await applySignedOutState();
         return { error: null };
       }
+      const globalServerFailMsg =
+        "Sesi di perangkat ini sudah dikeluarkan, tetapi pencabutan di server gagal. Perangkat lain mungkin tetap masuk hingga token aksesnya kedaluwarsa.";
       try {
-        const { error } = await client.auth.signOut();
+        const { error } = await client.auth.signOut({ scope });
+        if (error && scope === "global") {
+          await client.auth.signOut({ scope: "local" }).catch(() => {});
+          await applySignedOutState();
+          return { error: globalServerFailMsg };
+        }
         await applySignedOutState();
         if (error) return { error: formatSupabaseAuthError(error) };
         return { error: null };
       } catch (err) {
+        if (scope === "global") {
+          await client.auth.signOut({ scope: "local" }).catch(() => {});
+          await applySignedOutState();
+          return { error: globalServerFailMsg };
+        }
         await applySignedOutState();
         return { error: formatSupabaseAuthError(err) };
       }
+    },
+
+    handleRevokedSession: async () => {
+      if (get().status === "signedOut" && !get().user) return;
+      if (revokingSessionPromise) return revokingSessionPromise;
+      const client = get()._client;
+      revokingSessionPromise = (async () => {
+        try {
+          if (client) {
+            await client.auth.signOut({ scope: "local" }).catch(() => {});
+          }
+          await applySignedOutState();
+        } finally {
+          revokingSessionPromise = null;
+        }
+      })();
+      return revokingSessionPromise;
     },
 
     sendPasswordReset: async (email) => {
@@ -492,6 +542,42 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       }
     },
 
+    updateEmail: async (newEmail) => {
+      const client = get()._client;
+      if (!client) return { error: get().configError || MISSING_CONFIG_ERROR };
+      const cleanEmail = newEmail.trim();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return { error: "Masukkan alamat email baru yang valid." };
+      }
+      const currentEmail = (get().user?.email ?? "").trim().toLowerCase();
+      if (currentEmail && cleanEmail.toLowerCase() === currentEmail) {
+        return { error: "Email baru sama dengan email akun Anda saat ini." };
+      }
+      try {
+        const { error } = await client.auth.updateUser(
+          { email: cleanEmail },
+          { emailRedirectTo: getAuthRedirectUrl("/settings") },
+        );
+        if (error) {
+          const lower = (error.message ?? "").toLowerCase();
+          if (
+            lower.includes("already registered") ||
+            lower.includes("already been registered") ||
+            lower.includes("email exists")
+          ) {
+            return {
+              error:
+                "Tidak dapat memproses perubahan ke email tersebut. Pastikan alamat email valid dan belum digunakan akun lain.",
+            };
+          }
+          return { error: formatSupabaseAuthError(error) };
+        }
+        return { error: null };
+      } catch (err) {
+        return { error: formatSupabaseAuthError(err) };
+      }
+    },
+
     resendConfirmation: async (email) => {
       const client = get()._client;
       if (!client) return { error: get().configError || MISSING_CONFIG_ERROR };
@@ -503,7 +589,14 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
             emailRedirectTo: getAuthRedirectUrl("/beranda"),
           },
         });
-        if (error) return { error: formatSupabaseAuthError(error) };
+        if (error) {
+          const lower = (error.message ?? "").toLowerCase();
+          // Anti-enumerasi: jangan bocorkan apakah email terdaftar atau tidak
+          if (lower.includes("user not found") || lower.includes("not found")) {
+            return { error: null };
+          }
+          return { error: formatSupabaseAuthError(error) };
+        }
         return { error: null };
       } catch (err) {
         return { error: formatSupabaseAuthError(err) };
@@ -599,6 +692,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
 
     resetForTest: () => {
       initGeneration += 1;
+      revokingSessionPromise = null;
       if (activeSubscription) {
         activeSubscription.unsubscribe();
         activeSubscription = null;
