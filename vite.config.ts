@@ -22,6 +22,11 @@ export default defineConfig(({ command, mode }) => {
     'VITE_SUPABASE_URL' in process.env
       ? (process.env.VITE_SUPABASE_URL ?? '')
       : (loadedEnv.VITE_SUPABASE_URL ?? '')
+  const rawCaptchaSiteKey =
+    'VITE_CAPTCHA_SITE_KEY' in process.env
+      ? (process.env.VITE_CAPTCHA_SITE_KEY ?? '')
+      : (loadedEnv.VITE_CAPTCHA_SITE_KEY ?? '')
+  const enableTurnstileCsp = rawCaptchaSiteKey.trim().length > 0 && !/[*;\s'"<>]/.test(rawCaptchaSiteKey.trim())
   const appVersion = process.env.npm_package_version || '1.0.0'
   const rawCommit =
     process.env.VERCEL_GIT_COMMIT_SHA ||
@@ -43,7 +48,7 @@ export default defineConfig(({ command, mode }) => {
       react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration, basePath),
-      supabaseCspPlugin(rawSupabaseUrl, isDevServe),
+      supabaseCspPlugin(rawSupabaseUrl, isDevServe, enableTurnstileCsp),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
@@ -97,14 +102,21 @@ type FigmaSiteConfiguration = {
   }
 }
 
-/** Menyuntikkan origin exact `VITE_SUPABASE_URL` (dan `ws: wss:` hanya saat dev serve) ke `connect-src` CSP. */
-function supabaseCspPlugin(rawSupabaseUrl: string, allowDevWebSockets: boolean): Plugin {
+/** Menyuntikkan origin exact `VITE_SUPABASE_URL` (dan Turnstile bila aktif; `ws: wss:` hanya saat dev serve) ke CSP. */
+function supabaseCspPlugin(
+  rawSupabaseUrl: string,
+  allowDevWebSockets: boolean,
+  enableTurnstileCsp: boolean,
+): Plugin {
   return {
     name: 'goraku-supabase-csp',
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        return injectSupabaseConnectSrc(html, rawSupabaseUrl, { allowDevWebSockets })
+        return injectSupabaseConnectSrc(html, rawSupabaseUrl, {
+          allowDevWebSockets,
+          enableTurnstileCsp,
+        })
       },
     },
   }

@@ -235,7 +235,7 @@ describe("Task 2 — Validasi Kunci Supabase, useAuthStore, Helper & Route Guard
         display_name: "Hana Profiles",
         jlpt_level: "N1",
         consented_at: "2026-11-19T00:00:00Z",
-        consent_version: "2026-11-30-b3",
+        consent_version: "2026-12-02-b4",
       },
     });
 

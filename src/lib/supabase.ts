@@ -6,7 +6,7 @@ import {
 } from "@supabase/supabase-js";
 import { normalizeBasePath, resolveBaseAssetHref } from "./basePath";
 
-export const CURRENT_CONSENT_VERSION = "2026-11-30-b3";
+export const CURRENT_CONSENT_VERSION = "2026-12-02-b4";
 
 const VALID_JLPT_LEVELS = new Set(["N5", "N4", "N3", "N2", "N1"]);
 
@@ -468,6 +468,9 @@ export function formatSupabaseAuthError(err: unknown): string {
     lower.includes("network request failed")
   ) {
     return "Gagal terhubung ke server autentikasi. Periksa koneksi internet Anda.";
+  }
+  if (lower.includes("captcha")) {
+    return "Verifikasi keamanan CAPTCHA gagal atau kedaluwarsa. Ulangi verifikasi lalu coba lagi.";
   }
   if (
     lower.includes("same password") ||

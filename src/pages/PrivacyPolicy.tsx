@@ -117,7 +117,25 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="text-base font-bold text-[var(--tinta)] mb-2">
-              3. Pengelola &amp; Kontak Privasi
+              3. Layanan Pihak Ketiga Perlindungan Anti-Bot (Opsional — Cloudflare Turnstile)
+            </h2>
+            <p>
+              Untuk mencegah penyalahgunaan pendaftaran akun, masuk berulang, dan permintaan atur
+              ulang sandi secara otomatis, GoRaku dapat mengaktifkan{" "}
+              <strong>Cloudflare Turnstile</strong> hanya pada halaman autentikasi (
+              <code>/login</code>) apabila fitur tersebut dinyalakan oleh pengelola. Saat aktif,
+              peramban memuat skrip dari <code>challenges.cloudflare.com</code> untuk memverifikasi
+              bahwa permintaan berasal dari pengguna manusia (mengevaluasi sinyal teknis peramban
+              dan alamat IP sesuai kebijakan privasi Cloudflare) lalu mengirimkan token verifikasi
+              ke Supabase Auth. Skrip ini <strong>tidak pernah dimuat</strong> pada halaman
+              beranda publik maupun layar belajar, dan tidak berjalan sama sekali ketika fitur
+              anti-bot tidak diaktifkan.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-bold text-[var(--tinta)] mb-2">
+              4. Pengelola &amp; Kontak Privasi
             </h2>
             <p>
               Pengelola layanan: <strong>Royharto Bonifasius Manullang</strong>
@@ -128,7 +146,7 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="text-base font-bold text-[var(--tinta)] mb-2">
-              4. Hak Anda atas Data (Ekspor, Hapus Media Server &amp; Penghapusan Akun)
+              5. Hak Anda atas Data (Ekspor, Hapus Media Server &amp; Penghapusan Akun)
             </h2>
             <ul className="list-disc pl-5 grid gap-1.5">
               <li>

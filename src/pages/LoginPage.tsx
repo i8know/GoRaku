@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Icon, Button } from "../ui";
+import CaptchaWidget from "../components/CaptchaWidget";
 import { useAuthStore } from "../store/useAuthStore";
+import { isCaptchaEnabled } from "../lib/captcha";
 import {
   extractSafeUrlAuthError,
   getPasswordStrength,
@@ -39,6 +41,9 @@ export default function LoginPage() {
   const [notice, setNotice] = useState("");
   const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const captchaEnabled = isCaptchaEnabled();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetTick, setCaptchaResetTick] = useState(0);
 
   useEffect(() => {
     const urlError = extractSafeUrlAuthError(location.search, location.hash);
@@ -87,6 +92,10 @@ export default function LoginPage() {
     setPendingConfirmationEmail("");
     setPassword("");
     setConfirmPassword("");
+    if (captchaEnabled) {
+      setCaptchaToken(null);
+      setCaptchaResetTick((n) => n + 1);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -107,11 +116,25 @@ export default function LoginPage() {
       return;
     }
 
+    if (captchaEnabled && !captchaToken) {
+      setError("Selesaikan verifikasi keamanan (CAPTCHA) terlebih dahulu sebelum melanjutkan.");
+      return;
+    }
+
+    const tokenForRequest = captchaEnabled ? (captchaToken ?? undefined) : undefined;
+    const consumeCaptcha = () => {
+      if (captchaEnabled) {
+        setCaptchaToken(null);
+        setCaptchaResetTick((n) => n + 1);
+      }
+    };
+
     if (mode === "forgot") {
       setError("");
       setNotice("");
       setSubmitting(true);
-      const res = await sendPasswordReset(cleanEmail);
+      const res = await sendPasswordReset(cleanEmail, tokenForRequest);
+      consumeCaptcha();
       setSubmitting(false);
       if (res.error) {
         setError(res.error);
@@ -156,7 +179,9 @@ export default function LoginPage() {
         email: cleanEmail,
         password,
         name: cleanName,
+        captchaToken: tokenForRequest,
       });
+      consumeCaptcha();
       setSubmitting(false);
       if (res.error) {
         setError(res.error);
@@ -173,7 +198,8 @@ export default function LoginPage() {
       return;
     }
 
-    const res = await signIn(cleanEmail, password);
+    const res = await signIn(cleanEmail, password, tokenForRequest);
+    consumeCaptcha();
     setSubmitting(false);
     if (res.error) {
       setError(res.error);
@@ -432,6 +458,13 @@ export default function LoginPage() {
                   Lupa kata sandi?
                 </button>
               </div>
+            )}
+
+            {captchaEnabled && (
+              <CaptchaWidget
+                resetTick={captchaResetTick}
+                onTokenChange={setCaptchaToken}
+              />
             )}
 
             <Button

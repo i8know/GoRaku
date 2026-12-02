@@ -96,8 +96,8 @@ describe("Task 5 — Pengaturan Penyimpanan Media, Kebijakan Privasi, Persetujua
     vi.unstubAllGlobals();
   });
 
-  it("1) Gerbang persetujuan B3 memblokir unggahan media sampai 2026-11-30-b3 disetujui & sakelar opt-in ON", async () => {
-    expect(CURRENT_CONSENT_VERSION).toBe("2026-11-30-b3");
+  it("1) Gerbang persetujuan B3 memblokir unggahan media sampai persetujuan terbaru disetujui & sakelar opt-in ON", async () => {
+    expect(CURRENT_CONSENT_VERSION).toBe("2026-12-02-b4");
     const server = new MockSyncServer();
     const client = server.createClientForUser(USER_A);
 
@@ -266,7 +266,7 @@ describe("Task 5 — Pengaturan Penyimpanan Media, Kebijakan Privasi, Persetujua
         </MemoryRouter>,
       );
       expect(privacyHtml).toContain("Draf — perlu ditinjau.");
-      expect(privacyHtml).toContain("2026-11-30-b3");
+      expect(privacyHtml).toContain("2026-12-02-b4");
       expect(privacyHtml).toContain("card-media");
       expect(privacyHtml).toContain("50 MB");
       expect(privacyHtml).toContain("magic bytes");

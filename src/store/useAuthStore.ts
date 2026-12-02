@@ -32,6 +32,7 @@ export interface SignUpParams {
   name: string;
   consentedAt?: string;
   consentVersion?: string;
+  captchaToken?: string;
 }
 
 export interface SignUpResult extends AuthActionResult {
@@ -72,11 +73,11 @@ interface AuthStoreState {
   init: (client?: SupabaseClient | null) => () => void;
   clearRecoveryMode: () => void;
   signUp: (params: SignUpParams) => Promise<SignUpResult>;
-  signIn: (email: string, password: string) => Promise<AuthActionResult>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<AuthActionResult>;
   signInWithGoogle: (redirectPath?: string) => Promise<AuthActionResult>;
   signOut: (scope?: SignOutScope) => Promise<AuthActionResult>;
   handleRevokedSession: () => Promise<void>;
-  sendPasswordReset: (email: string) => Promise<AuthActionResult>;
+  sendPasswordReset: (email: string, captchaToken?: string) => Promise<AuthActionResult>;
   updatePassword: (newPassword: string, currentPassword?: string) => Promise<AuthActionResult>;
   updateEmail: (newEmail: string) => Promise<AuthActionResult>;
   resendConfirmation: (email: string) => Promise<AuthActionResult>;
@@ -327,13 +328,14 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
 
     clearRecoveryMode: () => set({ recoveryMode: false }),
 
-    signIn: async (email, password) => {
+    signIn: async (email, password, captchaToken) => {
       const client = get()._client;
       if (!client) return { error: get().configError || MISSING_CONFIG_ERROR };
       try {
         const { data, error } = await client.auth.signInWithPassword({
           email,
           password,
+          ...(captchaToken ? { options: { captchaToken } } : {}),
         });
         if (error) return { error: formatSupabaseAuthError(error) };
         if (data.session) {
@@ -351,6 +353,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       name,
       consentedAt = new Date().toISOString(),
       consentVersion = CURRENT_CONSENT_VERSION,
+      captchaToken,
     }) => {
       const client = get()._client;
       if (!client) {
@@ -371,6 +374,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
               consent_version: consentVersion,
             },
             emailRedirectTo: getAuthRedirectUrl("/beranda"),
+            ...(captchaToken ? { captchaToken } : {}),
           },
         });
         if (error) {
@@ -480,12 +484,13 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       return revokingSessionPromise;
     },
 
-    sendPasswordReset: async (email) => {
+    sendPasswordReset: async (email, captchaToken) => {
       const client = get()._client;
       if (!client) return { error: get().configError || MISSING_CONFIG_ERROR };
       try {
         const { error } = await client.auth.resetPasswordForEmail(email, {
           redirectTo: getAuthRedirectUrl("/atur-ulang-sandi"),
+          ...(captchaToken ? { captchaToken } : {}),
         });
         if (error) {
           const lower = error.message.toLowerCase();
