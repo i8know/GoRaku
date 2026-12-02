@@ -1,4 +1,4 @@
-name: Verifikasi Tipe, Tes, dan Build
+name: Verifikasi Tipe, Tes, Build, dan Audit Keamanan
 
 on:
   pull_request:
@@ -6,12 +6,13 @@ on:
   push:
     branches: ["main"]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repositori
         uses: actions/checkout@v4
@@ -22,5 +23,22 @@ jobs:
           cache: "npm"
       - name: Pasang dependensi
         run: npm ci
-      - name: Jalankan typecheck, test, dan build
+      - name: Jalankan typecheck, test, build, dan postbuild check
         run: npm run verify
+
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Audit kerentanan produksi (gagalkan pada high/critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Peringatan kerentanan non-kritis / devDependencies (tidak menggagalkan CI)
+        run: npm audit --audit-level=moderate || echo "::warning::Terdapat temuan npm audit tingkat moderate/low atau devDependency. Tinjau sesuai panduan triase di docs/keamanan.md."
