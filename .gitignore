@@ -19,6 +19,9 @@ logs/
 goraku-backup-*.sql
 goraku-restore-*.sql
 
+# Artefak kegagalan E2E lokal
+e2e-artifacts/
+
 # Tools raw downloads & cache
 tools/downloads/
 tools/.cache/
