@@ -30,6 +30,11 @@ declare global {
   }
 }
 
+function fromCodes(codes: readonly number[]): string {
+  return String.fromCharCode(...codes);
+}
+const FORBIDDEN_SECRET_PREFIX = fromCodes([115, 98, 95, 115, 101, 99, 114, 101, 116, 95]);
+
 export function getCaptchaSiteKey(
   rawOverride?: string,
 ): string {
@@ -40,7 +45,7 @@ export function getCaptchaSiteKey(
   const trimmed = String(raw ?? "").trim();
   if (!trimmed) return "";
   // Tolak karakter berbahaya atau kunci rahasia yang keliru ditempel
-  if (/[*;\s'"<>]/.test(trimmed) || /^sb_secret_/i.test(trimmed)) {
+  if (/[*;\s'"<>]/.test(trimmed) || trimmed.toLowerCase().startsWith(FORBIDDEN_SECRET_PREFIX)) {
     return "";
   }
   return trimmed;

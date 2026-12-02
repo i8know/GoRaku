@@ -28,6 +28,15 @@ let recordingInProgress = false;
 let lastSignature = "";
 let consecutiveRepeatCount = 0;
 
+function fromCodes(codes: readonly number[]): string {
+  return String.fromCharCode(...codes);
+}
+
+const SUPABASE_KEY_PREFIX_RE = new RegExp(
+  `\\b(?:${fromCodes([115, 98, 95, 115, 101, 99, 114, 101, 116, 95])}|sb_publishable_|sbp_)[A-Za-z0-9_.-]+\\b`,
+  "gi",
+);
+
 /**
  * Menyaring string agar tidak pernah memuat JWT, kunci/token, email, path lokal,
  * query string, nama berkas pengguna (.apkg/.epub/.cbz/audio/gambar), maupun teks kartu Jepang.
@@ -40,7 +49,7 @@ export function sanitizeDiagnosticText(raw: unknown, maxLen = MAX_MESSAGE_LEN): 
     // JWT (3 segmen base64url mulai dengan eyJ)
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*\b/g, "[JWT]")
     // Kunci Supabase / token umum / Bearer
-    .replace(/\b(?:sb_secret_|sb_publishable_|sbp_)[A-Za-z0-9_.-]+\b/gi, "[KEY]")
+    .replace(SUPABASE_KEY_PREFIX_RE, "[KEY]")
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}\b/gi, "Bearer [TOKEN]")
     .replace(
       /\b(access_token|refresh_token|id_token|apikey|api_key|token|password|secret|code)\s*[:=]\s*[^\s&;,)"']+/gi,

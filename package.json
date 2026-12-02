@@ -10,7 +10,7 @@
     "format": "oxfmt",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "postbuild:check": "node tools/checkLfsAssets.mjs",
+    "postbuild:check": "node tools/checkLfsAssets.mjs && node tools/checkSecretsInDist.mjs",
     "verify": "npm run typecheck && npm test && npm run build && npm run postbuild:check",
     "gen:n5": "tsx tools/generateQuestionPack.ts",
     "audit:sample": "tsx tools/auditSample.ts",

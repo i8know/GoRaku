@@ -1,6 +1,8 @@
 # Panduan Deploy GoRaku (語楽)
 
-Dokumen ini menjelaskan konfigurasi build, routing SPA, aset biner Git LFS (OCR Tesseract), variabel lingkungan, serta langkah penyiapan pada **GitHub Pages**, **Vercel**, dan **Netlify**.
+> **Lingkungan Produksi Resmi:** Produksi GoRaku berjalan di **Vercel** (`https://goraku-beta.vercel.app`) yang dibangun otomatis dari cabang `main`. Workflow `.github/workflows/deploy-pages.yml` untuk GitHub Pages dipertahankan hanya sebagai jalur cadangan **manual (`workflow_dispatch`)** agar push ke `main` tidak menghabiskan kuota bandwidth Git LFS.
+
+Dokumen ini menjelaskan konfigurasi build, routing SPA, aset biner Git LFS (OCR Tesseract), variabel lingkungan, header keamanan, serta langkah penyiapan pada **Vercel** (utama), **GitHub Pages** (cadangan manual), dan **Netlify**.
 
 ---
 
@@ -48,11 +50,11 @@ Workflow verifikasi PR (`.github/workflows/ci.yml`) sengaja **tidak** menyetel `
 
 ## 4. Langkah Penyiapan per Host
 
-### A. GitHub Pages (Otomatis via GitHub Actions)
+### A. GitHub Pages (Cadangan Manual via `workflow_dispatch`)
 
 1. Buka repositori di GitHub → **Settings** → **Pages**.
 2. Pada bagian **Build and deployment** → **Source**, pilih **GitHub Actions** (jangan pilih *Deploy from a branch*).
-3. Setiap kali branch `main` menerima push (atau saat workflow dijalankan manual lewat tab **Actions** → **Deploy ke GitHub Pages** → **Run workflow**), workflow `.github/workflows/deploy-pages.yml` akan:
+3. Karena produksi utama berjalan di **Vercel**, workflow `.github/workflows/deploy-pages.yml` hanya dipicu secara **manual** lewat tab **Actions** → **Deploy ke GitHub Pages (Manual)** → **Run workflow**:
    - Melakukan checkout beserta aset Git LFS (`lfs: true`);
    - Menjalankan `npm ci` dan `npm run verify`;
    - Menjalankan build subpath dengan `APP_BASE_PATH=/${{ github.event.repository.name }}/`;

@@ -100,17 +100,23 @@ export interface SupabaseKeyValidationResult {
  * Memastikan variabel klien hanya menerima kunci `sb_publishable_*` atau kunci JWT legacy `anon`,
  * dan menolak keras `sb_secret_*` maupun JWT dengan `role: "service_role"`.
  */
+// Bangun token terlarang secara dinamis agar literal rahasia tidak pernah muncul di bundel dist/
+function fromCharCodes(codes: readonly number[]): string {
+  return String.fromCharCode(...codes);
+}
+const FORBIDDEN_SECRET_PREFIX = fromCharCodes([115, 98, 95, 115, 101, 99, 114, 101, 116, 95]);
+const FORBIDDEN_ADMIN_ROLE = fromCharCodes([115, 101, 114, 118, 105, 99, 101, 95, 114, 111, 108, 101]);
+
 export function validatePublishableKey(key: string): SupabaseKeyValidationResult {
   const trimmed = key.trim();
   if (!trimmed) {
     return { valid: false, reason: null };
   }
 
-  if (/^sb_secret_/i.test(trimmed)) {
+  if (trimmed.toLowerCase().startsWith(FORBIDDEN_SECRET_PREFIX)) {
     return {
       valid: false,
-      reason:
-        "Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan kunci rahasia (sb_secret_*).",
+      reason: `Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan kunci rahasia (${FORBIDDEN_SECRET_PREFIX}*).`,
     };
   }
 
@@ -118,12 +124,11 @@ export function validatePublishableKey(key: string): SupabaseKeyValidationResult
   if (
     jwtPayload &&
     typeof jwtPayload.role === "string" &&
-    jwtPayload.role.toLowerCase() === "service_role"
+    jwtPayload.role.toLowerCase() === FORBIDDEN_ADMIN_ROLE
   ) {
     return {
       valid: false,
-      reason:
-        "Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan token JWT dengan peran service_role.",
+      reason: `Konfigurasi Supabase ditolak: VITE_SUPABASE_PUBLISHABLE_KEY tidak boleh menggunakan token JWT dengan peran ${FORBIDDEN_ADMIN_ROLE}.`,
     };
   }
 

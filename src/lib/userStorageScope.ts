@@ -289,7 +289,7 @@ export async function clearScopedLocalDataForUser(userId: string): Promise<void>
               req.onerror = done;
               req.onblocked = () => {
                 console.warn(
-                  `[GoRaku Storage] Penghapusan IndexedDB "${name}" diblokir tab lain; menunggu pelepasan koneksi.`,
+                  "[GoRaku Storage] Penghapusan basis data lokal diblokir tab lain; menunggu pelepasan koneksi.",
                 );
                 setTimeout(done, 400);
               };
