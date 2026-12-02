@@ -1,7 +1,8 @@
 import React, { lazy, Suspense, useEffect } from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
+import ErrorBoundary, { ChunkLoadRecoveryHost } from './components/ErrorBoundary'
 import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
 import ToastContainer from './components/ToastContainer'
@@ -10,11 +11,13 @@ import './aizome.css'
 import './index.css'
 import './pages.css'
 import './decks.css'
+import { installGlobalErrorHandlers } from './lib/diagnostics'
 import { useToastStore } from './store/useToastStore'
 import { useAuthStore } from './store/useAuthStore'
 import { initUserStorageScopeSync } from './lib/userScopeCoordinator'
 import { initSyncController } from './lib/sync/syncController'
 
+installGlobalErrorHandlers()
 initUserStorageScopeSync()
 initSyncController()
 
@@ -52,6 +55,8 @@ function RouteFallback() {
 function AppRoutes() {
   const notify = useToastStore((s) => s.notify);
   const location = useLocation();
+  const navigate = useNavigate();
+  const goHome = () => navigate('/beranda');
   const topGroupKey =
     location.pathname === '/' || location.pathname === '/login'
       ? location.pathname
@@ -59,9 +64,10 @@ function AppRoutes() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Suspense fallback={<RouteFallback />}>
-        <AnimatePresence mode="wait" initial={false}>
-          <Routes location={location} key={topGroupKey}>
+      <ErrorBoundary scope="app" resetKey={location.pathname} onNavigateHome={goHome}>
+        <Suspense fallback={<RouteFallback />}>
+          <AnimatePresence mode="wait" initial={false}>
+            <Routes location={location} key={topGroupKey}>
         {/* Public Routes */}
         <Route
           path="/"
@@ -110,11 +116,32 @@ function AppRoutes() {
             <Route path="/beranda" element={<App />} />
             <Route path="/deck" element={<DecksPage onCreate={() => {}} notify={notify} />} />
             <Route path="/deck/:deckId" element={<DeckDetailPage notify={notify} />} />
-            <Route path="/deck/:deckId/review" element={<ReviewPage />} />
+            <Route
+              path="/deck/:deckId/review"
+              element={
+                <ErrorBoundary scope="review" resetKey={location.pathname} onNavigateHome={goHome}>
+                  <ReviewPage />
+                </ErrorBoundary>
+              }
+            />
             <Route path="/mining" element={<MiningPage notify={notify} />} />
             <Route path="/library" element={<LibraryPage onAdd={() => {}} notify={notify} />} />
-            <Route path="/library/:bookId" element={<ReaderPage notify={notify} />} />
-            <Route path="/manga/:bookId" element={<MangaReaderPage notify={notify} />} />
+            <Route
+              path="/library/:bookId"
+              element={
+                <ErrorBoundary scope="reader" resetKey={location.pathname} onNavigateHome={goHome}>
+                  <ReaderPage notify={notify} />
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/manga/:bookId"
+              element={
+                <ErrorBoundary scope="reader" resetKey={location.pathname} onNavigateHome={goHome}>
+                  <MangaReaderPage notify={notify} />
+                </ErrorBoundary>
+              }
+            />
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/exam" element={<ExamPage notify={notify} />} />
             <Route path="/license" element={<LicenseAttributionPage />} />
@@ -132,9 +159,10 @@ function AppRoutes() {
             </PageTransition>
           }
         />
-      </Routes>
-        </AnimatePresence>
-      </Suspense>
+        </Routes>
+          </AnimatePresence>
+        </Suspense>
+      </ErrorBoundary>
     </MotionConfig>
   );
 }
@@ -152,6 +180,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <AuthBootstrap>
         <AppRoutes />
+        <ChunkLoadRecoveryHost />
         <ToastContainer />
       </AuthBootstrap>
     </BrowserRouter>

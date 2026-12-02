@@ -22,9 +22,19 @@ export default defineConfig(({ command, mode }) => {
     'VITE_SUPABASE_URL' in process.env
       ? (process.env.VITE_SUPABASE_URL ?? '')
       : (loadedEnv.VITE_SUPABASE_URL ?? '')
+  const appVersion = process.env.npm_package_version || '1.0.0'
+  const rawCommit =
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    'local'
+  const appCommit = rawCommit.slice(0, 7)
 
   return {
     base: basePath,
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+      __APP_COMMIT__: JSON.stringify(appCommit),
+    },
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
