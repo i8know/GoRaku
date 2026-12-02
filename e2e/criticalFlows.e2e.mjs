@@ -468,6 +468,12 @@ try {
       failedCount += 1;
       console.error(`  ✗ ${t.name} (${elapsedMs} ms)`);
       console.error("   ", lastError);
+      if (process.env.GITHUB_ACTIONS) {
+        const msg = String(lastError instanceof Error ? lastError.message : lastError)
+          .replace(/\r?\n/g, " | ")
+          .slice(0, 400);
+        console.log(`::error title=E2E gagal::${t.name} — ${msg}`);
+      }
     }
   }
 } finally {
