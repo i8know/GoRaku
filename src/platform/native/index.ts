@@ -25,6 +25,7 @@ export function createNativePlatformAdapter(): PlatformAdapter {
     storage: {
       getItem: () => notImplemented("storage.getItem"),
       setItem: () => notImplemented("storage.setItem"),
+      setItemStrict: () => notImplemented("storage.setItemStrict"),
       removeItem: () => notImplemented("storage.removeItem"),
       keys: () => notImplemented("storage.keys"),
     },

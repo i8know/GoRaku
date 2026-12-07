@@ -94,20 +94,12 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   return true;
 }
 
-function defaultGetLocalStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined {
-  try {
-    if (
-      typeof localStorage !== "undefined" &&
-      typeof localStorage.getItem === "function" &&
-      typeof localStorage.setItem === "function" &&
-      typeof localStorage.removeItem === "function"
-    ) {
-      return localStorage;
-    }
-  } catch {
-    /* localStorage tidak tersedia atau diblokir */
-  }
-  return undefined;
+function defaultGetLocalStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
+  return {
+    getItem: (key: string) => platform.storage.getItem(key),
+    setItem: (key: string, value: string) => platform.storage.setItemStrict(key, value),
+    removeItem: (key: string) => platform.storage.removeItem(key),
+  };
 }
 
 async function defaultProbeIdb(): Promise<boolean> {

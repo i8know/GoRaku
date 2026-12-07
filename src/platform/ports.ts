@@ -9,6 +9,8 @@
 export interface StoragePort {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  /** Writes to persistent storage and rethrows QuotaExceededError / SecurityError instead of swallowing. */
+  setItemStrict(key: string, value: string): void;
   removeItem(key: string): void;
   keys(): string[];
 }

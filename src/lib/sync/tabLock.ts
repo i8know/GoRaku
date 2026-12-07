@@ -1,5 +1,6 @@
 // Penguncian lintas-tab agar hanya satu tab per pengguna yang menyinkronkan pada satu waktu.
-// Memakai Web Locks API (`navigator.locks`) dengan fallback lease `localStorage` terdokumentasi
+// Cross-tab lock using Web Locks API with a TTL StoragePort lease fallback.
+import { platform } from "../../platform";
 // ketika lingkungan tidak mendukung Web Locks (mis. Safari lama atau lingkungan uji).
 
 const FALLBACK_LOCK_PREFIX = "goraku-sync-tab-lock::";
@@ -50,29 +51,11 @@ export async function withSyncTabLock<T>(
     });
   }
 
-  // 2. Fallback terdokumentasi: lease berbasis localStorage ber-TTL 20 detik
-  const canUseLs = (() => {
-    try {
-      return (
-        typeof localStorage !== "undefined" &&
-        typeof localStorage.getItem === "function" &&
-        typeof localStorage.setItem === "function" &&
-        typeof localStorage.removeItem === "function"
-      );
-    } catch {
-      return false;
-    }
-  })();
-
-  if (!canUseLs) {
-    const value = await fn();
-    return { acquired: true, value };
-  }
-
+  // 2. Fallback TTL lease backed by StoragePort
   const key = `${FALLBACK_LOCK_PREFIX}${scope}::${userId}`;
   const now = Date.now();
   try {
-    const existingRaw = localStorage.getItem(key);
+    const existingRaw = platform.storage.getItem(key);
     if (existingRaw) {
       const existing = JSON.parse(existingRaw) as { owner?: string; expiresAt?: number };
       if (typeof existing.expiresAt === "number" && existing.expiresAt > now) {
@@ -80,30 +63,26 @@ export async function withSyncTabLock<T>(
       }
     }
   } catch {
-    // Kunci rusak -> timpa secara aman
+    // Corrupted lease entry -> overwrite safely.
   }
 
   const owner = makeOwnerId();
-  try {
-    localStorage.setItem(key, JSON.stringify({ owner, expiresAt: now + FALLBACK_LEASE_MS }));
-  } catch {
-    // Lanjut tanpa fallback lock bila localStorage penuh
-  }
+  platform.storage.setItem(key, JSON.stringify({ owner, expiresAt: now + FALLBACK_LEASE_MS }));
 
   try {
     const value = await fn();
     return { acquired: true, value };
   } finally {
     try {
-      const curRaw = localStorage.getItem(key);
+      const curRaw = platform.storage.getItem(key);
       if (curRaw) {
         const cur = JSON.parse(curRaw) as { owner?: string };
         if (cur.owner === owner) {
-          localStorage.removeItem(key);
+          platform.storage.removeItem(key);
         }
       }
     } catch {
-      // Abaikan galat pelepasan kunci fallback
+      // Ignore fallback lock release errors.
     }
   }
 }

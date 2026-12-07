@@ -8,6 +8,7 @@ import {
   isPersistWriteSuppressed,
 } from "../lib/userStorageScope";
 import { newDeckId, newMinedCardId } from "../lib/stableId";
+import { platform } from "../platform";
 
 export type NewCardOrder = "urutan" | "acak";
 
@@ -16,46 +17,18 @@ export interface DeckLimitOverride {
   maxReview?: number;
 }
 
-const fallbackAppMemoryStorage = new Map<string, string>();
-
 const safeAppStateStorage: StateStorage = {
   getItem: (name) => {
     if (isBlockedUnauthenticatedStorageAccess()) return null;
-    const scopedName = getScopedKey(name);
-    try {
-      if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
-        return localStorage.getItem(scopedName);
-      }
-    } catch {
-      /* fallback to memory */
-    }
-    return fallbackAppMemoryStorage.get(scopedName) ?? null;
+    return platform.storage.getItem(getScopedKey(name));
   },
   setItem: (name, value) => {
     if (isPersistWriteSuppressed() || isBlockedUnauthenticatedStorageAccess()) return;
-    const scopedName = getScopedKey(name);
-    try {
-      if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
-        localStorage.setItem(scopedName, value);
-        return;
-      }
-    } catch {
-      /* fallback to memory */
-    }
-    fallbackAppMemoryStorage.set(scopedName, value);
+    platform.storage.setItem(getScopedKey(name), value);
   },
   removeItem: (name) => {
     if (isPersistWriteSuppressed() || isBlockedUnauthenticatedStorageAccess()) return;
-    const scopedName = getScopedKey(name);
-    try {
-      if (typeof localStorage !== "undefined" && typeof localStorage.removeItem === "function") {
-        localStorage.removeItem(scopedName);
-        return;
-      }
-    } catch {
-      /* fallback to memory */
-    }
-    fallbackAppMemoryStorage.delete(scopedName);
+    platform.storage.removeItem(getScopedKey(name));
   },
 };
 

@@ -55,6 +55,15 @@ export function createWebStoragePort(): StoragePort {
       memoryFallback.set(key, value);
     },
 
+    setItemStrict(key: string, value: string): void {
+      const store = getBrowserLocalStorage();
+      if (store) {
+        store.setItem(key, value);
+        return;
+      }
+      memoryFallback.set(key, value);
+    },
+
     removeItem(key: string): void {
       const store = getBrowserLocalStorage();
       if (store) {
