@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { QuestionItem } from "../lib/questionPack";
+import { QuestionItem } from "../core/questionPack";
 import { renderQuestionPrompt } from "./jlpt/furiganaHelper";
 
 export interface QuestionCardProps {

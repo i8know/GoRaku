@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Rating, type FsrsGrade } from "../../lib/fsrsScheduler";
+import { Rating, type FsrsGrade } from "../../core/fsrsScheduler";
 import {
   classifyReviewKeyEvent,
   computeSessionProgress,
@@ -11,7 +11,7 @@ import {
   removeDrillCardByKey,
   type ReviewSessionCard,
   type ReviewUndoItem,
-} from "../reviewSession";
+} from "../../core/reviewSession";
 import { ReviewGradeButtons } from "../../pages/Review";
 
 function card(id: string, extra: Partial<ReviewSessionCard> = {}): ReviewSessionCard {

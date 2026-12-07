@@ -10,7 +10,7 @@ import {
   QuestionPack,
   QuestionItem,
   validateQuestionPack
-} from "../../src/lib/questionPack";
+} from "../../src/core/questionPack";
 import {
   calculateReviewStats,
   exportToCsv,

@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { QuestionPack, QuestionItem } from "../src/lib/questionPack";
+import { QuestionPack, QuestionItem } from "../src/core/questionPack";
 import { createPRNG, PRNG } from "./utils/prng";
 
 const __filename = fileURLToPath(import.meta.url);

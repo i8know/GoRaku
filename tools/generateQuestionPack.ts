@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { QuestionPack, validateQuestionPack } from "../src/lib/questionPack";
+import { QuestionPack, validateQuestionPack } from "../src/core/questionPack";
 import { generateG1ReadingQuestions } from "./generators/g1ReadingGenerator";
 import { generateG2WritingQuestions } from "./generators/g2WritingGenerator";
 import { generateG3ParticleQuestions } from "./generators/g3ParticleGenerator";

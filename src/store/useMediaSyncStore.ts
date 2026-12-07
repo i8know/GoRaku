@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import {
   DEFAULT_MEDIA_QUOTA_BYTES,
-} from "../lib/sync/mediaConfig";
+} from "../core/sync/mediaConfig";
 import {
   getScopedStorageItem,
   MEDIA_SYNC_ENABLED_KEY_PREFIX,

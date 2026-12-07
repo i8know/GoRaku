@@ -14,7 +14,7 @@ import {
 } from "../components/jlpt/mockTestCatalog";
 import { calculateOfficialJLPTScore } from "../components/jlpt/jlptScoring";
 import { loadQuestionsForTestAndSection } from "../components/jlpt/mockTestLoader";
-import type { QuestionItem } from "../lib/questionPack";
+import type { QuestionItem } from "../core/questionPack";
 import { jlptDyeStep } from "../lib/dye";
 import { getScopedStorageItem, setScopedStorageItem } from "../lib/userStorageScope";
 import { Icon } from "../ui";

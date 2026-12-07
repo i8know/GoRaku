@@ -28,10 +28,10 @@ import {
   sanitizeInline,
   toPlain,
   type FieldMapping,
-} from "./ankiText";
+} from "../core/ankiText";
 import { assignContentHashIds } from "./stableId";
 import type { StoredCard } from "./deckDb";
-import type { SRSCard } from "./srs";
+import type { SRSCard } from "../core/srs";
 
 export type ApkgFormat = "anki2" | "anki21" | "anki21b" | "csv" | "tsv" | "json";
 

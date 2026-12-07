@@ -4,7 +4,7 @@
 // Note: IndexedDB is available both on the main thread and inside Web Workers.
 
 import Dexie, { type Table } from "dexie";
-import type { ReviewLogEntry } from "./fsrsScheduler";
+import type { ReviewLogEntry } from "../core/fsrsScheduler";
 import {
   getDeckDbName,
   getOrCreateDeviceId,

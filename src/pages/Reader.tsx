@@ -12,7 +12,7 @@ import {
   type TxtChapter,
 } from "../lib/bookStorage";
 import { lookup, type LookupResultItem } from "../lib/dictionaryLookup";
-import { isJapaneseChar } from "../lib/kana";
+import { isJapaneseChar } from "../core/kana";
 import {
   listDictionaries,
   type BookRecord,

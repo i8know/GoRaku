@@ -13,7 +13,7 @@ import {
   parseMediaManifest,
   zstdDecompress,
 } from "../apkg";
-import { extractImages, extractSounds, guessMapping } from "../ankiText";
+import { extractImages, extractSounds, guessMapping } from "../../core/ankiText";
 
 /** Helper to encode a protobuf varint in tests. */
 function encodeVarint(value: number): number[] {

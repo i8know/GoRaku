@@ -1,7 +1,7 @@
 import { type DeckItem, type DeckLimitOverride } from "../store/useAppStore";
 import type { LiveDeckStats } from "./deckStats";
 import { liveDeckStats } from "./deckStats";
-import type { SRSCard } from "./srs";
+import type { SRSCard } from "../core/srs";
 import type { ApkgNote, ApkgSubdeck, ParsedApkg } from "./apkg";
 
 export type JLPTLevelCode = "N5" | "N4" | "N3" | "N2" | "N1" | "Campuran";

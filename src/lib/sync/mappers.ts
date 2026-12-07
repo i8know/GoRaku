@@ -2,13 +2,13 @@
 // Seluruh data dari server diperlakukan sebagai input tak tepercaya (validasi bentuk, rentang,
 // serta sanitasi HTML kartu memakai `sanitizeInline` sebelum masuk IndexedDB lokal).
 
-import { sanitizeInline } from "../ankiText";
+import { sanitizeInline } from "../../core/ankiText";
 import type { ReviewLogEntry, StoredCard } from "../deckDb";
-import type { SRSCard } from "../srs";
-import { clampDayStartHour, DEFAULT_DAY_START_HOUR, normalizeStudyDayKey } from "../studyDay";
-import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../fsrsScheduler";
+import type { SRSCard } from "../../core/srs";
+import { clampDayStartHour, DEFAULT_DAY_START_HOUR, normalizeStudyDayKey } from "../../core/studyDay";
+import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../../core/fsrsScheduler";
 import type { DeckImportMeta, DeckItem, DeckLimitOverride } from "../../store/useAppStore";
-import { isAllowedMediaMime, maxBytesForMime } from "./mediaConfig";
+import { isAllowedMediaMime, maxBytesForMime } from "../../core/sync/mediaConfig";
 import { isValidSha256Hex } from "./mediaValidation";
 
 export const SEED_DECK_IDS: ReadonlySet<string> = new Set([

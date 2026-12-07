@@ -4,7 +4,7 @@ import {
   type SupportedStorage,
   type User,
 } from "@supabase/supabase-js";
-import { normalizeBasePath, resolveBaseAssetHref } from "./basePath";
+import { normalizeBasePath, resolveBaseAssetHref } from "../core/basePath";
 import { platform } from "../platform";
 
 export const CURRENT_CONSENT_VERSION = "2026-12-02-b4";

@@ -20,10 +20,10 @@ import {
   REVIEW_GRADES,
   type ReviewSessionCard,
   type ReviewUndoItem,
-} from "../lib/reviewSession";
-import { initCard } from "../lib/srs";
-import { previewIntervals, type FsrsGrade } from "../lib/fsrsScheduler";
-import { renderJapanese, sanitizeInline } from "../lib/ankiText";
+} from "../core/reviewSession";
+import { initCard } from "../core/srs";
+import { previewIntervals, type FsrsGrade } from "../core/fsrsScheduler";
+import { renderJapanese, sanitizeInline } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
 import { platform } from "../platform";
 

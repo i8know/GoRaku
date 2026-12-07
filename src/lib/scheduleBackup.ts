@@ -13,8 +13,8 @@ import {
 } from "./reviewStorage";
 import { isSafeObjectKey } from "./archiveLimits";
 import { platform } from "../platform";
-import type { SRSCard } from "./srs";
-import { normalizeStudyDayKey } from "./studyDay";
+import type { SRSCard } from "../core/srs";
+import { normalizeStudyDayKey } from "../core/studyDay";
 import {
   getOrCreateDeviceId,
   isBlockedUnauthenticatedStorageAccess,
@@ -22,7 +22,7 @@ import {
 } from "./userStorageScope";
 import { isSyncCaptureSuppressed } from "./sync/captureControl";
 import { reviewLogToServerPayload } from "./sync/mappers";
-import { mergeCounterRecord, mergeSrsRecord } from "./sync/merge";
+import { mergeCounterRecord, mergeSrsRecord } from "../core/sync/merge";
 import { getCounterResetEpoch } from "./sync/storeCapture";
 import {
   useReviewStore,

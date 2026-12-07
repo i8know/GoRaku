@@ -8,7 +8,7 @@ import {
   mergeSrsRecord,
   type CounterMergeState,
   type SrsMergeState,
-} from "../merge";
+} from "../../../core/sync/merge";
 
 type LwwRecordMeta = { client_updated_at: number; deleted_at?: number | null };
 import {
@@ -32,7 +32,7 @@ import { clearScopedLocalDataForUser, resetUserStorageScopeForTest } from "../..
 import { useAppStore } from "../../../store/useAppStore";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useSyncStore } from "../../../store/useSyncStore";
-import type { SRSCard } from "../../srs";
+import type { SRSCard } from "../../../core/srs";
 import { MockSyncServer } from "./mockSyncServer";
 
 /** PRNG deterministik (Mulberry32) untuk uji properti urutan independen yang dapat diulang 100%. */

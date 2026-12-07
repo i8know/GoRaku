@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { SRSCard, initCard, isDue, getDueCards } from "../lib/srs";
+import { SRSCard, initCard, isDue, getDueCards } from "../core/srs";
 import {
   DEFAULT_DESIRED_RETENTION,
   qualityToRating,
   scheduleReview,
-} from "../lib/fsrsScheduler";
+} from "../core/fsrsScheduler";
 import {
   appendReviewLog,
   removeCardReviewLogs,

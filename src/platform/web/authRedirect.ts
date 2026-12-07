@@ -1,4 +1,4 @@
-import { normalizeBasePath, resolveBaseAssetHref } from "../../lib/basePath";
+import { normalizeBasePath, resolveBaseAssetHref } from "../../core/basePath";
 import type { AuthRedirectPort } from "../ports";
 
 /**

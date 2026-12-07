@@ -8,7 +8,7 @@ import {
   type OcrRecognitionResult,
   type OcrRecognizeOptions,
 } from "./ocrProvider";
-import { normalizeBasePath } from "../basePath";
+import { normalizeBasePath } from "../../core/basePath";
 import { platform } from "../../platform";
 import { useToastStore } from "../../store/useToastStore";
 

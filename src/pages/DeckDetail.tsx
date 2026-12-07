@@ -20,7 +20,7 @@ import { deleteDeckData, type StoredCard } from "../lib/deckDb";
 import { downloadDeckMedia, ensureMediaAvailable } from "../lib/sync/mediaSync";
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { aggregateParentStats, getLeafDescendantDecks, extractLevelCode } from "../lib/deckSubdecks";
-import { toPlain } from "../lib/ankiText";
+import { toPlain } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
 import CardEditorModal from "../components/CardEditorModal";
 import DeckIdentityFields, { type DeckIdentity } from "../components/DeckIdentityFields";

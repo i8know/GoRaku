@@ -31,11 +31,11 @@ import {
   type SyncOutboxRow,
 } from "../deckDb";
 import { flushReviewStorageWrites } from "../reviewStorage";
-import { normalizeStudyDayKey } from "../studyDay";
+import { normalizeStudyDayKey } from "../../core/studyDay";
 import { getOrCreateDeviceId } from "../userStorageScope";
 import { createInitialSettings, useAppStore, type DeckItem } from "../../store/useAppStore";
 import { useReviewStore, type DeckActivity, type NewIntroducedEntry } from "../../store/useReviewStore";
-import type { SRSCard } from "../srs";
+import type { SRSCard } from "../../core/srs";
 import { withSyncCaptureSuppressed } from "./captureControl";
 import {
   cardFromServerRow,
@@ -60,7 +60,7 @@ import {
   mergeLwwRecord,
   mergeSrsRecord,
   type ClassifiedSyncError,
-} from "./merge";
+} from "../../core/sync/merge";
 import {
   getCounterResetEpoch,
   loadCounterResetEpochs,

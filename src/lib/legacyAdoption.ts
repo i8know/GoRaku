@@ -27,7 +27,7 @@ import {
   questionPackDb,
   switchQuestionPackDatabaseScope,
 } from "./questionPackStorage";
-import type { QuestionPack } from "./questionPack";
+import type { QuestionPack } from "../core/questionPack";
 import {
   flushReviewStorageWrites,
   resetReviewStorageForScopeChange,

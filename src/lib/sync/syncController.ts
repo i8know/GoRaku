@@ -24,7 +24,7 @@ import {
   refreshMediaQuotaStatus,
   runMediaGc,
 } from "./mediaSync";
-import { computeBackoffMs } from "./merge";
+import { computeBackoffMs } from "../../core/sync/merge";
 import { withSyncTabLock } from "./tabLock";
 import { platform } from "../../platform";
 

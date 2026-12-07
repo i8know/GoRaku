@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { MockTest, MockSection, SectionSessionResult } from "./types";
-import { QuestionItem } from "../../lib/questionPack";
-import { sanitizeRichHtml } from "../../lib/ankiText";
+import { QuestionItem } from "../../core/questionPack";
+import { sanitizeRichHtml } from "../../core/ankiText";
 import { renderQuestionPrompt } from "./furiganaHelper";
 import ListeningSceneCard from "./ListeningSceneCard";
 import { Icon } from "../../ui";

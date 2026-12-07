@@ -6,7 +6,7 @@ import {
   getRouterBasename,
   normalizeBasePath,
   resolveBaseAssetHref,
-} from "../basePath";
+} from "../../core/basePath";
 import {
   buildTesseractAssetUrls,
   OCR_ASSET_LOAD_ERROR_MESSAGE,

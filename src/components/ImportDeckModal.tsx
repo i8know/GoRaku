@@ -15,7 +15,7 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from "../workers/apkgImport.worker";
-import { renderJapanese, ROLE_LABELS, ROLES, toPlain, type FieldMapping, type Role } from "../lib/ankiText";
+import { renderJapanese, ROLE_LABELS, ROLES, toPlain, type FieldMapping, type Role } from "../core/ankiText";
 import { deleteCards, deleteDeckData, deleteMedia } from "../lib/deckDb";
 import { speakJapanese } from "../lib/tts";
 import { getActiveStorageUserId } from "../lib/userStorageScope";

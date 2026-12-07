@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../../ui";
 import { platform } from "../../platform";
-import { QuestionPack } from "../../lib/questionPack";
+import { QuestionPack } from "../../core/questionPack";
 import {
   importQuestionPackFromJson,
   deleteQuestionPack

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
-import { clampDayStartHour, DEFAULT_DAY_START_HOUR, studyDayKey } from "../lib/studyDay";
-import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../lib/fsrsScheduler";
+import { clampDayStartHour, DEFAULT_DAY_START_HOUR, studyDayKey } from "../core/studyDay";
+import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../core/fsrsScheduler";
 import {
   getScopedKey,
   isBlockedUnauthenticatedStorageAccess,

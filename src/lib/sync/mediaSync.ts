@@ -38,14 +38,14 @@ import {
   DEFAULT_MEDIA_QUOTA_BYTES,
   MAX_PARALLEL_TRANSFERS,
   MEDIA_BUCKET_NAME,
-} from "./mediaConfig";
+} from "../../core/sync/mediaConfig";
 import {
   computeSha256Hex,
   isValidSha256Hex,
   prepareMediaBlobForUpload,
   sniffMediaMime,
 } from "./mediaValidation";
-import { classifySyncError, computeBackoffMs } from "./merge";
+import { classifySyncError, computeBackoffMs } from "../../core/sync/merge";
 import { withSyncTabLock } from "./tabLock";
 
 export const MEDIA_GC_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 jam

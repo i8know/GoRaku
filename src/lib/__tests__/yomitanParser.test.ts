@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { extractYomitanGlossary, isKanaOnly, toHiragana } from "../kana";
+import { extractYomitanGlossary, isKanaOnly, toHiragana } from "../../core/kana";
 import {
   extractZipEntryJson,
   indexYomitanZip,

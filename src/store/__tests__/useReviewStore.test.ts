@@ -3,7 +3,7 @@ import { createJSONStorage } from "zustand/middleware";
 import { newCardsLeftToday, reviewedToday, useReviewStore } from "../useReviewStore";
 import { forecast, liveDeckStats } from "../../lib/deckStats";
 import { useAppStore, type DeckItem } from "../useAppStore";
-import { studyDayKey } from "../../lib/studyDay";
+import { studyDayKey } from "../../core/studyDay";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

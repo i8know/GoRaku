@@ -8,7 +8,7 @@
  * Sesuai aturan: Semua soal jenis ini ditandai dengan status 'draft' (wajib ditinjau manusia).
  */
 
-import { QuestionItem } from "../../src/lib/questionPack";
+import { QuestionItem } from "../../src/core/questionPack";
 import { PRNG, createPRNG } from "../utils/prng";
 import { generateRubyNodes, maskRubyNodes } from "../language/furigana";
 import n5VocabList from "../data/n5_vocab_reference.json";

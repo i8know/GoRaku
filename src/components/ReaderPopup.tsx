@@ -4,7 +4,7 @@ import {
   buildCardDuplicateKey,
   getDeckDuplicateKeys,
 } from "../lib/deckCards";
-import { sanitizeInline } from "../lib/ankiText";
+import { sanitizeInline } from "../core/ankiText";
 import type { LookupResultItem } from "../lib/dictionaryLookup";
 import type { ExtractedSentence } from "../lib/sentenceExtractor";
 import { speakJapanese } from "../lib/tts";

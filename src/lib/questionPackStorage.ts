@@ -11,7 +11,7 @@ import {
   QuestionPack,
   sanitizeQuestionPack,
   validateQuestionPack
-} from "./questionPack";
+} from "../core/questionPack";
 import { getQuestionPackDbName } from "./userStorageScope";
 
 const SEED_PACK_ID = "jlpt-n5-seed-pack-v1";

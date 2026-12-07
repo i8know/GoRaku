@@ -16,8 +16,8 @@ import {
   putMedia,
   type StoredCard,
 } from "./deckDb";
-import { sanitizeInline, toPlain } from "./ankiText";
-import { toHiragana } from "./kana";
+import { sanitizeInline, toPlain } from "../core/ankiText";
+import { toHiragana } from "../core/kana";
 import { compressBubbleImageForCard } from "./mangaCoordinates";
 import { SEED_TOTALS, useAppStore } from "../store/useAppStore";
 import { useReviewStore, waitForReviewStoreHydration } from "../store/useReviewStore";

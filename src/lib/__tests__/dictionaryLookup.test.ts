@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { deinflect } from "../deinflect";
 import { lookup } from "../dictionaryLookup";
-import { toHiragana } from "../kana";
+import { toHiragana } from "../../core/kana";
 import { LexiconDatabase, type TermRecord } from "../lexiconDb";
 
 function makeTerm(

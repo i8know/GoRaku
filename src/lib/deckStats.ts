@@ -6,8 +6,8 @@ import {
   type DeckLimitOverride,
 } from "../store/useAppStore";
 import { newCardsLeftToday } from "../store/useReviewStore";
-import { isDue, type SRSCard } from "./srs";
-import { DEFAULT_DAY_START_HOUR, startOfStudyDay } from "./studyDay";
+import { isDue, type SRSCard } from "../core/srs";
+import { DEFAULT_DAY_START_HOUR, startOfStudyDay } from "../core/studyDay";
 
 export { limitsFor, orderNewCards };
 

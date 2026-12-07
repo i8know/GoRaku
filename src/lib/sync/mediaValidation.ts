@@ -8,7 +8,7 @@ import {
   MAX_IMAGE_LONG_EDGE_PX,
   maxBytesForMime,
   type AllowedMediaMime,
-} from "./mediaConfig";
+} from "../../core/sync/mediaConfig";
 
 const EXT_FAMILY: Record<string, "audio" | "image" | "forbidden"> = {
   ".mp3": "audio",

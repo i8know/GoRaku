@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, Button } from "../ui";
 import { draftFromCard, textToHtml, type CardDraft } from "../lib/deckCards";
-import { renderJapanese } from "../lib/ankiText";
+import { renderJapanese } from "../core/ankiText";
 import type { StoredCard } from "../lib/deckDb";
 import { ensureMediaAvailable } from "../lib/sync/mediaSync";
 import { speakJapanese } from "../lib/tts";
