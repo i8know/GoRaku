@@ -18,8 +18,15 @@ import {
   DEFAULT_DAY_START_HOUR,
   normalizeStudyDayKey,
   studyDayKey,
-} from "../lib/studyDay";
+} from "../core/studyDay";
+import {
+  computeNewCardsLeftToday,
+  computeReviewedToday,
+  type NewIntroducedEntry,
+} from "../core/dailyLimits";
 import { useAppStore } from "./useAppStore";
+
+export type { NewIntroducedEntry };
 
 let persistentStorageRequested = false;
 
@@ -79,12 +86,6 @@ export interface RestoreCardOptions {
   drill?: boolean;
   now?: Date | number;
   dayStartHour?: number;
-}
-
-export interface NewIntroducedEntry {
-  date: string;
-  count: number;
-  extraNew?: number;
 }
 
 interface ReviewStore {
@@ -431,11 +432,7 @@ export function newCardsLeftToday(
   now: Date | number = Date.now(),
   dayStartHour?: number,
 ) {
-  const dayKey = currentStudyDay(now, dayStartHour);
-  const sameDay = normalizeStudyDayKey(intro?.date) === dayKey;
-  const used = sameDay ? intro!.count : 0;
-  const extra = sameDay ? (intro?.extraNew ?? 0) : 0;
-  return Math.max(0, limit + extra - used);
+  return computeNewCardsLeftToday(intro, limit, now, resolveDayStartHour(dayStartHour));
 }
 
 /** Cards graded today for a deck (0 if the last activity was on an earlier day). */
@@ -444,6 +441,5 @@ export function reviewedToday(
   now: Date | number = Date.now(),
   dayStartHour?: number,
 ) {
-  const dayKey = currentStudyDay(now, dayStartHour);
-  return normalizeStudyDayKey(act?.date) === dayKey ? act!.count : 0;
+  return computeReviewedToday(act, now, resolveDayStartHour(dayStartHour));
 }

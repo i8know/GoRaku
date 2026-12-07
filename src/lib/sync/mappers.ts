@@ -376,10 +376,9 @@ export function srsCardToServerPayload(
   };
 }
 
-export function isSrsRowAlive(lastReview: number | null | undefined, deletedAt: number | null | undefined): boolean {
-  if (deletedAt === null || deletedAt === undefined) return true;
-  return (lastReview ?? 0) > deletedAt;
-}
+import { isSrsRowAlive } from "../../core/sync/merge";
+
+export { isSrsRowAlive };
 
 export function srsCardFromServerRow(row: unknown): {
   deckId: string;
