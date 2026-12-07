@@ -4,6 +4,7 @@ import { Icon, Button, PageHead, Toggle } from "../ui";
 import { platform } from "../platform";
 import SignOutButton, { createSignOutFlowHandler } from "../components/SignOutButton";
 import { deriveSyncPresentation } from "../components/SyncStatusBadge";
+import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
@@ -98,6 +99,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const mediaQueueCounts = useMediaSyncStore((s) => s.queueCounts);
   const mediaLastQuotaMessage = useMediaSyncStore((s) => s.lastQuotaMessage);
   const mediaLastError = useMediaSyncStore((s) => s.lastError);
+  const isOnline = useOnlineStatus();
 
   const syncAvailable = authStatus === "signedIn" && (authConfigured || isSupabaseConfigured);
   const syncConsentPending = authProfile?.consent_version !== CURRENT_CONSENT_VERSION;
@@ -369,7 +371,12 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 disabled={savingEmail}
               />
               <div className="st-actions">
-                <Button type="submit" className="outline-button" disabled={savingEmail}>
+                <Button
+                  type="submit"
+                  className="outline-button"
+                  disabled={savingEmail || !isOnline}
+                  title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
+                >
                   {savingEmail ? "Mengirim…" : "Kirim konfirmasi email"}
                 </Button>
                 <Button
@@ -446,7 +453,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 </div>
                 <Button
                   className="outline-button"
-                  disabled={syncStatus === "syncing" || syncPausedOnDevice || syncConsentPending}
+                  disabled={syncStatus === "syncing" || syncPausedOnDevice || syncConsentPending || !isOnline}
+                  title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                   onClick={async () => {
                     const res = await syncNow({ manual: true });
                     if (res?.ok) {
@@ -516,6 +524,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                         <div className="sync-quarantine-actions">
                           <Button
                             className="outline-button"
+                            disabled={!isOnline}
+                            title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                             onClick={async () => {
                               if (row.id !== undefined) {
                                 await retryQuarantinedItem(row.id);
@@ -693,7 +703,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 {(mediaQueueCounts.failed > 0 || mediaQueueCounts.overQuota > 0) && (
                   <Button
                     className="outline-button"
-                    disabled={syncConsentPending}
+                    disabled={syncConsentPending || !isOnline}
+                    title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                     onClick={() => {
                       void retryMediaUploadQueue().then(() => {
                         notify("Mencoba mengunggah ulang antrean media");
@@ -707,7 +718,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
 
                 <Button
                   className="outline-button"
-                  disabled={runningMediaGc || syncConsentPending}
+                  disabled={runningMediaGc || syncConsentPending || !isOnline}
+                  title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                   onClick={async () => {
                     setRunningMediaGc(true);
                     try {
@@ -734,7 +746,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 {!purgeOpen && (
                   <Button
                     className="outline-button warn"
-                    disabled={purgingMedia || syncConsentPending}
+                    disabled={purgingMedia || syncConsentPending || !isOnline}
+                    title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                     onClick={() => {
                       setPurgeInput("");
                       setPurgeOpen(true);

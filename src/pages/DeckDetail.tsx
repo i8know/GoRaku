@@ -24,6 +24,7 @@ import { toPlain } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
 import CardEditorModal from "../components/CardEditorModal";
 import DeckIdentityFields, { type DeckIdentity } from "../components/DeckIdentityFields";
+import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 
 const TABS = ["Ringkasan", "Kartu", "Pengaturan"] as const;
 type Tab = (typeof TABS)[number];
@@ -64,6 +65,7 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
   );
 
   const [subdeckViewMode, setSubdeckViewMode] = useState<"direct" | "all-levels">("direct");
+  const isOnline = useOnlineStatus();
 
   const ancestorChain = useMemo(() => {
     const chain: typeof allDecks = [];
@@ -391,7 +393,12 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
           </div>
           <div className="dd-hero-actions">
             {mediaSyncEnabled && (cards?.some((c) => c.audio || c.sentenceAudio || c.image) ?? false) && (
-              <Button className="dd-ghost" onClick={() => void handleDownloadDeckMedia()}>
+              <Button
+                className="dd-ghost"
+                disabled={!isOnline && !downloadingDeckMedia}
+                title={!isOnline && !downloadingDeckMedia ? "Membutuhkan koneksi internet" : undefined}
+                onClick={() => void handleDownloadDeckMedia()}
+              >
                 <Icon name="download" size={15} />{" "}
                 {downloadingDeckMedia
                   ? `Batal unduh (${downloadingDeckMedia.done}/${downloadingDeckMedia.total})`
