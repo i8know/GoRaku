@@ -307,7 +307,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
         <section className="st-card">
           <div className="st-title"><span><Icon name="user" size={18} /></span><div><h2>Profil</h2><p>Identitas dan target belajarmu</p></div></div>
           <div className="st-profile"><div className="avatar st-avatar">{(name.trim() || "P").charAt(0).toUpperCase()}</div><div><strong>{name.trim() || "Pelajar"}</strong><small>Target {level} • {authUser?.email || user?.email || "Akun GoRaku"}</small></div></div>
-          <label className="field"><span>Nama panggilan</span><input value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} /></label>
+          <label className="field"><span>Nama panggilan</span><input value={name} maxLength={40} autoComplete="name" required onChange={(e) => setName(e.target.value)} /></label>
           <label className="field"><span>Target level JLPT</span>
             <select value={level} onChange={(e) => setLevel(e.target.value)}>{["N5", "N4", "N3", "N2", "N1"].map((l) => <option key={l}>{l}</option>)}</select>
           </label>
@@ -363,6 +363,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
               </p>
               <input
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 value={newEmailInput}
                 onChange={(e) => setNewEmailInput(e.target.value)}
                 placeholder="email-baru@contoh.com"

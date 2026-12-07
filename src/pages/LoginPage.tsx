@@ -379,6 +379,7 @@ export default function LoginPage() {
               <span>Email</span>
               <input
                 type="email"
+                inputMode="email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);

@@ -5,13 +5,13 @@ export default function ToastContainer() {
   const dismiss = useToastStore((s) => s.dismiss);
 
   return (
-    <div style={{ position: "fixed", bottom: 25, right: 25, zIndex: 120, display: "flex", flexDirection: "column", gap: 10 }}>
+    <div className="toast-stack">
       {toasts.map((toast) => (
         <div
           key={toast.id}
           className="toast"
           role={toast.persistent ? "alert" : "status"}
-          style={toasts.length > 1 ? { position: "static" } : undefined}
+          style={{ position: "static" }}
         >
           <span>{toast.message}</span>
           {toast.action && (

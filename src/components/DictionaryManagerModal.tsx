@@ -341,14 +341,14 @@ export default function DictionaryManagerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="dict-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "rgba(18, 17, 15, 0.58)", backdropFilter: "blur(4px)" }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dict-modal-title"
-        className="w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="dict-modal-dialog w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
         style={{
           background: "var(--panel)",
           borderColor: "var(--garis)",

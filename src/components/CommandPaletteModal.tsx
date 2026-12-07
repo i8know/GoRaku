@@ -244,7 +244,7 @@ export default function CommandPaletteModal({
 
   return (
     <div
-      className="fixed inset-0 z-[130] flex items-start justify-center bg-black/55 backdrop-blur-xs p-4 pt-[10vh]"
+      className="cmd-modal-backdrop fixed inset-0 z-[130] flex items-start justify-center bg-black/55 backdrop-blur-xs p-4 pt-[10vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -253,7 +253,7 @@ export default function CommandPaletteModal({
         role="dialog"
         aria-modal="true"
         aria-label="Pencarian Cepat 語楽"
-        className="w-full max-w-2xl rounded-2xl border border-[var(--garis)] bg-[var(--panel)] shadow-2xl overflow-hidden animate-[modal-in_0.18s_ease]"
+        className="cmd-modal-dialog w-full max-w-2xl rounded-2xl border border-[var(--garis)] bg-[var(--panel)] shadow-2xl overflow-hidden animate-[modal-in_0.18s_ease]"
       >
         {/* Input bar */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--garis)] bg-[var(--tsuki)]">

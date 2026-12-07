@@ -475,6 +475,13 @@ export default function ReviewPage() {
   const sentenceAudioNotice = describeMissingMediaSlot("sentenceAudio", mediaStatus.sentenceAudio);
   const imageNotice = describeMissingMediaSlot("image", mediaStatus.image);
 
+  const handleCardFaceTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (showAnswer) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, a, input, select, textarea, audio")) return;
+    setShowAnswer(true);
+  };
+
   return (
     <div className="review-container">
       <div className="review-header flex-wrap gap-2">
@@ -533,7 +540,11 @@ export default function ReviewPage() {
       </div>
 
       <div className="review-stage">
-        <div className="review-card-front">
+        <div
+          className={`review-card-front${!showAnswer ? " is-flippable" : ""}`}
+          onClick={handleCardFaceTap}
+          data-flippable={!showAnswer ? "true" : "false"}
+        >
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             {card.subdeck && <span className="rv-subdeck-badge">{card.subdeck}</span>}
             {isNewCard && <span className="rv-new">Kartu baru</span>}
@@ -562,6 +573,11 @@ export default function ReviewPage() {
                   Coba lagi
                 </button>
               )}
+            </p>
+          )}
+          {!showAnswer && (
+            <p className="review-tap-hint" aria-hidden="true">
+              Ketuk kartu untuk melihat jawaban
             </p>
           )}
           {showAnswer && (
