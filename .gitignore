@@ -22,6 +22,9 @@ goraku-restore-*.sql
 # Artefak kegagalan E2E lokal
 e2e-artifacts/
 
+# Tangkapan layar audit mobile lokal (tidak di-commit bila besar)
+docs/mobile/audit/
+
 # Tools raw downloads & cache
 tools/downloads/
 tools/.cache/

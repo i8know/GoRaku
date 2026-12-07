@@ -11,8 +11,9 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "test:e2e": "node e2e/criticalFlows.e2e.mjs",
+    "check:arch": "node tools/checkArchitectureBoundaries.mjs",
     "postbuild:check": "node tools/checkLfsAssets.mjs && node tools/checkSecretsInDist.mjs",
-    "verify": "npm run typecheck && npm test && npm run build && npm run postbuild:check",
+    "verify": "npm run check:arch && npm run typecheck && npm test && npm run build && npm run postbuild:check",
     "gen:n5": "tsx tools/generateQuestionPack.ts",
     "audit:sample": "tsx tools/auditSample.ts",
     "review:workflow": "tsx tools/reviewWorkflow.ts"
