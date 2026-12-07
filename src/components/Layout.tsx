@@ -6,6 +6,7 @@ import { Icon, Button } from "../ui";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useToastStore } from "../store/useToastStore";
+import { platform } from "../platform";
 import { reviewedToday, useReviewStore, useReviewStoreHydrated } from "../store/useReviewStore";
 import { liveDeckStats } from "../lib/deckStats";
 import { listDictionaries, type DictionaryRecord } from "../lib/lexiconDb";
@@ -244,12 +245,10 @@ export default function ProtectedLayout() {
   };
 
   const handleCopyQuote = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const copied = await platform.clipboard.writeText(text);
+    if (copied) {
       setQuoteCopied(true);
       setTimeout(() => setQuoteCopied(false), 1800);
-    } catch {
-      // ignore clipboard error
     }
   };
 

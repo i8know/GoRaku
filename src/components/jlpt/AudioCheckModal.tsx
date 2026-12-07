@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Icon } from "../../ui";
+import { useToastStore } from "../../store/useToastStore";
 
 interface AudioCheckModalProps {
   isOpen: boolean;
@@ -14,7 +15,7 @@ export default function AudioCheckModal({ isOpen, onClose }: AudioCheckModalProp
 
   const handlePlay = () => {
     if (!("speechSynthesis" in window)) {
-      alert("Browser Anda belum mendukung Speech Synthesis audio.");
+      useToastStore.getState().notify("Browser Anda belum mendukung Speech Synthesis audio.");
       return;
     }
 

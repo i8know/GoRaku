@@ -5,62 +5,25 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import { normalizeBasePath, resolveBaseAssetHref } from "./basePath";
+import { platform } from "../platform";
 
 export const CURRENT_CONSENT_VERSION = "2026-12-02-b4";
 
 const VALID_JLPT_LEVELS = new Set(["N5", "N4", "N3", "N2", "N1"]);
 
-const memoryAuthStorage = new Map<string, string>();
-
 /**
- * Adapter penyimpanan yang aman terhadap lingkungan tanpa `window.localStorage`
- * (mis. Node/Vitest tanpa flag `--localstorage-file` atau konteks privasi ketat browser).
+ * Storage adapter backed by `platform.secureStorage` (localStorage on web with in-memory fallback).
  */
 export function createSafeBrowserStorage(): SupportedStorage {
-  const canUseLocalStorage = (): boolean => {
-    try {
-      return (
-        typeof window !== "undefined" &&
-        typeof window.localStorage !== "undefined" &&
-        typeof window.localStorage.getItem === "function"
-      );
-    } catch {
-      return false;
-    }
-  };
-
   return {
-    getItem(key: string): string | null {
-      if (canUseLocalStorage()) {
-        try {
-          return window.localStorage.getItem(key);
-        } catch {
-          // fallback ke memori
-        }
-      }
-      return memoryAuthStorage.get(key) ?? null;
+    getItem(key: string): string | null | Promise<string | null> {
+      return platform.secureStorage.getItem(key);
     },
-    setItem(key: string, value: string): void {
-      if (canUseLocalStorage()) {
-        try {
-          window.localStorage.setItem(key, value);
-          return;
-        } catch {
-          // fallback ke memori
-        }
-      }
-      memoryAuthStorage.set(key, value);
+    setItem(key: string, value: string): void | Promise<void> {
+      return platform.secureStorage.setItem(key, value);
     },
-    removeItem(key: string): void {
-      if (canUseLocalStorage()) {
-        try {
-          window.localStorage.removeItem(key);
-          return;
-        } catch {
-          // fallback ke memori
-        }
-      }
-      memoryAuthStorage.delete(key);
+    removeItem(key: string): void | Promise<void> {
+      return platform.secureStorage.removeItem(key);
     },
   };
 }
@@ -231,11 +194,10 @@ export function getAuthRedirectUrl(
   origin?: string,
   baseUrl?: string,
 ): string {
-  const resolvedOrigin =
-    origin ??
-    (typeof window !== "undefined" && window.location?.origin
-      ? window.location.origin
-      : "http://localhost");
+  if (origin === undefined && baseUrl === undefined) {
+    return platform.authRedirect.redirectTo(routePath);
+  }
+  const resolvedOrigin = origin ?? platform.authRedirect.getCurrentOrigin();
   const normalizedBase = normalizeBasePath(
     baseUrl ??
       (typeof import.meta !== "undefined" ? import.meta.env?.BASE_URL : "/"),
