@@ -7,6 +7,7 @@ import { deckUpdatedLabel, liveDeckStats, type LiveDeckStats } from "../lib/deck
 import { aggregateParentStats, getLeafDescendantDecks, extractLevelCode } from "../lib/deckSubdecks";
 import { deckTileGlyph, dyeStep, jlptDyeStep } from "../lib/dye";
 import { ensureSeeded } from "../lib/deckCards";
+import { platform } from "../platform";
 
 const ImportDeckModal = lazy(() => import("../components/ImportDeckModal"));
 const DeckFormModal = lazy(() => import("../components/DeckFormModal"));
@@ -46,15 +47,13 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
 
   // Close mobile menus automatically when viewport expands to desktop
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 721px)");
-    const onChange = (e: MediaQueryListEvent) => {
-      if (e.matches) {
+    const mq = platform.lifecycle.matchMedia("(min-width: 721px)");
+    return mq.subscribe((matches) => {
+      if (matches) {
         setOverflowOpen(false);
         setFilterSheetOpen(false);
       }
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    });
   }, []);
 
   // Overflow menu keyboard & outside-click handling

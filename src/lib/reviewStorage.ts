@@ -9,6 +9,7 @@ import {
   putKvValue,
 } from "./deckDb";
 import { useToastStore } from "../store/useToastStore";
+import { platform } from "../platform";
 import {
   getScopedKey,
   isBlockedUnauthenticatedStorageAccess,
@@ -356,21 +357,11 @@ export function createReviewPersistStorage(
     }
   };
 
-  const onVisibilityChange = () => {
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+  const unsubscribeLifecycle = platform.lifecycle.subscribe((event) => {
+    if (event.type === "background") {
       flushSyncForUnload();
     }
-  };
-  const onPageHide = () => {
-    flushSyncForUnload();
-  };
-
-  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-    document.addEventListener("visibilitychange", onVisibilityChange);
-  }
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    window.addEventListener("pagehide", onPageHide);
-  }
+  });
 
   const storage: StateStorage = {
     getItem: async (name: string) => {
@@ -519,12 +510,7 @@ export function createReviewPersistStorage(
       for (const t of retryTimers.values()) clearTimeout(t);
       debounceTimers.clear();
       retryTimers.clear();
-      if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      }
-      if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-        window.removeEventListener("pagehide", onPageHide);
-      }
+      unsubscribeLifecycle();
     },
     getMemorySnapshot: (key = REVIEW_STORAGE_KEY) =>
       memoryStore.get(resolveScopedKey(key)) ?? null,

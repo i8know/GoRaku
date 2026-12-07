@@ -26,6 +26,7 @@ import {
 } from "./mediaSync";
 import { computeBackoffMs } from "./merge";
 import { withSyncTabLock } from "./tabLock";
+import { platform } from "../../platform";
 
 export const SYNC_DEBOUNCE_MS = 2_500;
 export const SYNC_VISIBLE_POLL_MS = 60_000;
@@ -42,16 +43,15 @@ let consecutiveFailures = 0;
 let unsubDirty: (() => void) | null = null;
 let unsubMediaDirty: (() => void) | null = null;
 let unsubAuth: (() => void) | null = null;
+let unsubLifecycle: (() => void) | null = null;
 let prevAuthKey = "";
 
 function isBrowserOnline(): boolean {
-  if (typeof navigator === "undefined" || typeof navigator.onLine !== "boolean") return true;
-  return navigator.onLine;
+  return platform.lifecycle.isOnline();
 }
 
 function isTabVisible(): boolean {
-  if (typeof document === "undefined" || typeof document.visibilityState !== "string") return true;
-  return document.visibilityState === "visible";
+  return platform.lifecycle.isVisible();
 }
 
 /**
@@ -393,13 +393,15 @@ export function initSyncController(): () => void {
   });
   handleAuthStoreChange();
 
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    window.addEventListener("online", handleOnlineEvent);
-    window.addEventListener("offline", handleOfflineEvent);
-  }
-  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-  }
+  unsubLifecycle = platform.lifecycle.subscribe((event) => {
+    if (event.type === "online") {
+      handleOnlineEvent();
+    } else if (event.type === "offline") {
+      handleOfflineEvent();
+    } else if (event.type === "foreground") {
+      handleVisibilityChange();
+    }
+  });
 
   // Interval frekuensi rendah: HANYA berjalan saat tab terlihat & ada pending atau sudah melewati batas idle
   pollInterval = setInterval(() => {
@@ -433,11 +435,6 @@ export function stopSyncController(): void {
   prevAuthKey = "";
   consecutiveFailures = 0;
   inFlightByUser.clear();
-  if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-    window.removeEventListener("online", handleOnlineEvent);
-    window.removeEventListener("offline", handleOfflineEvent);
-  }
-  if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
-    document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }
+  unsubLifecycle?.();
+  unsubLifecycle = null;
 }

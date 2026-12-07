@@ -30,14 +30,10 @@ export const DEFAULT_BROWSER_API_ALLOWLIST = new Set([
   "src/lib/mangaPageCache.ts",
   "src/lib/reviewStorage.ts",
   "src/lib/scheduleBackup.ts",
-  "src/lib/sync/mediaSync.ts",
-  "src/lib/sync/syncController.ts",
   "src/lib/sync/tabLock.ts",
   "src/lib/userStorageScope.ts",
   "src/pages/DeckDetail.tsx",
-  "src/pages/Decks.tsx",
   "src/pages/Exam.tsx",
-  "src/pages/Landing.tsx",
   "src/pages/Library.tsx",
   "src/pages/PrivacyPolicy.tsx",
   "src/pages/Reader.tsx",
@@ -58,7 +54,7 @@ const CORE_FORBIDDEN_GLOBALS_RE =
 const BROWSER_API_RULES = [
   {
     rule: "no-direct-localStorage",
-    re: /\blocalStorage\b/,
+    re: /\blocalStorage\s*\.(?:getItem|setItem|removeItem|clear|key|length)\b|\btypeof\s+localStorage\b/,
     hint: "Use platform.storage or platform.secureStorage instead of direct localStorage.",
   },
   {
@@ -68,7 +64,7 @@ const BROWSER_API_RULES = [
   },
   {
     rule: "no-direct-createObjectURL",
-    re: /\bURL\.createObjectURL\b|\bcreateObjectURL\b/,
+    re: /\bURL\.createObjectURL\b|(?<!\.)\bcreateObjectURL\b/,
     hint: "Use platform.files (saveFile / createBlobUrl) instead of URL.createObjectURL.",
   },
   {
@@ -88,7 +84,7 @@ const BROWSER_API_RULES = [
   },
   {
     rule: "no-direct-matchMedia",
-    re: /\bmatchMedia\b/,
+    re: /(?<!platform\.lifecycle\.)\bmatchMedia\s*\(/,
     hint: "Use platform.lifecycle.matchMedia(...) instead of window.matchMedia.",
   },
   {

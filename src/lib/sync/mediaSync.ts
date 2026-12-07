@@ -7,6 +7,7 @@
 // - GC: rate-limited (6 jam otomatis atau manual) memakai `media_gc()` + Storage API `.remove()`.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { platform } from "../../platform";
 import {
   clearAllDeckMediaMap,
   clearAllMediaTransferQueue,
@@ -94,8 +95,7 @@ const downloadWaiters: Array<() => void> = [];
 let activeUploadPromise: Promise<MediaUploadRunResult> | null = null;
 
 function isBrowserOnline(): boolean {
-  if (typeof navigator === "undefined" || typeof navigator.onLine !== "boolean") return true;
-  return navigator.onLine;
+  return platform.lifecycle.isOnline();
 }
 
 async function acquireDownloadSlot(): Promise<void> {
