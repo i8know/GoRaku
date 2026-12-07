@@ -15,6 +15,10 @@ export function createWebFilePort(): FilePort {
         input.type = "file";
         if (options.accept) input.accept = options.accept;
         if (options.multiple) input.multiple = true;
+        if (options.directory) {
+          input.setAttribute("webkitdirectory", "");
+          input.setAttribute("directory", "");
+        }
         input.style.position = "fixed";
         input.style.left = "-9999px";
         input.style.opacity = "0";
@@ -59,12 +63,12 @@ export function createWebFilePort(): FilePort {
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = filename;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
+      if (anchor.style) anchor.style.display = "none";
+      document.body?.appendChild?.(anchor);
       try {
         anchor.click();
       } finally {
-        anchor.remove();
+        anchor.remove?.();
         setTimeout(() => URL.revokeObjectURL(url), 1_000);
       }
     },
@@ -93,13 +97,18 @@ export function createWebFilePort(): FilePort {
     },
 
     createBlobUrl(blob: Blob): string {
-      return URL.createObjectURL(blob);
+      if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+        return URL.createObjectURL(blob);
+      }
+      return `blob:fallback-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     },
 
     revokeBlobUrl(url: string): void {
       if (!url) return;
       try {
-        URL.revokeObjectURL(url);
+        if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(url);
+        }
       } catch {
         // Ignore invalid or already-revoked URLs.
       }

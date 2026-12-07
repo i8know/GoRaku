@@ -25,6 +25,7 @@ import { initCard } from "../lib/srs";
 import { previewIntervals, type FsrsGrade } from "../lib/fsrsScheduler";
 import { renderJapanese, sanitizeInline } from "../lib/ankiText";
 import { speakJapanese } from "../lib/tts";
+import { platform } from "../platform";
 
 type ReviewCard = ReviewSessionCard;
 type UndoHistoryItem = ReviewUndoItem;
@@ -188,7 +189,7 @@ export default function ReviewPage() {
           );
           if (!alive) return;
           if (res.status === "ready" && res.blob) {
-            const url = URL.createObjectURL(res.blob);
+            const url = platform.files.createBlobUrl(res.blob);
             urls.push(url);
             setMedia((prev) => ({ ...prev, [k]: url }));
             setMediaStatus((prev) => ({ ...prev, [k]: "ready" }));
@@ -209,7 +210,7 @@ export default function ReviewPage() {
 
     return () => {
       alive = false;
-      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.forEach((u) => platform.files.revokeBlobUrl(u));
     };
   }, [card, deck, mediaRetryTick]);
 

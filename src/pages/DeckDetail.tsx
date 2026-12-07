@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Icon, Button, Tabs } from "../ui";
+import { platform } from "../platform";
 import { useAppStore } from "../store/useAppStore";
 import { reviewedToday, useReviewStore } from "../store/useReviewStore";
 import {
@@ -117,7 +118,7 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
   const stopRowAudio = useCallback(() => {
     if (activeAudioRef.current) {
       activeAudioRef.current.audio.pause();
-      if (activeAudioRef.current.url) URL.revokeObjectURL(activeAudioRef.current.url);
+      if (activeAudioRef.current.url) platform.files.revokeBlobUrl(activeAudioRef.current.url);
       activeAudioRef.current = null;
     }
   }, []);
@@ -144,11 +145,11 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
         notify(spoken ? `${reason} · memutar suara sistem` : reason);
         return;
       }
-      const url = URL.createObjectURL(res.blob);
+      const url = platform.files.createBlobUrl(res.blob);
       const audio = new Audio(url);
       activeAudioRef.current = { audio, url };
       const cleanup = () => {
-        URL.revokeObjectURL(url);
+        platform.files.revokeBlobUrl(url);
         if (activeAudioRef.current?.url === url) activeAudioRef.current = null;
       };
       audio.addEventListener("ended", cleanup, { once: true });

@@ -24,6 +24,7 @@ export interface SecureStoragePort {
 export interface FilePickOptions {
   accept?: string;
   multiple?: boolean;
+  directory?: boolean;
 }
 
 export interface FileShareOptions {

@@ -8,6 +8,7 @@ import {
   type MangaPageSource,
 } from "../lib/mangaStorage";
 import { Button, Icon } from "../ui";
+import { platform } from "../platform";
 
 interface MangaManageModalProps {
   book: BookRecord | null;
@@ -46,7 +47,7 @@ export default function MangaManageModal({
   useEffect(() => {
     if (!book || !isManga || previewIndex === null) {
       setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
+        if (prev) platform.files.revokeBlobUrl(prev);
         return null;
       });
       return;
@@ -67,9 +68,9 @@ export default function MangaManageModal({
         if (origIdx === -1) return;
         const blob = await source.loadPageBlob(origIdx);
         if (cancelled) return;
-        createdUrl = URL.createObjectURL(blob);
+        createdUrl = platform.files.createBlobUrl(blob);
         setPreviewUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
+          if (prev) platform.files.revokeBlobUrl(prev);
           return createdUrl;
         });
       } catch {
@@ -83,7 +84,7 @@ export default function MangaManageModal({
     return () => {
       cancelled = true;
       if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
+        platform.files.revokeBlobUrl(createdUrl);
       }
     };
   }, [book, isManga, previewIndex, pages]);

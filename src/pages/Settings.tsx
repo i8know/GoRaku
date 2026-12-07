@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Icon, Button, PageHead, Toggle } from "../ui";
+import { platform } from "../platform";
 import SignOutButton, { createSignOutFlowHandler } from "../components/SignOutButton";
 import { deriveSyncPresentation } from "../components/SyncStatusBadge";
 import { useAppStore } from "../store/useAppStore";
@@ -161,7 +162,6 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const [changeEmailOpen, setChangeEmailOpen] = useState(false);
   const [newEmailInput, setNewEmailInput] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
-  const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const handleGlobalSignOut = createSignOutFlowHandler(
     {
@@ -221,9 +221,12 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
     }
   };
 
-  const handleImportScheduleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const handleImportScheduleFile = async () => {
+    const files = await platform.files.pickFiles({
+      accept: ".json,application/json",
+      multiple: false,
+    });
+    const file = files[0];
     if (!file) return;
     try {
       const text = await file.text();
@@ -985,14 +988,6 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
         <section className="st-card st-danger">
           <div className="st-title"><span><Icon name="upload" size={18} /></span><div><h2>Data &amp; Kamus</h2><p>Kelola kamus lokal, koleksi deck, dan riwayat belajarmu</p></div></div>
           <p className="st-note">Data belajar disimpan di peramban ini (localStorage &amp; IndexedDB). Ekspor jadwal secara berkala agar progres tidak hilang saat data situs dibersihkan.</p>
-          <input
-            ref={importFileRef}
-            type="file"
-            accept=".json,application/json"
-            style={{ display: "none" }}
-            onChange={(e) => void handleImportScheduleFile(e)}
-            aria-label="Pilih berkas JSON jadwal belajar"
-          />
           <div className="st-actions">
             <Button className="outline-button" onClick={() => navigate("/privasi")}>
               <Icon name="lock" size={16} /> Kebijakan Privasi
@@ -1009,7 +1004,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <Button className="outline-button" onClick={() => void handleExportSchedule()}>
               <Icon name="download" size={16} /> Ekspor jadwal belajar (JSON)
             </Button>
-            <Button className="outline-button" onClick={() => importFileRef.current?.click()}>
+            <Button className="outline-button" onClick={() => void handleImportScheduleFile()}>
               <Icon name="upload" size={16} /> Impor jadwal belajar (JSON)
             </Button>
             <Button className="outline-button" onClick={() => navigate("/deck")}>

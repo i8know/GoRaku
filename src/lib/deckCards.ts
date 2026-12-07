@@ -25,6 +25,7 @@ import { getScopedStorageItem, setScopedStorageItem } from "./userStorageScope";
 import { newCardId } from "./stableId";
 import { withSyncCaptureSuppressed } from "./sync/captureControl";
 import { ensureSeedDeckChainQueued, refreshCaptureSnapshots } from "./sync/storeCapture";
+import { platform } from "../platform";
 
 export const DECK_LEVELS = ["N5", "N4", "N3", "N2", "N1", "Campuran"] as const;
 export const DECK_KINDS = ["Core", "Anime", "Novel", "Manga", "YouTube"] as const;
@@ -777,14 +778,7 @@ export function draftFromCard(c?: StoredCard): CardDraft {
 // ---------------------------------------------------------------------------
 
 function download(name: string, mime: string, body: string) {
-  const url = URL.createObjectURL(new Blob([body], { type: mime }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void platform.files.saveFile(new Blob([body], { type: mime }), name);
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "deck";

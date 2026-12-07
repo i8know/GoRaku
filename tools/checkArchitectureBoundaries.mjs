@@ -12,25 +12,10 @@ import { fileURLToPath } from "node:url";
 const Q = String.fromCharCode(34, 39);
 
 /**
- * Temporary allowlist of legacy browser-coupled files scheduled for migration in M0 Task 1.
- * Every entry here should be removed as its call site migrates onto `src/platform`.
+ * Allowlist of legacy browser-coupled files outside `src/platform`.
+ * Emptied to 0 in M0 as all migrated ports now live behind `src/platform/web`.
  */
-export const DEFAULT_BROWSER_API_ALLOWLIST = new Set([
-  "src/components/CardEditorModal.tsx",
-  "src/components/DictionaryManagerModal.tsx",
-  "src/components/ImportDeckModal.tsx",
-  "src/components/MangaManageModal.tsx",
-  "src/components/MangaOcrPanel.tsx",
-  "src/components/ReaderPopup.tsx",
-  "src/lib/apkg.ts",
-  "src/lib/deckCards.ts",
-  "src/lib/mangaPageCache.ts",
-  "src/lib/scheduleBackup.ts",
-  "src/pages/DeckDetail.tsx",
-  "src/pages/Library.tsx",
-  "src/pages/Review.tsx",
-  "src/pages/Settings.tsx",
-]);
+export const DEFAULT_BROWSER_API_ALLOWLIST = new Set([]);
 
 const DIRECT_PLATFORM_ADAPTER_IMPORT_RE =
   /(?:from\s+|import\s*\(\s*)["'][^"']*platform\/(?:web|native)(?:\/[^"']*)?["']/;
