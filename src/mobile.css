@@ -210,7 +210,14 @@
 @media (max-width: 720px) {
   input,
   select,
-  textarea {
+  textarea,
+  .field input,
+  .field select,
+  .field textarea,
+  .prof-input,
+  .pg-search input,
+  .pg-select select,
+  .st-media-purge-box input {
     font-size: max(16px, 1rem);
   }
 
@@ -442,6 +449,7 @@
     max-height: 92dvh;
     border-radius: 20px 20px 0 0;
     overscroll-behavior: contain;
+    animation: mobile-sheet-up 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .modal {
@@ -453,13 +461,23 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 16px 18px 14px;
+    padding: 16px 56px 14px 18px;
     flex-wrap: wrap;
     gap: 10px;
   }
 
   .imp-head h2 {
     font-size: 19px;
+  }
+
+  .imp-head .modal-close {
+    top: 10px;
+    right: 10px;
+  }
+
+  .imp-steps {
+    width: 100%;
+    gap: 10px;
   }
 
   .imp-body {
@@ -584,11 +602,9 @@
 
 @keyframes mobile-sheet-up {
   from {
-    opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(24px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
