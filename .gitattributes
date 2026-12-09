@@ -123,6 +123,9 @@
 # Build Artifacts & Packages
 # ---------------------------------------------------------------------------
 *.jar                filter=lfs diff=lfs merge=lfs -text
+# Keep tiny Android Gradle Wrapper & icon resources directly in Git so `./gradlew` works without LFS pull
+android/gradle/wrapper/gradle-wrapper.jar !filter !diff !merge
+android/app/src/main/res/**/*.png !filter !diff !merge
 *.war                filter=lfs diff=lfs merge=lfs -text
 *.ear                filter=lfs diff=lfs merge=lfs -text
 *.apk                filter=lfs diff=lfs merge=lfs -text

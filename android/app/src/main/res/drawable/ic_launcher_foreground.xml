@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original GoRaku vermilion hanko seal (語) centered in Android's 66dp adaptive safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Vermilion (Shu) hanko seal square -->
+    <path
+        android:fillColor="#B93C22"
+        android:pathData="M34,26 L74,26 A8,8 0 0,1 82,34 L82,74 A8,8 0 0,1 74,82 L34,82 A8,8 0 0,1 26,74 L26,34 A8,8 0 0,1 34,26 Z" />
+
+    <!-- Subtle inner white seal frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M35.5,29 L72.5,29 A6.5,6.5 0 0,1 79,35.5 L79,72.5 A6.5,6.5 0 0,1 72.5,79 L35.5,79 A6.5,6.5 0 0,1 29,72.5 L29,35.5 A6.5,6.5 0 0,1 35.5,29 Z" />
+
+    <!-- Stylized 語 kanji strokes (derived from public/favicon.svg, scaled cleanly into 26..82) -->
+    <!-- Radical 言 (left) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M41.4,38.1 L44.4,41.8 M36.3,45.8 L49.5,45.8 M38.6,51.2 L47.7,51.2 M38.6,56.6 L47.7,56.6 M38.8,62.1 L47.5,62.1 L47.5,69.8 L38.8,69.8 Z" />
+
+    <!-- Component 吾 (right) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54.0,39.7 L70.1,39.7 M62.1,39.7 L59.1,56.1 M55.1,47.7 L68.9,47.7 L68.9,56.1 M52.3,56.1 L71.9,56.1 M55.2,62.1 L69.4,62.1 L69.4,69.8 L55.2,69.8 Z" />
+</vector>

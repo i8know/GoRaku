@@ -25,6 +25,22 @@ e2e-artifacts/
 # Tangkapan layar audit mobile lokal (tidak di-commit bila besar)
 docs/mobile/audit/
 
+# Android / Capacitor rahasia & artefak lokal (tidak boleh masuk repo)
+*.jks
+*.keystore
+keystore.properties
+local.properties
+android/local.properties
+android/keystore.properties
+android/app/release/
+
+# Direktori lokal editor/agen/temp
+.agent/
+.gemini/
+.idea/
+supabase/.temp/
+public/tesseract/*.lnk
+
 # Tools raw downloads & cache
 tools/downloads/
 tools/.cache/
