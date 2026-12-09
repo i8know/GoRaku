@@ -3,11 +3,11 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 import ErrorBoundary, { ChunkLoadRecoveryHost } from './components/ErrorBoundary'
-import NativeAppBridge from './components/NativeAppBridge'
 import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
 import ToastContainer from './components/ToastContainer'
 import LoginPage from './pages/LoginPage'
+import { platform } from './platform'
 import './aizome.css'
 import './index.css'
 import './pages.css'
@@ -55,6 +55,8 @@ registerAuthScopeChangeHandler(async (userId) => {
 })
 
 const LandingPage = lazy(() => import('./pages/Landing'))
+const NativeAppBridge =
+  platform.kind === 'native' ? lazy(() => import('./components/NativeAppBridge')) : null
 const ProtectedLayout = lazy(() => import('./components/Layout'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicy'))
@@ -212,7 +214,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <AuthBootstrap>
-        <NativeAppBridge />
+        {NativeAppBridge && (
+          <Suspense fallback={null}>
+            <NativeAppBridge />
+          </Suspense>
+        )}
         <AppRoutes />
         <ChunkLoadRecoveryHost />
         <ToastContainer />

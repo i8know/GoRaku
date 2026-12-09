@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { injectSupabaseConnectSrc } from "../csp";
+import { verifyOcrRuntimeAssets } from "../ocr/tesseractProvider";
 import { APP_ID, DEEP_LINK_SCHEME } from "../../core/mobileConfig";
 // @ts-expect-error modul ESM alat build
 import { inspectLfsAndBinaryAssets, REQUIRED_OCR_ASSETS } from "../../../tools/checkLfsAssets.mjs";
@@ -133,6 +134,37 @@ describe("M1 Android security, CSP at https://localhost, manifest, and OCR asset
       ).toBe(true);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("verifyOcrRuntimeAssets falls back to uncompressed .traineddata (gzip: false) when Android aapt2 strips .gz", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("tesseract-core-lstm.wasm")) {
+        return new Response(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]), {
+          status: 200,
+        });
+      }
+      if (url.endsWith(".traineddata.gz")) {
+        return new Response("Not Found", { status: 404 });
+      }
+      if (url.endsWith(".traineddata")) {
+        return new Response(new Uint8Array(64).fill(0x42), { status: 200 });
+      }
+      return new Response("Unexpected", { status: 500 });
+    });
+
+    try {
+      const res = await verifyOcrRuntimeAssets(
+        {
+          corePath: "https://localhost/tesseract",
+          langPath: "https://localhost/tesseract/lang-data/fast",
+        },
+        "jpn_vert",
+      );
+      expect(res).toEqual({ gzip: false });
+    } finally {
+      fetchSpy.mockRestore();
     }
   });
 });

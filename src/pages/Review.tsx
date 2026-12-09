@@ -160,6 +160,23 @@ export default function ReviewPage() {
     // Queue is intentionally built once per deck; SRS updates during the session must not reshuffle it.
   }, [deck?.id, reviewHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const isSessionActive = Boolean(queue && queue.length > 0 && pos < queue.length);
+  const isSessionCompleted = Boolean(queue && pos >= queue.length);
+
+  useEffect(() => {
+    setActiveReviewGuard(isSessionActive, deckId ?? null);
+    return () => {
+      setActiveReviewGuard(false, null);
+    };
+  }, [isSessionActive, deckId]);
+
+  // Refresh study reminder due-card count after a review session finishes
+  useEffect(() => {
+    if (isSessionCompleted) {
+      void refreshStudyReminder().catch(() => {});
+    }
+  }, [isSessionCompleted]);
+
   // Resolve media blobs for the current card (local cache first, then on-demand B3 download with SHA-256 check).
   useEffect(() => {
     setMedia({});
@@ -476,23 +493,6 @@ export default function ReviewPage() {
   const audioNotice = describeMissingMediaSlot("audio", mediaStatus.audio);
   const sentenceAudioNotice = describeMissingMediaSlot("sentenceAudio", mediaStatus.sentenceAudio);
   const imageNotice = describeMissingMediaSlot("image", mediaStatus.image);
-
-  const isSessionActive = Boolean(queue && queue.length > 0 && pos < queue.length);
-  const isSessionCompleted = Boolean(queue && pos >= queue.length);
-
-  useEffect(() => {
-    setActiveReviewGuard(isSessionActive, deckId ?? null);
-    return () => {
-      setActiveReviewGuard(false, null);
-    };
-  }, [isSessionActive, deckId]);
-
-  // Refresh study reminder due-card count after a review session finishes
-  useEffect(() => {
-    if (isSessionCompleted) {
-      void refreshStudyReminder().catch(() => {});
-    }
-  }, [isSessionCompleted]);
 
   const handleCardFaceTap = (e: React.MouseEvent<HTMLDivElement>) => {
     if (showAnswer) return;

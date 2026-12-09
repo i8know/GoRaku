@@ -39,23 +39,23 @@ async function readInitialAssetBytes(
 }
 
 /**
- * Memastikan aset biner OCR (`/tesseract/tesseract-core-lstm.wasm` dan `traineddata.gz`)
- * dapat diakses dan bukan berkas pointer Git LFS 132-byte sebelum worker dijalankan.
+ * Memastikan aset biner OCR (`/tesseract/tesseract-core-lstm.wasm` dan `traineddata.gz` atau
+ * `traineddata` hasil dekompresi aapt2 Android) dapat diakses dan bukan berkas pointer Git LFS 132-byte.
+ * Mengembalikan `{ gzip: true }` untuk web (`.traineddata.gz`) atau `{ gzip: false }` bila hanya
+ * berkas `.traineddata` tidak terkompresi yang tersedia (mis. di dalam APK Android).
  */
 export async function verifyOcrRuntimeAssets(
   assetUrls: { corePath: string; langPath: string },
   lang: OcrLanguage,
-): Promise<void> {
-  if (typeof fetch !== "function") return;
+): Promise<{ gzip: boolean }> {
+  if (typeof fetch !== "function") return { gzip: true };
 
   const wasmUrl = `${assetUrls.corePath.replace(/\/$/, "")}/tesseract-core-lstm.wasm`;
-  const langUrl = `${assetUrls.langPath.replace(/\/$/, "")}/${lang}.traineddata.gz`;
+  const baseLangDir = assetUrls.langPath.replace(/\/$/, "");
+  const langGzUrl = `${baseLangDir}/${lang}.traineddata.gz`;
+  const langRawUrl = `${baseLangDir}/${lang}.traineddata`;
 
-  const [wasmBytes, gzipBytes] = await Promise.all([
-    readInitialAssetBytes(wasmUrl, 64),
-    readInitialAssetBytes(langUrl, 64),
-  ]);
-
+  const wasmBytes = await readInitialAssetBytes(wasmUrl, 64);
   const decoder = new TextDecoder("utf-8", { fatal: false });
   if (
     decoder.decode(wasmBytes).startsWith(LFS_POINTER_PREFIX) ||
@@ -68,14 +68,35 @@ export async function verifyOcrRuntimeAssets(
     throw new Error(OCR_ASSET_LOAD_ERROR_MESSAGE);
   }
 
+  // Primary path (web & preview): gzipped `.traineddata.gz`
+  try {
+    const gzipBytes = await readInitialAssetBytes(langGzUrl, 64);
+    if (
+      decoder.decode(gzipBytes).startsWith(LFS_POINTER_PREFIX) ||
+      gzipBytes.length < 2 ||
+      gzipBytes[0] !== 0x1f ||
+      gzipBytes[1] !== 0x8b
+    ) {
+      throw new Error(OCR_ASSET_LOAD_ERROR_MESSAGE);
+    }
+    return { gzip: true };
+  } catch (gzErr) {
+    // Only fall back to uncompressed `.traineddata` when `.gz` returned HTTP 404
+    // (Android aapt2 strips `.gz` and gunzips assets during APK packaging).
+    const msg = gzErr instanceof Error ? gzErr.message : "";
+    if (!msg.includes("HTTP 404")) {
+      throw gzErr;
+    }
+  }
+
+  const rawBytes = await readInitialAssetBytes(langRawUrl, 64);
   if (
-    decoder.decode(gzipBytes).startsWith(LFS_POINTER_PREFIX) ||
-    gzipBytes.length < 2 ||
-    gzipBytes[0] !== 0x1f ||
-    gzipBytes[1] !== 0x8b
+    decoder.decode(rawBytes).startsWith(LFS_POINTER_PREFIX) ||
+    rawBytes.length < 16
   ) {
     throw new Error(OCR_ASSET_LOAD_ERROR_MESSAGE);
   }
+  return { gzip: false };
 }
 
 /**
@@ -178,7 +199,7 @@ export class TesseractProvider implements OcrProvider {
 
       this.workerPromise = (async () => {
         const assetUrls = buildTesseractAssetUrls(variant);
-        await verifyOcrRuntimeAssets(assetUrls, lang);
+        const { gzip } = await verifyOcrRuntimeAssets(assetUrls, lang);
 
         const tesseractMod = await import("tesseract.js");
         const createWorker =
@@ -197,7 +218,7 @@ export class TesseractProvider implements OcrProvider {
             corePath: assetUrls.corePath,
             langPath: assetUrls.langPath,
             cachePath: `goraku-tess-${variant}`,
-            gzip: true,
+            gzip,
             workerBlobURL: false,
             errorHandler: (err: unknown) => {
               rejectWorkerInit?.(
@@ -232,7 +253,7 @@ export class TesseractProvider implements OcrProvider {
 
       if (this.currentLang !== lang) {
         const assetUrls = buildTesseractAssetUrls(variant);
-        await verifyOcrRuntimeAssets(assetUrls, lang);
+        const { gzip } = await verifyOcrRuntimeAssets(assetUrls, lang);
         await worker.reinitialize(lang, 1);
         this.currentLang = lang;
       }
