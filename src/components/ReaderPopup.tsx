@@ -4,13 +4,14 @@ import {
   buildCardDuplicateKey,
   getDeckDuplicateKeys,
 } from "../lib/deckCards";
-import { sanitizeInline } from "../lib/ankiText";
+import { sanitizeInline } from "../core/ankiText";
 import type { LookupResultItem } from "../lib/dictionaryLookup";
 import type { ExtractedSentence } from "../lib/sentenceExtractor";
 import { speakJapanese } from "../lib/tts";
 import { getScopedStorageItem, setScopedStorageItem } from "../lib/userStorageScope";
 import { useAppStore } from "../store/useAppStore";
 import { Icon } from "../ui";
+import { platform } from "../platform";
 
 const LAST_DECK_STORAGE_KEY = "ma-mining-last-deck-id";
 
@@ -131,9 +132,9 @@ export default function ReaderPopup({
       setBubblePreviewUrl(null);
       return;
     }
-    const url = URL.createObjectURL(bubbleImageBlob);
+    const url = platform.files.createBlobUrl(bubbleImageBlob);
     setBubblePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    return () => platform.files.revokeBlobUrl(url);
   }, [bubbleImageBlob]);
 
   // Sinkronkan arti default saat pengguna berpindah tab entri hasil kamus

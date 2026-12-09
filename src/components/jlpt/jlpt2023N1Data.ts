@@ -1,4 +1,4 @@
-import { QuestionItem, QuestionDialogueTurn } from "../../lib/questionPack";
+import { QuestionItem, QuestionDialogueTurn } from "../../core/questionPack";
 export { generateOfficial2023N1MockTest } from "./mockTestCatalog";
 
 /**

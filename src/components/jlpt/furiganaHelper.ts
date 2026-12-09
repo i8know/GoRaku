@@ -1,5 +1,5 @@
-import { sanitizeInline } from "../../lib/ankiText";
-import { QuestionItem } from "../../lib/questionPack";
+import { sanitizeInline } from "../../core/ankiText";
+import { QuestionItem } from "../../core/questionPack";
 import { renderRubyHtml } from "../../../tools/language/furigana";
 
 function escapeHtmlText(str: string): string {

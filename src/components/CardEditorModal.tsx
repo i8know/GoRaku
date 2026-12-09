@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, Button } from "../ui";
 import { draftFromCard, textToHtml, type CardDraft } from "../lib/deckCards";
-import { renderJapanese } from "../lib/ankiText";
+import { renderJapanese } from "../core/ankiText";
 import type { StoredCard } from "../lib/deckDb";
 import { ensureMediaAvailable } from "../lib/sync/mediaSync";
 import { speakJapanese } from "../lib/tts";
+import { platform } from "../platform";
 
 interface Props {
   deckTitle: string;
@@ -52,7 +53,7 @@ export default function CardEditorModal({ deckTitle, card, onClose, onSave, onDe
         );
         if (!alive) return;
         if (res.status === "ready" && res.blob) {
-          const url = URL.createObjectURL(res.blob);
+          const url = platform.files.createBlobUrl(res.blob);
           urls.push(url);
           setMediaPreview((prev) => ({ ...prev, [slot]: { status: "ready", url } }));
         } else {
@@ -63,7 +64,7 @@ export default function CardEditorModal({ deckTitle, card, onClose, onSave, onDe
 
     return () => {
       alive = false;
-      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.forEach((u) => platform.files.revokeBlobUrl(u));
     };
   }, [card, mediaRetry]);
 

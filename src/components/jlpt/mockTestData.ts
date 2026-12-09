@@ -1,5 +1,5 @@
 import { MockTest, JLPTLevel, MockSection } from "./types";
-import { QuestionPack, QuestionItem } from "../../lib/questionPack";
+import { QuestionPack, QuestionItem } from "../../core/questionPack";
 import {
   CATEGORY_LABELS,
   generateOfficial2018N5MockTest,

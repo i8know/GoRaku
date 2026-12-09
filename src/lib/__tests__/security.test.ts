@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { compressSync, strToU8, zipSync } from "fflate";
 // @ts-expect-error foliate-js epub.js is a vendored JS module without type declarations
 import { sanitizeCssText, sanitizeEpubDom } from "../../vendor/foliate-js/epub.js";
-import { renderJapanese, sanitizeInline, sanitizeRichHtml } from "../ankiText";
+import { renderJapanese, sanitizeInline, sanitizeRichHtml } from "../../core/ankiText";
 import {
   ArchiveLimitError,
   inflateWithLimit,
@@ -16,7 +16,7 @@ import { extractZipEntry, indexZipEntries } from "../apkg";
 import { addNovelFile } from "../bookStorage";
 import { neutralizeCsvCell } from "../deckCards";
 import { addMangaArchiveFile } from "../mangaStorage";
-import { sanitizeQuestionPack, type QuestionPack } from "../questionPack";
+import { sanitizeQuestionPack, type QuestionPack } from "../../core/questionPack";
 import { getQuestionPack, importQuestionPackFromJson } from "../questionPackStorage";
 import { importScheduleBackup } from "../scheduleBackup";
 import {

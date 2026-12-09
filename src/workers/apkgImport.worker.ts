@@ -18,7 +18,7 @@ import {
   type ParseStep,
   type PresetDeck,
 } from "../lib/apkg";
-import { guessMapping, type FieldMapping } from "../lib/ankiText";
+import { guessMapping, type FieldMapping } from "../core/ankiText";
 import {
   CARD_BATCH_SIZE,
   deleteCards,
@@ -32,7 +32,7 @@ import {
   switchDeckDatabaseScope,
   type StoredCard,
 } from "../lib/deckDb";
-import type { SRSCard } from "../lib/srs";
+import type { SRSCard } from "../core/srs";
 import { extractLevelCode, detectSubdeckHierarchy, type SubdeckDetectionResult } from "../lib/deckSubdecks";
 
 export interface SubdeckCommitDef {

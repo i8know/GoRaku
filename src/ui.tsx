@@ -6,7 +6,7 @@ export type IconName =
   | "arrow" | "flame" | "clock" | "play" | "close" | "check" | "filter" | "star" | "volume"
   | "target" | "trash" | "sparkle" | "grid" | "list" | "upload" | "bookmark" | "user" | "calendar"
   | "edit" | "bolt" | "lock" | "key" | "download" | "refresh" | "alert" | "deck" | "arrow-left" | "eye"
-  | "chevron-down" | "chevron-up" | "logout";
+  | "chevron-down" | "chevron-up" | "logout" | "more" | "offline";
 
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -50,6 +50,8 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
     "chevron-down": <path d="m6 9 6 6 6-6" />,
     "chevron-up": <path d="m18 15-6-6-6 6" />,
     logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>,
+    more: <><circle cx="5" cy="12" r="1.5" fill="currentColor" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><circle cx="19" cy="12" r="1.5" fill="currentColor" /></>,
+    offline: <><path d="M2 2 22 22" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.859a10 10 0 0 1 5.17-2.69" /><path d="M19 12.859a10 10 0 0 0-2.007-1.523" /><path d="M2 8.82a15 15 0 0 1 4.177-2.643" /><path d="M22 8.82a15 15 0 0 0-11.288-3.764" /><circle cx="12" cy="20" r="1" fill="currentColor" /></>,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">

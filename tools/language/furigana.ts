@@ -6,7 +6,7 @@
  * pada kata target yang sedang diuji (suppressWord), dan perenderan HTML/teks.
  */
 
-import { QuestionRubyNode } from "../../src/lib/questionPack";
+import { QuestionRubyNode } from "../../src/core/questionPack";
 import { tokenizeJapanese, Token } from "./tokenizer";
 
 /**

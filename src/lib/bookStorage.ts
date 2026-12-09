@@ -1,5 +1,5 @@
 import { MAX_EPUB_FILE_BYTES, MAX_TXT_NOVEL_BYTES } from "./archiveLimits";
-import { isJapaneseChar } from "./kana";
+import { isJapaneseChar } from "../core/kana";
 import {
   lexiconDb,
   type BookRecord,

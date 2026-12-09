@@ -6,6 +6,7 @@ import {
   recordDiagnosticError,
   subscribeChunkLoadError,
 } from "../lib/diagnostics";
+import { platform } from "../platform";
 
 export type ErrorBoundaryScope = "app" | "review" | "reader";
 
@@ -47,40 +48,17 @@ export function ErrorFallbackView({
       onReload();
       return;
     }
-    if (typeof window !== "undefined") {
-      window.location.reload();
-    }
+    platform.authRedirect.reload();
   };
 
   const handleCopyDiagnostics = async () => {
     const report = buildDiagnosticReport({ extraError: error });
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(report);
-        setCopyStatus("Info diagnostik (tanpa data pribadi) berhasil disalin.");
-        return;
-      }
-    } catch {
-      // Fallback textarea di bawah
-    }
-    try {
-      if (typeof document !== "undefined") {
-        const ta = document.createElement("textarea");
-        ta.value = report;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        setCopyStatus("Info diagnostik (tanpa data pribadi) berhasil disalin.");
-        return;
-      }
-    } catch {
-      // Abaikan
-    }
-    setCopyStatus("Gagal menyalin otomatis. Coba muat ulang halaman.");
+    const copied = await platform.clipboard.writeText(report);
+    setCopyStatus(
+      copied
+        ? "Info diagnostik (tanpa data pribadi) berhasil disalin."
+        : "Gagal menyalin otomatis. Coba muat ulang halaman.",
+    );
   };
 
   return (
@@ -158,9 +136,7 @@ export class ErrorBoundary extends React.Component<
       this.props.onNavigateHome();
       return;
     }
-    if (typeof window !== "undefined") {
-      window.location.assign("/beranda");
-    }
+    platform.authRedirect.assign("/beranda");
   };
 
   render() {
@@ -202,9 +178,7 @@ export function ChunkLoadRecoveryHost() {
         <Button
           className="pg-primary"
           onClick={() => {
-            if (typeof window !== "undefined") {
-              window.location.reload();
-            }
+            platform.authRedirect.reload();
           }}
         >
           <Icon name="refresh" size={15} /> Muat ulang

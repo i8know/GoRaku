@@ -16,7 +16,7 @@ import {
   validateQuestionPack,
   QuestionItem,
   QuestionPack
-} from "../../src/lib/questionPack";
+} from "../../src/core/questionPack";
 
 import n5KanjiData from "../data/n5_kanji_reference.json";
 import n5VocabData from "../data/n5_vocab_reference.json";

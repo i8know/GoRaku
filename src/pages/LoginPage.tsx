@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Icon, Button } from "../ui";
 import CaptchaWidget from "../components/CaptchaWidget";
+import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 import { useAuthStore } from "../store/useAuthStore";
 import { isCaptchaEnabled } from "../lib/captcha";
 import {
@@ -41,6 +42,7 @@ export default function LoginPage() {
   const [notice, setNotice] = useState("");
   const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const isOnline = useOnlineStatus();
   const captchaEnabled = isCaptchaEnabled();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaResetTick, setCaptchaResetTick] = useState(0);
@@ -100,6 +102,10 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isOnline) {
+      setError("Sedang offline. Sambungkan internet untuk melanjutkan.");
+      return;
+    }
     if (!isConfigured) {
       setError(
         configError ||
@@ -212,6 +218,10 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!isOnline) {
+      setError("Sedang offline. Sambungkan internet untuk masuk dengan Google.");
+      return;
+    }
     if (!isConfigured) {
       setError(
         configError ||
@@ -231,6 +241,10 @@ export default function LoginPage() {
 
   const handleResend = async () => {
     if (!pendingConfirmationEmail) return;
+    if (!isOnline) {
+      setError("Sedang offline. Sambungkan internet untuk mengirim ulang email verifikasi.");
+      return;
+    }
     setError("");
     setSubmitting(true);
     const res = await resendConfirmation(pendingConfirmationEmail);
@@ -277,6 +291,19 @@ export default function LoginPage() {
           {subtitleText}
         </p>
 
+        {!isOnline && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-4 rounded-xl border border-[var(--garis)] bg-[var(--mizu-soft)] px-3.5 py-2.5 text-xs text-[var(--kon)] flex items-start gap-2"
+          >
+            <Icon name="offline" size={15} className="shrink-0 mt-0.5" />
+            <span>
+              Sedang offline. Sambungkan internet untuk masuk, mendaftar, atau mengatur ulang kata sandi.
+            </span>
+          </div>
+        )}
+
         {!isConfigured && (
           <div
             role="alert"
@@ -315,7 +342,7 @@ export default function LoginPage() {
           <div className="auth-form space-y-3">
             <Button
               className="outline-button w-full justify-center"
-              disabled={submitting}
+              disabled={submitting || !isOnline}
               onClick={() => void handleResend()}
             >
               Kirim ulang email verifikasi
@@ -352,6 +379,7 @@ export default function LoginPage() {
               <span>Email</span>
               <input
                 type="email"
+                inputMode="email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -473,6 +501,7 @@ export default function LoginPage() {
               disabled={
                 submitting ||
                 !isConfigured ||
+                !isOnline ||
                 (mode === "register" && !agreedPrivacy)
               }
             >
@@ -514,7 +543,7 @@ export default function LoginPage() {
                 <div className="auth-socials">
                   <Button
                     className="outline-button"
-                    disabled={submitting || !isConfigured}
+                    disabled={submitting || !isConfigured || !isOnline}
                     onClick={() => void handleGoogleSignIn()}
                   >
                     Masuk dengan Google

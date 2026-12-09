@@ -15,6 +15,7 @@
  */
 
 import { generateSecureUuid } from "./stableId";
+import { platform } from "../platform";
 
 export const LEGACY_APP_STORAGE_KEY = "japanese-learning-storage";
 export const LEGACY_REVIEW_STORAGE_KEY = "japanese-review-storage";
@@ -123,14 +124,7 @@ export function getScopedStorageItem(
   userId: string | null = activeUserId,
 ): string | null {
   if (isBlockedUnauthenticatedStorageAccess(userId)) return null;
-  try {
-    if (typeof localStorage === "undefined" || typeof localStorage.getItem !== "function") {
-      return null;
-    }
-    return localStorage.getItem(getScopedKey(baseKey, userId));
-  } catch {
-    return null;
-  }
+  return platform.storage.getItem(getScopedKey(baseKey, userId));
 }
 
 export function setScopedStorageItem(
@@ -141,13 +135,7 @@ export function setScopedStorageItem(
   if (isPersistWriteSuppressed() || isBlockedUnauthenticatedStorageAccess(userId)) {
     return;
   }
-  try {
-    if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
-      localStorage.setItem(getScopedKey(baseKey, userId), value);
-    }
-  } catch {
-    // Abaikan pembatasan penyimpanan lokal / kuota penuh
-  }
+  platform.storage.setItem(getScopedKey(baseKey, userId), value);
 }
 
 export function removeScopedStorageItem(
@@ -157,13 +145,7 @@ export function removeScopedStorageItem(
   if (isPersistWriteSuppressed() || isBlockedUnauthenticatedStorageAccess(userId)) {
     return;
   }
-  try {
-    if (typeof localStorage !== "undefined" && typeof localStorage.removeItem === "function") {
-      localStorage.removeItem(getScopedKey(baseKey, userId));
-    }
-  } catch {
-    // Abaikan pembatasan penyimpanan lokal
-  }
+  platform.storage.removeItem(getScopedKey(baseKey, userId));
 }
 
 /**
@@ -175,16 +157,10 @@ export function getOrCreateDeviceId(userId: string | null = activeUserId): strin
   if (!uid) return null;
 
   const storageKey = getScopedKey(DEVICE_ID_KEY_PREFIX, uid);
-  try {
-    if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
-      const existing = localStorage.getItem(storageKey)?.trim();
-      if (existing) {
-        deviceIdMemoryFallback.set(uid, existing);
-        return existing;
-      }
-    }
-  } catch {
-    // Abaikan kegagalan baca localStorage, gunakan memori cadangan bila ada
+  const existing = platform.storage.getItem(storageKey)?.trim();
+  if (existing) {
+    deviceIdMemoryFallback.set(uid, existing);
+    return existing;
   }
 
   const cached = deviceIdMemoryFallback.get(uid);
@@ -192,14 +168,7 @@ export function getOrCreateDeviceId(userId: string | null = activeUserId): strin
 
   const generated = generateSecureUuid();
   deviceIdMemoryFallback.set(uid, generated);
-
-  try {
-    if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
-      localStorage.setItem(storageKey, generated);
-    }
-  } catch {
-    // Tetap kembalikan generated dari memori
-  }
+  platform.storage.setItem(storageKey, generated);
 
   return generated;
 }
@@ -255,14 +224,8 @@ export async function clearScopedLocalDataForUser(userId: string): Promise<void>
 
   deviceIdMemoryFallback.delete(uid);
 
-  try {
-    if (typeof localStorage !== "undefined") {
-      for (const baseKey of ALL_USER_SCOPED_BASE_KEYS) {
-        localStorage.removeItem(getScopedKey(baseKey, uid));
-      }
-    }
-  } catch {
-    // Abaikan galat localStorage
+  for (const baseKey of ALL_USER_SCOPED_BASE_KEYS) {
+    platform.storage.removeItem(getScopedKey(baseKey, uid));
   }
 
   if (typeof indexedDB !== "undefined" && typeof indexedDB.deleteDatabase === "function") {

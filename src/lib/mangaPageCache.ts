@@ -1,4 +1,5 @@
 import type { MangaPageSource } from "./mangaStorage";
+import { platform } from "../platform";
 
 export interface CachedMangaPage {
   pageIndex: number;
@@ -154,10 +155,7 @@ export class MangaPageWindowCache {
     const loadPromise = (async (): Promise<CachedMangaPage> => {
       const blob = await this.source.loadPageBlob(pageIndex);
       const { width, height } = await probeImageDimensions(blob);
-      const objectUrl =
-        typeof URL.createObjectURL === "function"
-          ? URL.createObjectURL(blob)
-          : `blob:mock-page-${pageIndex}`;
+      const objectUrl = platform.files.createBlobUrl(blob);
 
       const entry: CachedMangaPage = {
         pageIndex,
@@ -172,12 +170,8 @@ export class MangaPageWindowCache {
       };
 
       if (this.destroyed) {
-        if (typeof URL.revokeObjectURL === "function" && objectUrl.startsWith("blob:")) {
-          try {
-            URL.revokeObjectURL(objectUrl);
-          } catch {
-            // Abaikan
-          }
+        if (objectUrl.startsWith("blob:")) {
+          platform.files.revokeBlobUrl(objectUrl);
         }
         throw new Error("Cache halaman manga telah ditutup.");
       }
@@ -289,13 +283,7 @@ export class MangaPageWindowCache {
   evictOutsideRange(minKeep: number, maxKeep: number): void {
     for (const [idx, entry] of this.cache.entries()) {
       if (idx < minKeep || idx > maxKeep) {
-        if (typeof URL.revokeObjectURL === "function") {
-          try {
-            URL.revokeObjectURL(entry.objectUrl);
-          } catch {
-            // Abaikan
-          }
-        }
+        platform.files.revokeBlobUrl(entry.objectUrl);
         this.cache.delete(idx);
         this.totalRevokedCount++;
       }
@@ -336,13 +324,7 @@ export class MangaPageWindowCache {
   destroy(): void {
     this.destroyed = true;
     for (const [, entry] of this.cache.entries()) {
-      if (typeof URL.revokeObjectURL === "function") {
-        try {
-          URL.revokeObjectURL(entry.objectUrl);
-        } catch {
-          // Abaikan
-        }
-      }
+      platform.files.revokeBlobUrl(entry.objectUrl);
       this.totalRevokedCount++;
     }
     this.cache.clear();

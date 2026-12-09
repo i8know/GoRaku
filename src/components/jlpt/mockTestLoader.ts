@@ -1,4 +1,4 @@
-import type { QuestionItem } from "../../lib/questionPack";
+import type { QuestionItem } from "../../core/questionPack";
 import type { MockSection, MockTest } from "./types";
 
 /**

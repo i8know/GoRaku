@@ -1,4 +1,4 @@
-import { QuestionItem } from "../../lib/questionPack";
+import { QuestionItem } from "../../core/questionPack";
 
 export type JLPTLevel = "N5" | "N4" | "N3" | "N2" | "N1";
 

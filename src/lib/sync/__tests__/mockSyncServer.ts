@@ -3,16 +3,16 @@
 // FK cards -> decks, serta paginasi keyset `(updated_at, pk)` & `review_logs.id`.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { mergeCounterRecord, mergeLwwRecord, mergeSrsRecord } from "../merge";
+import { mergeCounterRecord, mergeLwwRecord, mergeSrsRecord } from "../../../core/sync/merge";
 import { parseDeletedAtMs } from "../mappers";
 import {
   DEFAULT_MEDIA_QUOTA_BYTES,
   isAllowedMediaMime,
   maxBytesForMime,
   MEDIA_BUCKET_NAME,
-} from "../mediaConfig";
+} from "../../../core/sync/mediaConfig";
 import { isValidSha256Hex } from "../mediaValidation";
-import type { SRSCard } from "../../srs";
+import type { SRSCard } from "../../../core/srs";
 
 interface StoredServerSettings {
   user_id: string;

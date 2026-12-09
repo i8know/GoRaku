@@ -10,7 +10,7 @@ import {
   setSyncMeta,
   type NewSyncOutboxItem,
 } from "../deckDb";
-import { normalizeStudyDayKey, studyDayKey } from "../studyDay";
+import { normalizeStudyDayKey, studyDayKey } from "../../core/studyDay";
 import {
   getOrCreateDeviceId,
   isBlockedUnauthenticatedStorageAccess,
@@ -18,7 +18,7 @@ import {
 } from "../userStorageScope";
 import { useAppStore, type DeckItem } from "../../store/useAppStore";
 import { useReviewStore, type DeckActivity, type NewIntroducedEntry } from "../../store/useReviewStore";
-import type { SRSCard } from "../srs";
+import type { SRSCard } from "../../core/srs";
 import { isSyncCaptureSuppressed } from "./captureControl";
 import {
   dailyCounterToServerPayload,

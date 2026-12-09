@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Icon, Button, Toggle } from "../ui";
+import { platform } from "../platform";
 import {
   noteToCard,
   PRESET_DECKS,
@@ -14,7 +15,7 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from "../workers/apkgImport.worker";
-import { renderJapanese, ROLE_LABELS, ROLES, toPlain, type FieldMapping, type Role } from "../lib/ankiText";
+import { renderJapanese, ROLE_LABELS, ROLES, toPlain, type FieldMapping, type Role } from "../core/ankiText";
 import { deleteCards, deleteDeckData, deleteMedia } from "../lib/deckDb";
 import { speakJapanese } from "../lib/tts";
 import { getActiveStorageUserId } from "../lib/userStorageScope";
@@ -93,7 +94,6 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
   const [previewAudioUrl, setPreviewAudioUrl] = useState<string>();
   const [previewImageUrl, setPreviewImageUrl] = useState<string>();
 
-  const fileInput = useRef<HTMLInputElement>(null);
   const startedWith = useRef<File | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const previewReqId = useRef(0);
@@ -462,7 +462,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
 
     pendingPreviewCallbacks.current.set(reqId, (blob) => {
       if (cancelled || !blob) return;
-      objectUrl = URL.createObjectURL(blob);
+      objectUrl = platform.files.createBlobUrl(blob);
       setPreviewAudioUrl(objectUrl);
     });
     postToWorker({ type: "preview-media", requestId: reqId, name: audioName });
@@ -470,7 +470,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
     return () => {
       cancelled = true;
       pendingPreviewCallbacks.current.delete(reqId);
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (objectUrl) platform.files.revokeBlobUrl(objectUrl);
     };
   }, [parsed, preview?.audio, postToWorker]);
 
@@ -485,7 +485,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
 
     pendingPreviewCallbacks.current.set(reqId, (blob) => {
       if (cancelled || !blob) return;
-      objectUrl = URL.createObjectURL(blob);
+      objectUrl = platform.files.createBlobUrl(blob);
       setPreviewImageUrl(objectUrl);
     });
     postToWorker({ type: "preview-media", requestId: reqId, name: imageName });
@@ -493,7 +493,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
     return () => {
       cancelled = true;
       pendingPreviewCallbacks.current.delete(reqId);
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (objectUrl) platform.files.revokeBlobUrl(objectUrl);
     };
   }, [parsed, preview?.image, postToWorker]);
 
@@ -669,10 +669,33 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                 }}
                 onDragLeave={() => setDragging(false)}
                 onDrop={onDrop}
-                onClick={() => fileInput.current?.click()}
+                onClick={() => {
+                  void platform.files
+                    .pickFiles({
+                      accept: ".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json",
+                      multiple: false,
+                    })
+                    .then((files) => {
+                      const f = files[0];
+                      if (f) handleFile(f);
+                    });
+                }}
                 role="button"
                 tabIndex={0}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileInput.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void platform.files
+                      .pickFiles({
+                        accept: ".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json",
+                        multiple: false,
+                      })
+                      .then((files) => {
+                        const f = files[0];
+                        if (f) handleFile(f);
+                      });
+                  }
+                }}
               >
                 <div className="imp-stack" aria-hidden="true">
                   <span className="c1">語</span>
@@ -690,18 +713,6 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                   <span>.tsv</span>
                   <span>.json</span>
                 </div>
-                <input
-                  ref={fileInput}
-                  id="imp-file-input"
-                  type="file"
-                  accept=".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleFile(f);
-                    e.target.value = "";
-                  }}
-                />
               </div>
 
               {/* Preset Decks (1-click ready to study) */}

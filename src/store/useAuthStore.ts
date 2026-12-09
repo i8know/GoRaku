@@ -8,7 +8,6 @@ import {
 import {
   CURRENT_CONSENT_VERSION,
   formatSupabaseAuthError,
-  getAuthRedirectUrl,
   isSupabaseConfigured,
   mapSupabaseUserToAppUser,
   normalizeJlptLevel,
@@ -17,6 +16,7 @@ import {
   type ProfileRecord,
 } from "../lib/supabase";
 import { useAppStore } from "./useAppStore";
+import { platform } from "../platform";
 
 export type AuthStatus = "loading" | "signedOut" | "signedIn";
 export type ProfileLoadState = "idle" | "loaded" | "error";
@@ -373,7 +373,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
               consented_at: consentedAt,
               consent_version: consentVersion,
             },
-            emailRedirectTo: getAuthRedirectUrl("/beranda"),
+            emailRedirectTo: platform.authRedirect.redirectTo("/beranda"),
             ...(captchaToken ? { captchaToken } : {}),
           },
         });
@@ -427,7 +427,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         const { error } = await client.auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo: getAuthRedirectUrl(redirectPath),
+            redirectTo: platform.authRedirect.redirectTo(redirectPath),
           },
         });
         if (error) return { error: formatSupabaseAuthError(error) };
@@ -489,7 +489,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       if (!client) return { error: get().configError || MISSING_CONFIG_ERROR };
       try {
         const { error } = await client.auth.resetPasswordForEmail(email, {
-          redirectTo: getAuthRedirectUrl("/atur-ulang-sandi"),
+          redirectTo: platform.authRedirect.redirectTo("/atur-ulang-sandi"),
           ...(captchaToken ? { captchaToken } : {}),
         });
         if (error) {
@@ -561,7 +561,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       try {
         const { error } = await client.auth.updateUser(
           { email: cleanEmail },
-          { emailRedirectTo: getAuthRedirectUrl("/settings") },
+          { emailRedirectTo: platform.authRedirect.redirectTo("/settings") },
         );
         if (error) {
           const lower = (error.message ?? "").toLowerCase();
@@ -591,7 +591,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           type: "signup",
           email,
           options: {
-            emailRedirectTo: getAuthRedirectUrl("/beranda"),
+            emailRedirectTo: platform.authRedirect.redirectTo("/beranda"),
           },
         });
         if (error) {

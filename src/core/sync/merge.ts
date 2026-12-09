@@ -2,7 +2,10 @@
 // RPC PostgreSQL (`202611270001_sync_b2.sql`) sehingga klien dan server selalu konvergen.
 
 import type { SRSCard } from "../srs";
-import { isSrsRowAlive } from "./mappers";
+export function isSrsRowAlive(lastReview: number | null | undefined, deletedAt: number | null | undefined): boolean {
+  if (deletedAt === null || deletedAt === undefined) return true;
+  return (lastReview ?? 0) > deletedAt;
+}
 
 // ---------------------------------------------------------------------------
 // 1. Last-Writer-Wins (settings, decks, cards — termasuk tombstone)

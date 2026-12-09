@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Icon, Button, Tabs } from "../ui";
+import { platform } from "../platform";
 import { useAppStore } from "../store/useAppStore";
 import { reviewedToday, useReviewStore } from "../store/useReviewStore";
 import {
@@ -19,10 +20,11 @@ import { deleteDeckData, type StoredCard } from "../lib/deckDb";
 import { downloadDeckMedia, ensureMediaAvailable } from "../lib/sync/mediaSync";
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { aggregateParentStats, getLeafDescendantDecks, extractLevelCode } from "../lib/deckSubdecks";
-import { toPlain } from "../lib/ankiText";
+import { toPlain } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
 import CardEditorModal from "../components/CardEditorModal";
 import DeckIdentityFields, { type DeckIdentity } from "../components/DeckIdentityFields";
+import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 
 const TABS = ["Ringkasan", "Kartu", "Pengaturan"] as const;
 type Tab = (typeof TABS)[number];
@@ -63,6 +65,7 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
   );
 
   const [subdeckViewMode, setSubdeckViewMode] = useState<"direct" | "all-levels">("direct");
+  const isOnline = useOnlineStatus();
 
   const ancestorChain = useMemo(() => {
     const chain: typeof allDecks = [];
@@ -117,7 +120,7 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
   const stopRowAudio = useCallback(() => {
     if (activeAudioRef.current) {
       activeAudioRef.current.audio.pause();
-      if (activeAudioRef.current.url) URL.revokeObjectURL(activeAudioRef.current.url);
+      if (activeAudioRef.current.url) platform.files.revokeBlobUrl(activeAudioRef.current.url);
       activeAudioRef.current = null;
     }
   }, []);
@@ -144,11 +147,11 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
         notify(spoken ? `${reason} · memutar suara sistem` : reason);
         return;
       }
-      const url = URL.createObjectURL(res.blob);
+      const url = platform.files.createBlobUrl(res.blob);
       const audio = new Audio(url);
       activeAudioRef.current = { audio, url };
       const cleanup = () => {
-        URL.revokeObjectURL(url);
+        platform.files.revokeBlobUrl(url);
         if (activeAudioRef.current?.url === url) activeAudioRef.current = null;
       };
       audio.addEventListener("ended", cleanup, { once: true });
@@ -390,7 +393,12 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
           </div>
           <div className="dd-hero-actions">
             {mediaSyncEnabled && (cards?.some((c) => c.audio || c.sentenceAudio || c.image) ?? false) && (
-              <Button className="dd-ghost" onClick={() => void handleDownloadDeckMedia()}>
+              <Button
+                className="dd-ghost"
+                disabled={!isOnline && !downloadingDeckMedia}
+                title={!isOnline && !downloadingDeckMedia ? "Membutuhkan koneksi internet" : undefined}
+                onClick={() => void handleDownloadDeckMedia()}
+              >
                 <Icon name="download" size={15} />{" "}
                 {downloadingDeckMedia
                   ? `Batal unduh (${downloadingDeckMedia.done}/${downloadingDeckMedia.total})`

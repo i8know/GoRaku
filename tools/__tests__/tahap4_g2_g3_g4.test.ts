@@ -7,7 +7,7 @@ import { generateG3ParticleQuestions } from "../generators/g3ParticleGenerator";
 import { generateG4ContextQuestions } from "../generators/g4ContextVocabGenerator";
 import { buildQuestionPack } from "../generateQuestionPack";
 import { createPRNG } from "../utils/prng";
-import { validateQuestionPack } from "../../src/lib/questionPack";
+import { validateQuestionPack } from "../../src/core/questionPack";
 
 describe("Tahap 4 - G2 Penulisan Kanji (Hiragana -> Kanji)", () => {
   it("menghasilkan 3 pengecoh kanji mirip secara visual (visual look-alike)", () => {

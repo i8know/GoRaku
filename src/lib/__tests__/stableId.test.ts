@@ -9,7 +9,7 @@ import {
   newMinedCardId,
 } from "../stableId";
 import { noteToCard, parseDelimitedText, parseJsonDeck } from "../apkg";
-import { guessMapping } from "../ankiText";
+import { guessMapping } from "../../core/ankiText";
 import { deleteDeckData, getCards, getExistingCardIds, putCards, type StoredCard } from "../deckDb";
 import { addCards, exportDeck } from "../deckCards";
 import { useAppStore } from "../../store/useAppStore";

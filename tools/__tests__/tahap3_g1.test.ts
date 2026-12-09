@@ -11,7 +11,7 @@ import {
 import { generateG1ReadingQuestions } from "../generators/g1ReadingGenerator";
 import { buildQuestionPack } from "../generateQuestionPack";
 import { createPRNG } from "../utils/prng";
-import { validateQuestionPack } from "../../src/lib/questionPack";
+import { validateQuestionPack } from "../../src/core/questionPack";
 import {
   questionPackDb,
   saveQuestionPack,

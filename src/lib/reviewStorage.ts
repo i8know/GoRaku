@@ -9,6 +9,7 @@ import {
   putKvValue,
 } from "./deckDb";
 import { useToastStore } from "../store/useToastStore";
+import { platform } from "../platform";
 import {
   getScopedKey,
   isBlockedUnauthenticatedStorageAccess,
@@ -93,20 +94,12 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   return true;
 }
 
-function defaultGetLocalStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined {
-  try {
-    if (
-      typeof localStorage !== "undefined" &&
-      typeof localStorage.getItem === "function" &&
-      typeof localStorage.setItem === "function" &&
-      typeof localStorage.removeItem === "function"
-    ) {
-      return localStorage;
-    }
-  } catch {
-    /* localStorage tidak tersedia atau diblokir */
-  }
-  return undefined;
+function defaultGetLocalStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
+  return {
+    getItem: (key: string) => platform.storage.getItem(key),
+    setItem: (key: string, value: string) => platform.storage.setItemStrict(key, value),
+    removeItem: (key: string) => platform.storage.removeItem(key),
+  };
 }
 
 async function defaultProbeIdb(): Promise<boolean> {
@@ -356,21 +349,11 @@ export function createReviewPersistStorage(
     }
   };
 
-  const onVisibilityChange = () => {
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+  const unsubscribeLifecycle = platform.lifecycle.subscribe((event) => {
+    if (event.type === "background") {
       flushSyncForUnload();
     }
-  };
-  const onPageHide = () => {
-    flushSyncForUnload();
-  };
-
-  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-    document.addEventListener("visibilitychange", onVisibilityChange);
-  }
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    window.addEventListener("pagehide", onPageHide);
-  }
+  });
 
   const storage: StateStorage = {
     getItem: async (name: string) => {
@@ -519,12 +502,7 @@ export function createReviewPersistStorage(
       for (const t of retryTimers.values()) clearTimeout(t);
       debounceTimers.clear();
       retryTimers.clear();
-      if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      }
-      if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-        window.removeEventListener("pagehide", onPageHide);
-      }
+      unsubscribeLifecycle();
     },
     getMemorySnapshot: (key = REVIEW_STORAGE_KEY) =>
       memoryStore.get(resolveScopedKey(key)) ?? null,

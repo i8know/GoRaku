@@ -7,7 +7,7 @@ import {
 } from "../deckSubdecks";
 import type { DeckItem } from "../../store/useAppStore";
 import { useAppStore } from "../../store/useAppStore";
-import type { SRSCard } from "../srs";
+import type { SRSCard } from "../../core/srs";
 
 describe("Subdeck Hierarchy & JLPT Level Partitioning (Revolusi Anki)", () => {
   it("extracts JLPT level codes from various naming formats", () => {

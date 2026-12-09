@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getDueCards, initCard, isDue, reviewCard } from "../srs";
-import { scheduleNextStudyDay, startOfStudyDay, studyDayKey } from "../studyDay";
+import { getDueCards, initCard, isDue, reviewCard } from "../../core/srs";
+import { scheduleNextStudyDay, startOfStudyDay, studyDayKey } from "../../core/studyDay";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

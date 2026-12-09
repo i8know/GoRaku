@@ -12,7 +12,7 @@ import {
   type TxtChapter,
 } from "../lib/bookStorage";
 import { lookup, type LookupResultItem } from "../lib/dictionaryLookup";
-import { isJapaneseChar } from "../lib/kana";
+import { isJapaneseChar } from "../core/kana";
 import {
   listDictionaries,
   type BookRecord,
@@ -641,10 +641,8 @@ export default function ReaderPage({
 
   return (
     <div
-      className="flex flex-col rounded-2xl border overflow-hidden shadow-lg"
+      className="reader-shell flex flex-col rounded-2xl border overflow-hidden shadow-lg"
       style={{
-        height: "calc(100vh - 108px)",
-        minHeight: "560px",
         background: palette.bg,
         color: palette.fg,
         borderColor: palette.border,
@@ -652,7 +650,7 @@ export default function ReaderPage({
     >
       {/* Top Reader Toolbar */}
       <header
-        className="px-4 py-2.5 border-b flex items-center justify-between gap-3 flex-wrap shrink-0"
+        className="reader-toolbar px-4 py-2.5 border-b flex items-center justify-between gap-3 flex-wrap shrink-0"
         style={{
           background: palette.surface,
           borderColor: palette.border,

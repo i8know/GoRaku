@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Icon, Button, type IconName } from "../ui";
 import { speakJapanese } from "../lib/tts";
 import { useAppStore } from "../store/useAppStore";
+import { platform } from "../platform";
 import { DyeTile } from "../ui";
 import { jlptDyeStep } from "../lib/dye";
 
@@ -301,13 +302,10 @@ function LandingNav({ loggedIn }: { loggedIn: boolean }) {
   useEffect(() => setMenuOpen(false), [location.pathname, location.hash]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(min-width: 900px)");
-    const onChange = (e: MediaQueryListEvent) => {
-      if (e.matches) setMenuOpen(false);
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    const mq = platform.lifecycle.matchMedia("(min-width: 900px)");
+    return mq.subscribe((matches) => {
+      if (matches) setMenuOpen(false);
+    });
   }, []);
 
   // Tutup menu: Escape (fokus kembali ke tombol menu) dan klik di luar

@@ -4,6 +4,7 @@
 
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { useSyncStore } from "../store/useSyncStore";
+import { platform } from "../platform";
 
 export const MAX_DIAGNOSTIC_ERRORS = 12;
 const MAX_MESSAGE_LEN = 200;
@@ -263,9 +264,7 @@ export function buildDiagnosticReport(opts: DiagnosticReportOptions = {}): strin
   const commit =
     typeof __APP_COMMIT__ !== "undefined" ? __APP_COMMIT__ : "local";
 
-  const pathname =
-    opts.pathname ??
-    (typeof window !== "undefined" ? window.location.pathname : "/");
+  const pathname = opts.pathname ?? platform.authRedirect.getCurrentPathname();
 
   const sync = useSyncStore.getState();
   const media = useMediaSyncStore.getState();
@@ -301,10 +300,7 @@ export function buildDiagnosticReport(opts: DiagnosticReportOptions = {}): strin
     timestamp: new Date().toISOString(),
     route: sanitizeRoutePath(pathname),
     browser: summarizeBrowser(),
-    online:
-      typeof navigator !== "undefined" && typeof navigator.onLine === "boolean"
-        ? navigator.onLine
-        : true,
+    online: platform.lifecycle.isOnline(),
     sync: {
       status: sync.status,
       pendingCount: sync.pendingCount,

@@ -1,13 +1,13 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Rating, State } from "ts-fsrs";
-import { initCard, isDue, type SRSCard } from "../srs";
+import { initCard, isDue, type SRSCard } from "../../core/srs";
 import {
   legacyToFsrs,
   previewIntervals,
   qualityToRating,
   scheduleReview,
-} from "../fsrsScheduler";
+} from "../../core/fsrsScheduler";
 import {
   forecast,
   forecastNew,

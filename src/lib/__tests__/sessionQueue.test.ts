@@ -6,7 +6,7 @@ import type { StoredCard } from "../deckDb";
 import { clearAllReviewLogs } from "../deckDb";
 import { useAppStore, limitsFor, orderNewCards, type DeckItem, type NewCardOrder } from "../../store/useAppStore";
 import { newCardsLeftToday, useReviewStore } from "../../store/useReviewStore";
-import { isDue, type SRSCard } from "../srs";
+import { isDue, type SRSCard } from "../../core/srs";
 
 function makeCard(id: string, deckId: string): StoredCard {
   return {

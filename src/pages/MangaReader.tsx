@@ -1064,8 +1064,8 @@ export default function MangaReaderPage({
   const getImageFitClasses = (isTwoPagesShowing: boolean): string => {
     if (fitMode === "fit-height") {
       return isTwoPagesShowing
-        ? "max-h-[calc(100vh-140px)] max-w-[49vw] w-auto h-auto object-contain"
-        : "max-h-[calc(100vh-140px)] max-w-[96vw] w-auto h-auto object-contain";
+        ? "manga-page-fit-height max-w-[49vw] w-auto h-auto object-contain"
+        : "manga-page-fit-height max-w-[96vw] w-auto h-auto object-contain";
     }
     if (fitMode === "fit-width") {
       return isTwoPagesShowing
@@ -1083,12 +1083,11 @@ export default function MangaReaderPage({
   return (
     <div
       ref={readerContainerRef}
-      className="flex flex-col select-none rounded-2xl overflow-hidden border relative"
+      className={`manga-reader-shell${isFullscreen ? " is-fullscreen" : ""} flex flex-col select-none rounded-2xl overflow-hidden border relative`}
       style={{
         background: "#0d0d0f",
         color: "#f4f1ea",
         borderColor: "rgba(255,255,255,0.1)",
-        minHeight: isFullscreen ? "100vh" : "calc(100vh - 88px)",
       }}
     >
       <DictionaryManagerModal
@@ -1100,7 +1099,7 @@ export default function MangaReaderPage({
       {/* Bilah Alat Atas (HUD Top Bar) */}
       {hudVisible && (
         <header
-          className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b z-20"
+          className="manga-hud-top flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b z-20"
           style={{
             background: "rgba(20, 20, 22, 0.94)",
             backdropFilter: "blur(10px)",
@@ -1468,7 +1467,7 @@ export default function MangaReaderPage({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="flex-1 relative overflow-auto flex items-center justify-center"
+        className="manga-viewport flex-1 relative overflow-auto flex items-center justify-center"
         style={{
           background: "#0d0d0f",
           cursor: selectBubbleMode
@@ -1579,7 +1578,7 @@ export default function MangaReaderPage({
               e.stopPropagation();
               setHudVisible(true);
             }}
-            className="fixed bottom-4 right-4 z-30 rounded-full px-3.5 py-1.5 text-[12px] font-mono bg-black/75 text-white border border-white/15 shadow-lg"
+            className="manga-hud-pill fixed bottom-4 right-4 z-30 rounded-full px-3.5 py-1.5 text-[12px] font-mono bg-black/75 text-white border border-white/15 shadow-lg"
           >
             Hal. {pageLabel} ({readingDirection.toUpperCase()}) • Ketuk untuk Menu
           </button>
@@ -1658,7 +1657,7 @@ export default function MangaReaderPage({
       {/* Bilah Navigasi & Slider Bawah (HUD Bottom Bar) */}
       {hudVisible && (
         <footer
-          className="px-4 py-2.5 border-t z-20 flex flex-col gap-2"
+          className="manga-hud-bottom px-4 py-2.5 border-t z-20 flex flex-col gap-2"
           style={{
             background: "rgba(20, 20, 22, 0.94)",
             backdropFilter: "blur(10px)",

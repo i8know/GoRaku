@@ -8,7 +8,7 @@ import {
   sanitizeHttpUrl,
   shouldPreferArchivePath,
 } from "./archiveLimits";
-import { extractYomitanGlossary, toHiragana } from "./kana";
+import { extractYomitanGlossary, toHiragana } from "../core/kana";
 import type {
   DictionaryRecord,
   TagRecord,

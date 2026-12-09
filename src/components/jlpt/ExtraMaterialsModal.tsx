@@ -1,7 +1,8 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../../ui";
-import { QuestionPack } from "../../lib/questionPack";
+import { platform } from "../../platform";
+import { QuestionPack } from "../../core/questionPack";
 import {
   importQuestionPackFromJson,
   deleteQuestionPack
@@ -24,26 +25,23 @@ export default function ExtraMaterialsModal({
 }: ExtraMaterialsModalProps) {
   const [activeTab, setActiveTab] = useState<"guide" | "packs" | "license">("guide");
   const [jsonText, setJsonText] = useState<string>("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handlePickJsonFile = async () => {
+    const files = await platform.files.pickFiles({ accept: ".json", multiple: false });
+    const file = files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const content = event.target?.result as string;
-      const res = await importQuestionPackFromJson(content);
-      if (res.success && res.pack) {
-        notify?.("success", `Paket '${res.pack.title}' berhasil diimpor!`);
-        onPackUpdated();
-        setJsonText("");
-      } else {
-        notify?.("error", `Impor gagal: ${res.errors?.join(", ")}`);
-      }
-    };
-    reader.readAsText(file);
+    const content = await file.text();
+    const res = await importQuestionPackFromJson(content);
+    if (res.success && res.pack) {
+      notify?.("success", `Paket '${res.pack.title}' berhasil diimpor!`);
+      onPackUpdated();
+      setJsonText("");
+    } else {
+      notify?.("error", `Impor gagal: ${res.errors?.join(", ")}`);
+    }
   };
 
   const handlePasteSubmit = async () => {
@@ -59,11 +57,10 @@ export default function ExtraMaterialsModal({
   };
 
   const handleDeletePack = async (packId: string) => {
-    if (confirm("Hapus paket soal ini dari penyimpanan lokal Anda?")) {
-      await deleteQuestionPack(packId);
-      notify?.("info", "Paket soal berhasil dihapus.");
-      onPackUpdated();
-    }
+    await deleteQuestionPack(packId);
+    setConfirmDeleteId(null);
+    notify?.("info", "Paket soal berhasil dihapus.");
+    onPackUpdated();
   };
 
   return (
@@ -185,16 +182,9 @@ export default function ExtraMaterialsModal({
           {activeTab === "packs" && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  accept=".json"
-                  className="hidden"
-                />
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => void handlePickJsonFile()}
                   className="flex-1 py-2 px-3 rounded-xl border border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta)] font-medium hover:border-[var(--ai)] hover:text-[var(--ai)] flex items-center justify-center gap-2 transition-colors"
                 >
                   <Icon name="upload" size={16} />
@@ -243,14 +233,33 @@ export default function ExtraMaterialsModal({
                           ID: <code>{p.id}</code> • Level: {p.level} • {p.stats.totalQuestions} soal
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePack(p.id)}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Hapus paket"
-                      >
-                        <Icon name="trash" size={16} />
-                      </button>
+                      {confirmDeleteId === p.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleDeletePack(p.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 transition-colors"
+                          >
+                            Hapus
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-1.5 rounded-lg border border-[var(--garis)] text-xs text-[var(--tinta-2)] hover:text-[var(--tinta)] transition-colors"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(p.id)}
+                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Hapus paket"
+                        >
+                          <Icon name="trash" size={16} />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

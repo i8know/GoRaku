@@ -8,7 +8,8 @@ import {
   type OcrRecognitionResult,
   type OcrRecognizeOptions,
 } from "./ocrProvider";
-import { normalizeBasePath } from "../basePath";
+import { normalizeBasePath } from "../../core/basePath";
+import { platform } from "../../platform";
 import { useToastStore } from "../../store/useToastStore";
 
 export const OCR_ASSET_LOAD_ERROR_MESSAGE =
@@ -84,9 +85,7 @@ export async function verifyOcrRuntimeAssets(
 export function buildTesseractAssetUrls(
   variant: OcrModelVariant,
   baseUrl: string = import.meta.env.BASE_URL ?? "/",
-  origin: string = typeof window !== "undefined" && window.location?.origin
-    ? window.location.origin
-    : "http://localhost",
+  origin: string = platform.authRedirect.getCurrentOrigin(),
 ): {
   workerPath: string;
   corePath: string;

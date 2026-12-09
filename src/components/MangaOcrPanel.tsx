@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { platform } from "../platform";
 import {
   lookup,
   type LookupResultItem,
@@ -138,9 +139,9 @@ export default function MangaOcrPanel({
       setRawCropUrl(null);
       return;
     }
-    const url = URL.createObjectURL(rawCropBlob);
+    const url = platform.files.createBlobUrl(rawCropBlob);
     setRawCropUrl(url);
-    return () => URL.revokeObjectURL(url);
+    return () => platform.files.revokeBlobUrl(url);
   }, [rawCropBlob]);
 
   useEffect(() => {
@@ -148,9 +149,9 @@ export default function MangaOcrPanel({
       setProcCropUrl(null);
       return;
     }
-    const url = URL.createObjectURL(preprocessedBlob);
+    const url = platform.files.createBlobUrl(preprocessedBlob);
     setProcCropUrl(url);
-    return () => URL.revokeObjectURL(url);
+    return () => platform.files.revokeBlobUrl(url);
   }, [preprocessedBlob]);
 
   const clickableText = confirmedText.trim() || editedText.trim();

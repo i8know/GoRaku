@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Icon, Button, PageHead, Toggle } from "../ui";
+import { platform } from "../platform";
 import SignOutButton, { createSignOutFlowHandler } from "../components/SignOutButton";
 import { deriveSyncPresentation } from "../components/SyncStatusBadge";
+import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
@@ -97,6 +99,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const mediaQueueCounts = useMediaSyncStore((s) => s.queueCounts);
   const mediaLastQuotaMessage = useMediaSyncStore((s) => s.lastQuotaMessage);
   const mediaLastError = useMediaSyncStore((s) => s.lastError);
+  const isOnline = useOnlineStatus();
 
   const syncAvailable = authStatus === "signedIn" && (authConfigured || isSupabaseConfigured);
   const syncConsentPending = authProfile?.consent_version !== CURRENT_CONSENT_VERSION;
@@ -161,7 +164,6 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const [changeEmailOpen, setChangeEmailOpen] = useState(false);
   const [newEmailInput, setNewEmailInput] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
-  const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const handleGlobalSignOut = createSignOutFlowHandler(
     {
@@ -221,9 +223,12 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
     }
   };
 
-  const handleImportScheduleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const handleImportScheduleFile = async () => {
+    const files = await platform.files.pickFiles({
+      accept: ".json,application/json",
+      multiple: false,
+    });
+    const file = files[0];
     if (!file) return;
     try {
       const text = await file.text();
@@ -302,7 +307,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
         <section className="st-card">
           <div className="st-title"><span><Icon name="user" size={18} /></span><div><h2>Profil</h2><p>Identitas dan target belajarmu</p></div></div>
           <div className="st-profile"><div className="avatar st-avatar">{(name.trim() || "P").charAt(0).toUpperCase()}</div><div><strong>{name.trim() || "Pelajar"}</strong><small>Target {level} • {authUser?.email || user?.email || "Akun GoRaku"}</small></div></div>
-          <label className="field"><span>Nama panggilan</span><input value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} /></label>
+          <label className="field"><span>Nama panggilan</span><input value={name} maxLength={40} autoComplete="name" required onChange={(e) => setName(e.target.value)} /></label>
           <label className="field"><span>Target level JLPT</span>
             <select value={level} onChange={(e) => setLevel(e.target.value)}>{["N5", "N4", "N3", "N2", "N1"].map((l) => <option key={l}>{l}</option>)}</select>
           </label>
@@ -358,6 +363,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
               </p>
               <input
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 value={newEmailInput}
                 onChange={(e) => setNewEmailInput(e.target.value)}
                 placeholder="email-baru@contoh.com"
@@ -366,7 +373,12 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 disabled={savingEmail}
               />
               <div className="st-actions">
-                <Button type="submit" className="outline-button" disabled={savingEmail}>
+                <Button
+                  type="submit"
+                  className="outline-button"
+                  disabled={savingEmail || !isOnline}
+                  title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
+                >
                   {savingEmail ? "Mengirim…" : "Kirim konfirmasi email"}
                 </Button>
                 <Button
@@ -443,7 +455,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 </div>
                 <Button
                   className="outline-button"
-                  disabled={syncStatus === "syncing" || syncPausedOnDevice || syncConsentPending}
+                  disabled={syncStatus === "syncing" || syncPausedOnDevice || syncConsentPending || !isOnline}
+                  title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                   onClick={async () => {
                     const res = await syncNow({ manual: true });
                     if (res?.ok) {
@@ -513,6 +526,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                         <div className="sync-quarantine-actions">
                           <Button
                             className="outline-button"
+                            disabled={!isOnline}
+                            title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                             onClick={async () => {
                               if (row.id !== undefined) {
                                 await retryQuarantinedItem(row.id);
@@ -690,7 +705,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 {(mediaQueueCounts.failed > 0 || mediaQueueCounts.overQuota > 0) && (
                   <Button
                     className="outline-button"
-                    disabled={syncConsentPending}
+                    disabled={syncConsentPending || !isOnline}
+                    title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                     onClick={() => {
                       void retryMediaUploadQueue().then(() => {
                         notify("Mencoba mengunggah ulang antrean media");
@@ -704,7 +720,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
 
                 <Button
                   className="outline-button"
-                  disabled={runningMediaGc || syncConsentPending}
+                  disabled={runningMediaGc || syncConsentPending || !isOnline}
+                  title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                   onClick={async () => {
                     setRunningMediaGc(true);
                     try {
@@ -731,7 +748,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 {!purgeOpen && (
                   <Button
                     className="outline-button warn"
-                    disabled={purgingMedia || syncConsentPending}
+                    disabled={purgingMedia || syncConsentPending || !isOnline}
+                    title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
                     onClick={() => {
                       setPurgeInput("");
                       setPurgeOpen(true);
@@ -985,14 +1003,6 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
         <section className="st-card st-danger">
           <div className="st-title"><span><Icon name="upload" size={18} /></span><div><h2>Data &amp; Kamus</h2><p>Kelola kamus lokal, koleksi deck, dan riwayat belajarmu</p></div></div>
           <p className="st-note">Data belajar disimpan di peramban ini (localStorage &amp; IndexedDB). Ekspor jadwal secara berkala agar progres tidak hilang saat data situs dibersihkan.</p>
-          <input
-            ref={importFileRef}
-            type="file"
-            accept=".json,application/json"
-            style={{ display: "none" }}
-            onChange={(e) => void handleImportScheduleFile(e)}
-            aria-label="Pilih berkas JSON jadwal belajar"
-          />
           <div className="st-actions">
             <Button className="outline-button" onClick={() => navigate("/privasi")}>
               <Icon name="lock" size={16} /> Kebijakan Privasi
@@ -1009,7 +1019,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <Button className="outline-button" onClick={() => void handleExportSchedule()}>
               <Icon name="download" size={16} /> Ekspor jadwal belajar (JSON)
             </Button>
-            <Button className="outline-button" onClick={() => importFileRef.current?.click()}>
+            <Button className="outline-button" onClick={() => void handleImportScheduleFile()}>
               <Icon name="upload" size={16} /> Impor jadwal belajar (JSON)
             </Button>
             <Button className="outline-button" onClick={() => navigate("/deck")}>

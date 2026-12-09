@@ -20,6 +20,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { useReviewStore } from "../store/useReviewStore";
 import { useSyncStore } from "../store/useSyncStore";
+import { platform } from "../platform";
 
 export const DELETE_ACCOUNT_CONFIRMATION_WORD = "HAPUS";
 
@@ -203,12 +204,10 @@ export async function downloadUserAccountExport(
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
   });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `goraku-data-akun-${new Date().toISOString().slice(0, 10)}.json`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await platform.files.saveFile(
+    blob,
+    `goraku-data-akun-${new Date().toISOString().slice(0, 10)}.json`,
+  );
   return payload;
 }
 
@@ -284,13 +283,7 @@ export async function deleteCurrentUserAccount(options?: {
     await clearLegacyLocalData();
   }
 
-  try {
-    if (typeof localStorage !== "undefined") {
-      localStorage.removeItem(`${LEGACY_DECLINED_KEY_PREFIX}::${userId}`);
-    }
-  } catch {
-    // Abaikan galat pembersihan kunci tambahan
-  }
+  platform.storage.removeItem(`${LEGACY_DECLINED_KEY_PREFIX}::${userId}`);
 
   await authState.signOut();
   return { error: null };

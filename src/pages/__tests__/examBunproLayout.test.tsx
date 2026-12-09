@@ -41,7 +41,7 @@ import {
 import AudioCheckModal from "../../components/jlpt/AudioCheckModal";
 import TestDetailsModal from "../../components/jlpt/TestDetailsModal";
 import seedPackData from "../../data/seedQuestionPack.json";
-import { QuestionPack } from "../../lib/questionPack";
+import { QuestionPack } from "../../core/questionPack";
 
 describe("Ujian JLPT Format Baru — 2018年 日本語能力試験 N5 (91問) & N4 (98問)", () => {
   const seedPack = seedPackData as unknown as QuestionPack;

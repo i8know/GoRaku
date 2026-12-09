@@ -1,4 +1,4 @@
-import { QuestionItem, QuestionDialogueTurn } from "../../lib/questionPack";
+import { QuestionItem, QuestionDialogueTurn } from "../../core/questionPack";
 import { JLPTLevel, SectionCategory } from "./types";
 
 interface Raw2018VocabItem {

@@ -12,8 +12,9 @@ import {
   registerReviewBackupExporter,
 } from "./reviewStorage";
 import { isSafeObjectKey } from "./archiveLimits";
-import type { SRSCard } from "./srs";
-import { normalizeStudyDayKey } from "./studyDay";
+import { platform } from "../platform";
+import type { SRSCard } from "../core/srs";
+import { normalizeStudyDayKey } from "../core/studyDay";
 import {
   getOrCreateDeviceId,
   isBlockedUnauthenticatedStorageAccess,
@@ -21,7 +22,7 @@ import {
 } from "./userStorageScope";
 import { isSyncCaptureSuppressed } from "./sync/captureControl";
 import { reviewLogToServerPayload } from "./sync/mappers";
-import { mergeCounterRecord, mergeSrsRecord } from "./sync/merge";
+import { mergeCounterRecord, mergeSrsRecord } from "../core/sync/merge";
 import { getCounterResetEpoch } from "./sync/storeCapture";
 import {
   useReviewStore,
@@ -144,14 +145,10 @@ export async function exportScheduleBackupJson(): Promise<string> {
 export async function downloadScheduleBackupJson(): Promise<void> {
   const json = await exportScheduleBackupJson();
   const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `goraku-jadwal-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await platform.files.saveFile(
+    blob,
+    `goraku-jadwal-${new Date().toISOString().slice(0, 10)}.json`,
+  );
 }
 
 registerReviewBackupExporter(downloadScheduleBackupJson);

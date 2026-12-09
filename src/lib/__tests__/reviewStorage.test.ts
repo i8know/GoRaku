@@ -27,7 +27,7 @@ import { useToastStore } from "../../store/useToastStore";
 import { useReviewStore, waitForReviewStoreHydration, resetPersistentStorageRequestForTest } from "../../store/useReviewStore";
 import ReviewPage from "../../pages/Review";
 import ProtectedLayout from "../../components/Layout";
-import type { SRSCard } from "../srs";
+import type { SRSCard } from "../../core/srs";
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();

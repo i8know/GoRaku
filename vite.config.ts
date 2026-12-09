@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json' with { type: 'json' }
-import { normalizeBasePath, resolveBaseAssetHref } from './src/lib/basePath.ts'
+import { normalizeBasePath, resolveBaseAssetHref } from './src/core/basePath.ts'
 import { injectSupabaseConnectSrc } from './src/lib/csp.ts'
 
 

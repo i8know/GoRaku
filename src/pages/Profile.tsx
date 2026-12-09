@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon, Button, PageHead } from "../ui";
 import SignOutButton from "../components/SignOutButton";
+import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useReviewStore } from "../store/useReviewStore";
@@ -69,6 +70,7 @@ export default function ProfilePage() {
   const updatePassword = useAuthStore((s) => s.updatePassword);
   const isEmailPasswordUser = hasEmailPasswordIdentity(authUser);
   const passwordStrength = getPasswordStrength(newPassword);
+  const isOnline = useOnlineStatus();
 
   useEffect(() => {
     setDisplayName(user?.name || "");
@@ -254,6 +256,7 @@ export default function ProfilePage() {
                 <form className="prof-edit-form" onSubmit={(e) => void handleSaveProfile(e)} noValidate>
                   <input
                     type="text"
+                    autoComplete="name"
                     value={displayName}
                     onChange={(e) => { setDisplayName(e.target.value); if (nameError) setNameError(""); }}
                     placeholder="Nama Anda"
@@ -449,7 +452,12 @@ export default function ProfilePage() {
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="submit" className="primary-light" disabled={savingPassword}>
+                    <Button
+                      type="submit"
+                      className="primary-light"
+                      disabled={savingPassword || !isOnline}
+                      title={!isOnline ? "Membutuhkan koneksi internet" : undefined}
+                    >
                       {savingPassword ? "Menyimpan…" : "Simpan kata sandi"}
                     </Button>
                   </div>

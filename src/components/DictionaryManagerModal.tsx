@@ -8,6 +8,7 @@ import {
 } from "../lib/lexiconDb";
 import { sanitizeHttpUrl } from "../lib/archiveLimits";
 import { getActiveStorageUserId } from "../lib/userStorageScope";
+import { platform } from "../platform";
 import { Icon } from "../ui";
 import type {
   YomitanImportStage,
@@ -135,7 +136,6 @@ export default function DictionaryManagerModal({
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [expandedAttrId, setExpandedAttrId] = useState<number | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
 
   const refreshDictionaries = useCallback(async () => {
@@ -283,9 +283,12 @@ export default function DictionaryManagerModal({
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const handlePickDictionaryZip = async () => {
+    const files = await platform.files.pickFiles({
+      accept: ".zip,application/zip",
+      multiple: false,
+    });
+    const file = files[0];
     if (!file) return;
     void startImportFile(file);
   };
@@ -338,14 +341,14 @@ export default function DictionaryManagerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="dict-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "rgba(18, 17, 15, 0.58)", backdropFilter: "blur(4px)" }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dict-modal-title"
-        className="w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="dict-modal-dialog w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
         style={{
           background: "var(--panel)",
           borderColor: "var(--garis)",
@@ -468,14 +471,6 @@ export default function DictionaryManagerModal({
               borderColor: "var(--garis)",
             }}
           >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".zip,application/zip"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-
             {!importing ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -503,7 +498,7 @@ export default function DictionaryManagerModal({
                 <Btn
                   variant="primary"
                   icon={<Icon name="upload" size={15} />}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => void handlePickDictionaryZip()}
                 >
                   Pilih ZIP Kamus
                 </Btn>

@@ -3,7 +3,7 @@ import {
   matchesDeinflectRule,
   type DeinflectCandidate,
 } from "./deinflect";
-import { isKanaOnly, toHiragana } from "./kana";
+import { isKanaOnly, toHiragana } from "../core/kana";
 import {
   lexiconDb,
   type DictionaryRecord,

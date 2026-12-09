@@ -6,7 +6,7 @@ import {
   mergeCounterRecord,
   mergeLwwRecord,
   mergeSrsRecord,
-} from "../merge";
+} from "../../../core/sync/merge";
 import { withSyncTabLock } from "../tabLock";
 import { runSyncCycle } from "../engine";
 import {

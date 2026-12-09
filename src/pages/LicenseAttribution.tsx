@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { QuestionPack } from "../lib/questionPack";
+import { QuestionPack } from "../core/questionPack";
 import { ensureSeedPackLoaded } from "../lib/questionPackStorage";
 import { Icon } from "../ui";
 

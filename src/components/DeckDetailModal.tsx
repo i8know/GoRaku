@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon, Button } from "../ui";
 import { getCards, type StoredCard } from "../lib/deckDb";
 import { formatBytes, type LiveDeckStats } from "../lib/deckStats";
-import { toPlain } from "../lib/ankiText";
-import { isDue, type SRSCard } from "../lib/srs";
+import { toPlain } from "../core/ankiText";
+import { isDue, type SRSCard } from "../core/srs";
 import type { DeckItem } from "../store/useAppStore";
 
 const LIMIT = 80;

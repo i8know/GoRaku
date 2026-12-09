@@ -1,5 +1,6 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { platform } from "../platform";
 
 const DictionaryManagerModal = lazy(() => import("../components/DictionaryManagerModal"));
 const MangaManageModal = lazy(() => import("../components/MangaManageModal"));
@@ -150,10 +151,10 @@ function BookCover({
       setCoverUrl(null);
       return;
     }
-    const url = URL.createObjectURL(book.coverBlob);
+    const url = platform.files.createBlobUrl(book.coverBlob);
     setCoverUrl(url);
     return () => {
-      URL.revokeObjectURL(url);
+      platform.files.revokeBlobUrl(url);
     };
   }, [book.coverBlob]);
 
@@ -224,8 +225,26 @@ export default function LibraryPage({
   const minedQueue = useAppStore((s) => s.minedQueue);
   const activity = useReviewStore((s) => s.activity);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const pickLibraryFiles = async () => {
+    const files = await platform.files.pickFiles({
+      accept:
+        ".epub,.txt,.cbz,.zip,.jpg,.jpeg,.png,.webp,application/epub+zip,application/vnd.comicbook+zip,application/zip,text/plain,image/jpeg,image/png,image/webp",
+      multiple: true,
+    });
+    if (files.length > 0) {
+      void handleFilesSelected(files);
+    }
+  };
+
+  const pickMangaFolder = async () => {
+    const files = await platform.files.pickFiles({
+      multiple: true,
+      directory: true,
+    });
+    if (files.length > 0) {
+      void handleFilesSelected(files);
+    }
+  };
 
   const refreshBooks = useCallback(async () => {
     setLoading(true);
@@ -465,55 +484,20 @@ export default function LibraryPage({
           <Button
             className="outline-button"
             disabled={uploading}
-            onClick={() => folderInputRef.current?.click()}
+            onClick={() => void pickMangaFolder()}
           >
             <Icon name="upload" size={16} /> Pilih Folder Manga
           </Button>
           <Button
             className="pg-primary"
             disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => void pickLibraryFiles()}
           >
             <Icon name="plus" size={17} />{" "}
             {uploading ? "Memproses..." : "Tambah Novel / Manga"}
           </Button>
         </div>
       </PageHead>
-
-      {/* Input Berkas (.epub, .txt, .cbz, .zip, atau multi-gambar .jpg/.png/.webp) */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".epub,.txt,.cbz,.zip,.jpg,.jpeg,.png,.webp,application/epub+zip,application/vnd.comicbook+zip,application/zip,text/plain,image/jpeg,image/png,image/webp"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files) {
-            void handleFilesSelected(e.target.files);
-            e.target.value = "";
-          }
-        }}
-      />
-
-      {/* Input Satu Folder (webkitdirectory) untuk Manga */}
-      <input
-        ref={(el) => {
-          folderInputRef.current = el;
-          if (el) {
-            el.setAttribute("webkitdirectory", "");
-            el.setAttribute("directory", "");
-          }
-        }}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files) {
-            void handleFilesSelected(e.target.files);
-            e.target.value = "";
-          }
-        }}
-      />
 
       {dictModalOpen && (
         <Suspense fallback={null}>
@@ -548,7 +532,7 @@ export default function LibraryPage({
           minedCardsCount={minedCardsCount}
           reviewedCount={reviewedCount}
           onOpenDictManager={() => setDictModalOpen(true)}
-          onAddBook={() => fileInputRef.current?.click()}
+          onAddBook={() => void pickLibraryFiles()}
           onStartMining={() => navigate(getMiningActionPath(books))}
           onStartReview={() => navigate("/deck")}
         />
@@ -672,14 +656,14 @@ export default function LibraryPage({
             <Button
               className="outline-button"
               disabled={uploading}
-              onClick={() => folderInputRef.current?.click()}
+              onClick={() => void pickMangaFolder()}
             >
               <Icon name="upload" size={15} /> Pilih Folder
             </Button>
             <Button
               className="outline-button"
               disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => void pickLibraryFiles()}
             >
               <Icon name="plus" size={15} /> Pilih Berkas
             </Button>

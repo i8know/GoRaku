@@ -1,61 +1,35 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
-import { clampDayStartHour, DEFAULT_DAY_START_HOUR, studyDayKey } from "../lib/studyDay";
-import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../lib/fsrsScheduler";
+import { clampDayStartHour, DEFAULT_DAY_START_HOUR, studyDayKey } from "../core/studyDay";
+import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../core/fsrsScheduler";
 import {
   getScopedKey,
   isBlockedUnauthenticatedStorageAccess,
   isPersistWriteSuppressed,
 } from "../lib/userStorageScope";
+import {
+  orderNewCardsPure,
+  resolveEffectiveDeckLimits,
+  type DeckLimitOverride,
+  type NewCardOrder,
+} from "../core/dailyLimits";
 import { newDeckId, newMinedCardId } from "../lib/stableId";
+import { platform } from "../platform";
 
-export type NewCardOrder = "urutan" | "acak";
-
-export interface DeckLimitOverride {
-  newCards?: number;
-  maxReview?: number;
-}
-
-const fallbackAppMemoryStorage = new Map<string, string>();
+export type { DeckLimitOverride, NewCardOrder };
 
 const safeAppStateStorage: StateStorage = {
   getItem: (name) => {
     if (isBlockedUnauthenticatedStorageAccess()) return null;
-    const scopedName = getScopedKey(name);
-    try {
-      if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
-        return localStorage.getItem(scopedName);
-      }
-    } catch {
-      /* fallback to memory */
-    }
-    return fallbackAppMemoryStorage.get(scopedName) ?? null;
+    return platform.storage.getItem(getScopedKey(name));
   },
   setItem: (name, value) => {
     if (isPersistWriteSuppressed() || isBlockedUnauthenticatedStorageAccess()) return;
-    const scopedName = getScopedKey(name);
-    try {
-      if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
-        localStorage.setItem(scopedName, value);
-        return;
-      }
-    } catch {
-      /* fallback to memory */
-    }
-    fallbackAppMemoryStorage.set(scopedName, value);
+    platform.storage.setItem(getScopedKey(name), value);
   },
   removeItem: (name) => {
     if (isPersistWriteSuppressed() || isBlockedUnauthenticatedStorageAccess()) return;
-    const scopedName = getScopedKey(name);
-    try {
-      if (typeof localStorage !== "undefined" && typeof localStorage.removeItem === "function") {
-        localStorage.removeItem(scopedName);
-        return;
-      }
-    } catch {
-      /* fallback to memory */
-    }
-    fallbackAppMemoryStorage.delete(scopedName);
+    platform.storage.removeItem(getScopedKey(name));
   },
 };
 
@@ -552,42 +526,9 @@ export function limitsFor(
   deckLimits?: Record<string, DeckLimitOverride>,
 ): { newCards: number; maxReview: number } {
   const map = deckLimits ?? useAppStore.getState()?.deckLimits ?? {};
-  const override = Object.prototype.hasOwnProperty.call(map, deckId)
-    ? map[deckId]
-    : undefined;
-  return {
-    newCards:
-      typeof override?.newCards === "number" && Number.isFinite(override.newCards)
-        ? Math.max(1, Math.min(50, Math.round(override.newCards)))
-        : settings.newCards,
-    maxReview:
-      typeof override?.maxReview === "number" && Number.isFinite(override.maxReview)
-        ? Math.max(1, Math.round(override.maxReview))
-        : settings.maxReview,
-  };
+  return resolveEffectiveDeckLimits(deckId, settings, map);
 }
 
-function fnv1a32(input: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b) >>> 0;
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35) >>> 0;
-  h ^= h >>> 16;
-  return h >>> 0;
-}
-
-/**
- * Mengurutkan kartu baru sesuai pengaturan `newOrder`:
- * - `"urutan"` (bawaan): mempertahankan urutan asli array deck.
- * - `"acak"`: mengacak secara deterministik dengan seed `studyDayKey(now, dayStartHour) + deckId`
- *   sehingga urutan tidak berubah ketika sesi dibuka ulang pada hari belajar yang sama,
- *   tetapi berubah pada hari belajar berikutnya.
- */
 export function orderNewCards<T extends { id?: string }>(
   cards: readonly T[],
   deckId: string,
@@ -595,21 +536,9 @@ export function orderNewCards<T extends { id?: string }>(
   now: Date | number = Date.now(),
   dayStartHour?: number,
 ): T[] {
-  const copy = [...cards];
-  if (newOrder !== "acak" || copy.length <= 1) return copy;
-
   const resolvedHour =
     dayStartHour ??
     useAppStore.getState()?.settings?.dayStartHour ??
     DEFAULT_DAY_START_HOUR;
-  const daySeed = `${studyDayKey(now, resolvedHour)}::${deckId}`;
-
-  return copy
-    .map((item, idx) => ({
-      item,
-      idx,
-      key: fnv1a32(`${daySeed}::${item.id ?? idx}`),
-    }))
-    .sort((a, b) => (a.key !== b.key ? a.key - b.key : a.idx - b.idx))
-    .map((entry) => entry.item);
+  return orderNewCardsPure(cards, deckId, newOrder, now, resolvedHour);
 }
