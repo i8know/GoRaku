@@ -26,6 +26,7 @@ import { previewIntervals, type FsrsGrade } from "../core/fsrsScheduler";
 import { renderJapanese, sanitizeInline } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
 import { setActiveReviewGuard } from "../lib/reviewSessionGuard";
+import { refreshStudyReminder } from "../lib/studyReminders";
 import { platform } from "../platform";
 
 type ReviewCard = ReviewSessionCard;
@@ -477,12 +478,21 @@ export default function ReviewPage() {
   const imageNotice = describeMissingMediaSlot("image", mediaStatus.image);
 
   const isSessionActive = Boolean(queue && queue.length > 0 && pos < queue.length);
+  const isSessionCompleted = Boolean(queue && pos >= queue.length);
+
   useEffect(() => {
     setActiveReviewGuard(isSessionActive, deckId ?? null);
     return () => {
       setActiveReviewGuard(false, null);
     };
   }, [isSessionActive, deckId]);
+
+  // Refresh study reminder due-card count after a review session finishes
+  useEffect(() => {
+    if (isSessionCompleted) {
+      void refreshStudyReminder().catch(() => {});
+    }
+  }, [isSessionCompleted]);
 
   const handleCardFaceTap = (e: React.MouseEvent<HTMLDivElement>) => {
     if (showAnswer) return;

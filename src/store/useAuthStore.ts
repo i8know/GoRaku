@@ -17,6 +17,7 @@ import {
   type ProfileRecord,
 } from "../lib/supabase";
 import { parseAuthCallbackUrl } from "../core/authDeepLink";
+import { REMINDER_NOTIFICATION_ID } from "../core/mobileConfig";
 import { useAppStore } from "./useAppStore";
 import { platform } from "../platform";
 
@@ -135,6 +136,7 @@ async function loadUserProfile(
 
 export const useAuthStore = create<AuthStoreState>((set, get) => {
   const applySignedOutState = async () => {
+    void platform.notifications.cancel(REMINDER_NOTIFICATION_ID).catch(() => {});
     await notifyScopeHandler(null);
     useAppStore.getState().setAuthUser(null);
     set({

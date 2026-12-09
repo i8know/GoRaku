@@ -5,6 +5,7 @@ import { parseAuthCallbackUrl, parseIncomingImportUrl } from "../core/authDeepLi
 import { enqueueIncomingImportFile } from "../lib/incomingImport";
 import { liveDeckStats } from "../lib/deckStats";
 import { getActiveReviewGuard } from "../lib/reviewSessionGuard";
+import { refreshStudyReminder } from "../lib/studyReminders";
 import { initPlatformShell, platform } from "../platform";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
@@ -128,9 +129,17 @@ export default function NativeAppBridge() {
       navigate(resolveNotificationReviewRoute());
     });
 
-    // Android hardware Back button handling:
-    // 1) Close open modal/sheet -> 2) Confirm mid-review exit -> 3) Router back -> 4) Minimize on root
+    // Refresh daily study reminder body/time once on cold start (never prompts for permission)
+    void refreshStudyReminder().catch(() => {});
+
+    // Android hardware Back button & foreground lifecycle handling:
+    // 1) Foreground -> refresh study reminder (updates due count & catches timezone/time changes)
+    // 2) Back button -> close modal -> confirm mid-review -> router back -> minimize on root
     const unsubLifecycle = platform.lifecycle.subscribe((ev) => {
+      if (ev.type === "foreground") {
+        void refreshStudyReminder().catch(() => {});
+        return;
+      }
       if (ev.type !== "back-button") return;
 
       if (confirmExitRef.current) {

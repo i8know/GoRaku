@@ -20,6 +20,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useMediaSyncStore } from "../store/useMediaSyncStore";
 import { useReviewStore } from "../store/useReviewStore";
 import { useSyncStore } from "../store/useSyncStore";
+import { REMINDER_NOTIFICATION_ID } from "../core/mobileConfig";
 import { platform } from "../platform";
 
 export const DELETE_ACCOUNT_CONFIRMATION_WORD = "HAPUS";
@@ -270,6 +271,7 @@ export async function deleteCurrentUserAccount(options?: {
   }
 
   // Penghapusan di server berhasil -> bersihkan seluruh data lokal milik user ini tanpa menghapus data akun lain
+  await platform.notifications.cancel(REMINDER_NOTIFICATION_ID).catch(() => {});
   const adoptedLegacyByThisUser = getLegacyAdoptedBy() === userId;
   useSyncStore.getState().resetSyncState();
   useMediaSyncStore.getState().resetMediaSyncState();
