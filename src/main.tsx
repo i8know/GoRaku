@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 import ErrorBoundary, { ChunkLoadRecoveryHost } from './components/ErrorBoundary'
+import NativeAppBridge from './components/NativeAppBridge'
 import PageTransition from './components/PageTransition'
 import ProtectedRoute from './components/ProtectedRoute'
 import ToastContainer from './components/ToastContainer'
@@ -211,6 +212,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <AuthBootstrap>
+        <NativeAppBridge />
         <AppRoutes />
         <ChunkLoadRecoveryHost />
         <ToastContainer />

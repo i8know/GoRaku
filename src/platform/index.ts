@@ -3,19 +3,41 @@
  *
  * UI and application services MUST import platform capabilities exclusively from here
  * (never from `src/platform/web` or `src/platform/native`).
- * In M1, `selectDefaultAdapter` will switch to `createNativePlatformAdapter()` when
- * `Capacitor.isNativePlatform()` returns true.
+ * Automatically selects the native Capacitor Android adapter when
+ * `Capacitor.isNativePlatform()` returns true, and the web adapter otherwise.
  */
 
+import { Capacitor } from "@capacitor/core";
 import type { PlatformAdapter } from "./ports";
+import { createNativePlatformAdapter, initNativeShell } from "./native";
 import { createWebPlatformAdapter } from "./web";
 
 export * from "./ports";
 
-let activeAdapter: PlatformAdapter = createWebPlatformAdapter();
+function selectDefaultAdapter(): PlatformAdapter {
+  try {
+    if (typeof Capacitor?.isNativePlatform === "function" && Capacitor.isNativePlatform()) {
+      return createNativePlatformAdapter();
+    }
+  } catch {
+    // Fall back to web adapter in non-browser/SSR/test environments.
+  }
+  return createWebPlatformAdapter();
+}
+
+let activeAdapter: PlatformAdapter = selectDefaultAdapter();
 
 export function getPlatform(): PlatformAdapter {
   return activeAdapter;
+}
+
+/**
+ * Initializes native Android chrome (StatusBar & SplashScreen) when running natively.
+ * Strict no-op on web.
+ */
+export async function initPlatformShell(): Promise<void> {
+  if (activeAdapter.kind !== "native") return;
+  await initNativeShell();
 }
 
 /**
@@ -57,5 +79,5 @@ export function setPlatformAdapter(adapter: PlatformAdapter): void {
 }
 
 export function resetPlatformAdapter(): void {
-  activeAdapter = createWebPlatformAdapter();
+  activeAdapter = selectDefaultAdapter();
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { AUTH_CALLBACK_URL } from "../../core/mobileConfig";
 import type { PlatformAdapter } from "../ports";
 import { createWebPlatformAdapter } from "../web";
-import { createNativePlatformAdapter, NotImplementedError } from "../native";
+import { createNativePlatformAdapter } from "../native";
 
 /**
  * Reusable contract test suite for any `PlatformAdapter` implementation.
- * M1 native Capacitor adapters can import and run `runPlatformContractSuite(...)`
- * against their concrete adapter to guarantee parity with the web adapter.
+ * Runs the same assertions against both web and native Capacitor adapters.
  */
 export function runPlatformContractSuite(
   name: string,
@@ -40,12 +40,18 @@ export function runPlatformContractSuite(
       expect(await adapter.secureStorage.getItem(key)).toBeNull();
     });
 
-    it("returns a valid auth redirect URL ending with the target path", () => {
+    it("returns a valid auth redirect URL for default and secondary routes", () => {
       const adapter = createAdapter();
       const url = adapter.authRedirect.redirectTo("/beranda");
-      expect(url.endsWith("/beranda")).toBe(true);
       const resetUrl = adapter.authRedirect.redirectTo("/atur-ulang-sandi");
-      expect(resetUrl.endsWith("/atur-ulang-sandi")).toBe(true);
+
+      if (adapter.kind === "native") {
+        expect(url).toBe(AUTH_CALLBACK_URL);
+        expect(resetUrl).toBe(`${AUTH_CALLBACK_URL}?next=%2Fatur-ulang-sandi`);
+      } else {
+        expect(url.endsWith("/beranda")).toBe(true);
+        expect(resetUrl.endsWith("/atur-ulang-sandi")).toBe(true);
+      }
     });
 
     it("exposes lifecycle online/visible state, subscribe cleanup, and matchMedia handle", () => {
@@ -73,20 +79,6 @@ export function runPlatformContractSuite(
   });
 }
 
-// Run the shared contract suite against the default web adapter
+// Run the shared contract suite against both web and native Capacitor adapters
 runPlatformContractSuite("web", createWebPlatformAdapter);
-
-describe("Native M0 stub contract", () => {
-  it("throws NotImplementedError on every native port stub", () => {
-    const native = createNativePlatformAdapter();
-    expect(native.kind).toBe("native");
-    expect(() => native.storage.getItem("k")).toThrow(NotImplementedError);
-    expect(() => native.secureStorage.getItem("k")).toThrow(NotImplementedError);
-    expect(() => native.files.pickFiles()).toThrow(NotImplementedError);
-    expect(() => native.clipboard.writeText("x")).toThrow(NotImplementedError);
-    expect(() => native.notifications.getPermission()).toThrow(NotImplementedError);
-    expect(() => native.authRedirect.redirectTo("/beranda")).toThrow(NotImplementedError);
-    expect(() => native.ocr.isAvailable()).toThrow(NotImplementedError);
-    expect(() => native.lifecycle.isOnline()).toThrow(NotImplementedError);
-  });
-});
+runPlatformContractSuite("native", createNativePlatformAdapter);

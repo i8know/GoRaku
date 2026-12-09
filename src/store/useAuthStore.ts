@@ -7,6 +7,7 @@ import {
 } from "@supabase/supabase-js";
 import {
   CURRENT_CONSENT_VERSION,
+  extractSafeUrlAuthError,
   formatSupabaseAuthError,
   isSupabaseConfigured,
   mapSupabaseUserToAppUser,
@@ -15,6 +16,7 @@ import {
   supabaseConfigError,
   type ProfileRecord,
 } from "../lib/supabase";
+import { parseAuthCallbackUrl } from "../core/authDeepLink";
 import { useAppStore } from "./useAppStore";
 import { platform } from "../platform";
 
@@ -60,6 +62,13 @@ export function registerAuthScopeChangeHandler(
   scopeChangeHandler = handler;
 }
 
+export interface AuthCallbackResult {
+  handled: boolean;
+  redirectPath?: string;
+  isRecovery?: boolean;
+  error: string | null;
+}
+
 interface AuthStoreState {
   session: Session | null;
   user: User | null;
@@ -75,6 +84,7 @@ interface AuthStoreState {
   signUp: (params: SignUpParams) => Promise<SignUpResult>;
   signIn: (email: string, password: string, captchaToken?: string) => Promise<AuthActionResult>;
   signInWithGoogle: (redirectPath?: string) => Promise<AuthActionResult>;
+  completeAuthCallbackUrl: (rawUrl: string) => Promise<AuthCallbackResult>;
   signOut: (scope?: SignOutScope) => Promise<AuthActionResult>;
   handleRevokedSession: () => Promise<void>;
   sendPasswordReset: (email: string, captchaToken?: string) => Promise<AuthActionResult>;
@@ -92,6 +102,7 @@ const MISSING_CONFIG_ERROR =
 let activeSubscription: { unsubscribe: () => void } | null = null;
 let initGeneration = 0;
 let revokingSessionPromise: Promise<void> | null = null;
+const processedAuthCallbackUrls = new Set<string>();
 
 async function notifyScopeHandler(userId: string | null): Promise<void> {
   if (!scopeChangeHandler) return;
@@ -424,16 +435,143 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       const client = get()._client;
       if (!client) return { error: get().configError || MISSING_CONFIG_ERROR };
       try {
-        const { error } = await client.auth.signInWithOAuth({
+        const isNative = platform.kind === "native";
+        const { data, error } = await client.auth.signInWithOAuth({
           provider: "google",
           options: {
             redirectTo: platform.authRedirect.redirectTo(redirectPath),
+            ...(isNative ? { skipBrowserRedirect: true } : {}),
           },
         });
         if (error) return { error: formatSupabaseAuthError(error) };
+        if (isNative) {
+          const authUrl = data?.url;
+          if (!authUrl) {
+            return { error: "URL autentikasi Google tidak tersedia." };
+          }
+          await platform.authRedirect.openExternal(authUrl);
+        }
         return { error: null };
       } catch (err) {
         return { error: formatSupabaseAuthError(err) };
+      }
+    },
+
+    completeAuthCallbackUrl: async (rawUrl: string): Promise<AuthCallbackResult> => {
+      const parsed = parseAuthCallbackUrl(rawUrl);
+      if (!parsed.ok) {
+        return { handled: false, error: null };
+      }
+      if (processedAuthCallbackUrls.has(rawUrl)) {
+        return { handled: true, error: null };
+      }
+      processedAuthCallbackUrls.add(rawUrl);
+
+      await platform.authRedirect.closeExternal?.();
+
+      if (parsed.kind === "error") {
+        const safeErr = extractSafeUrlAuthError(parsed.search, parsed.hash);
+        return {
+          handled: true,
+          redirectPath: "/login",
+          error: safeErr || "Autentikasi gagal atau dibatalkan.",
+        };
+      }
+
+      const client = get()._client;
+      if (!client) {
+        return {
+          handled: true,
+          redirectPath: "/login",
+          error: get().configError || MISSING_CONFIG_ERROR,
+        };
+      }
+
+      try {
+        if (parsed.kind === "pkce") {
+          const { data, error } = await client.auth.exchangeCodeForSession(parsed.code);
+          if (error) {
+            return {
+              handled: true,
+              redirectPath: "/login",
+              error: formatSupabaseAuthError(error),
+            };
+          }
+          if (data?.session) {
+            await applySignedInSession(
+              client,
+              data.session,
+              parsed.isRecovery ? { recoveryMode: true } : undefined,
+            );
+          } else if (parsed.isRecovery) {
+            set({ recoveryMode: true });
+          }
+          return {
+            handled: true,
+            redirectPath: parsed.isRecovery ? "/atur-ulang-sandi" : parsed.nextPath,
+            isRecovery: parsed.isRecovery,
+            error: null,
+          };
+        }
+
+        if (parsed.kind === "implicit") {
+          const { data, error } = await client.auth.setSession({
+            access_token: parsed.accessToken,
+            refresh_token: parsed.refreshToken,
+          });
+          if (error) {
+            return {
+              handled: true,
+              redirectPath: "/login",
+              error: formatSupabaseAuthError(error),
+            };
+          }
+          if (data?.session) {
+            await applySignedInSession(
+              client,
+              data.session,
+              parsed.isRecovery ? { recoveryMode: true } : undefined,
+            );
+          }
+          return {
+            handled: true,
+            redirectPath: parsed.isRecovery ? "/atur-ulang-sandi" : parsed.nextPath,
+            isRecovery: parsed.isRecovery,
+            error: null,
+          };
+        }
+
+        // token_hash OTP verification (e.g. custom email templates)
+        const { data, error } = await client.auth.verifyOtp({
+          token_hash: parsed.tokenHash,
+          type: parsed.otpType as "signup" | "recovery" | "email_change" | "email" | "invite" | "magiclink",
+        });
+        if (error) {
+          return {
+            handled: true,
+            redirectPath: "/login",
+            error: formatSupabaseAuthError(error),
+          };
+        }
+        if (data?.session) {
+          await applySignedInSession(
+            client,
+            data.session,
+            parsed.isRecovery ? { recoveryMode: true } : undefined,
+          );
+        }
+        return {
+          handled: true,
+          redirectPath: parsed.isRecovery ? "/atur-ulang-sandi" : parsed.nextPath,
+          isRecovery: parsed.isRecovery,
+          error: null,
+        };
+      } catch (err) {
+        return {
+          handled: true,
+          redirectPath: "/login",
+          error: formatSupabaseAuthError(err),
+        };
       }
     },
 
@@ -698,6 +836,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
     resetForTest: () => {
       initGeneration += 1;
       revokingSessionPromise = null;
+      processedAuthCallbackUrls.clear();
       if (activeSubscription) {
         activeSubscription.unsubscribe();
         activeSubscription = null;

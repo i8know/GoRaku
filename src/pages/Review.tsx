@@ -25,6 +25,7 @@ import { initCard } from "../core/srs";
 import { previewIntervals, type FsrsGrade } from "../core/fsrsScheduler";
 import { renderJapanese, sanitizeInline } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
+import { setActiveReviewGuard } from "../lib/reviewSessionGuard";
 import { platform } from "../platform";
 
 type ReviewCard = ReviewSessionCard;
@@ -474,6 +475,14 @@ export default function ReviewPage() {
   const audioNotice = describeMissingMediaSlot("audio", mediaStatus.audio);
   const sentenceAudioNotice = describeMissingMediaSlot("sentenceAudio", mediaStatus.sentenceAudio);
   const imageNotice = describeMissingMediaSlot("image", mediaStatus.image);
+
+  const isSessionActive = Boolean(queue && queue.length > 0 && pos < queue.length);
+  useEffect(() => {
+    setActiveReviewGuard(isSessionActive, deckId ?? null);
+    return () => {
+      setActiveReviewGuard(false, null);
+    };
+  }, [isSessionActive, deckId]);
 
   const handleCardFaceTap = (e: React.MouseEvent<HTMLDivElement>) => {
     if (showAnswer) return;

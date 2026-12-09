@@ -180,7 +180,9 @@ export const supabase: SupabaseClient | null = evaluatedConfig.isConfigured
         storage: createSafeBrowserStorage(),
         autoRefreshToken: true,
         persistSession: true,
-        detectSessionInUrl: true,
+        // Native Android uses PKCE + custom scheme `goraku://auth/callback` handled explicitly via App.appUrlOpen.
+        detectSessionInUrl: platform.kind !== "native",
+        ...(platform.kind === "native" ? { flowType: "pkce" as const } : {}),
       },
     })
   : null;

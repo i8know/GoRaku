@@ -16,6 +16,7 @@ import type {
   WorkerResponse,
 } from "../workers/apkgImport.worker";
 import { renderJapanese, ROLE_LABELS, ROLES, toPlain, type FieldMapping, type Role } from "../core/ankiText";
+import { MAX_APKG_MEDIA_TOTAL_BYTES } from "../lib/archiveLimits";
 import { deleteCards, deleteDeckData, deleteMedia } from "../lib/deckDb";
 import { speakJapanese } from "../lib/tts";
 import { getActiveStorageUserId } from "../lib/userStorageScope";
@@ -329,6 +330,15 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
   // ---------------------------------------------------------------- parsing
   const handleFile = useCallback(
     (file: File) => {
+      if (file.size > MAX_APKG_MEDIA_TOTAL_BYTES) {
+        const limitMb = Math.round(MAX_APKG_MEDIA_TOTAL_BYTES / (1024 * 1024));
+        const fileMb = Math.max(1, Math.round(file.size / (1024 * 1024)));
+        setError(
+          `Ukuran berkas "${file.name}" (${fileMb} MB) melebihi batas aman ${limitMb} MB untuk impor di perangkat ini.`,
+        );
+        setStage("error");
+        return;
+      }
       setError("");
       setStage("parsing");
       setParseStep("unzip");
