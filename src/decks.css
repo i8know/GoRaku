@@ -407,6 +407,11 @@
   cursor: pointer;
 }
 
+.dk-card-subdeck-item-left > span {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .dk-subdeck-kanji {
   width: 22px;
   height: 22px;

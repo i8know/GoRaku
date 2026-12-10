@@ -307,6 +307,23 @@ export function getLeafDescendantDecks(
   return leaves;
 }
 
+const JLPT_SORT_ORDER: Record<string, number> = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 };
+
+/**
+ * Returns leaf sub-decks (falling back to direct children) sorted in JLPT order (N5 -> N1),
+ * shared across Beranda and Deck page so sub-deck counts and ordering always match.
+ */
+export function getSortedDisplaySubdecks(parentDeckId: string, allDecks: DeckItem[]): DeckItem[] {
+  const leaves = getLeafDescendantDecks(parentDeckId, allDecks);
+  const directChildren = allDecks.filter((c) => c.parentId === parentDeckId);
+  const display = leaves.length > 0 ? leaves : directChildren;
+  return [...display].sort((a, b) => {
+    const aCode = extractLevelCode(a.title) ?? extractLevelCode(a.subdeckName || "") ?? "Z";
+    const bCode = extractLevelCode(b.title) ?? extractLevelCode(b.subdeckName || "") ?? "Z";
+    return (JLPT_SORT_ORDER[aCode] ?? 9) - (JLPT_SORT_ORDER[bCode] ?? 9);
+  });
+}
+
 /**
  * Aggregate live stats of a parent deck from its children without double-counting.
  * If allDecks is provided, resolves leaf descendants recursively across multi-level trees.
