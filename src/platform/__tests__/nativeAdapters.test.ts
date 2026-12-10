@@ -11,6 +11,7 @@ import {
   createNativeLifecyclePort,
   createNativePlatformAdapter,
 } from "../native";
+import { resolveNativeInputAccept } from "../native/files";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useToastStore } from "../../store/useToastStore";
 
@@ -209,6 +210,23 @@ describe("Native Capacitor adapters (mocked plugins)", () => {
     await expect(
       port.readIncomingFile?.("content://files/huge.apkg", "huge.apkg"),
     ).rejects.toThrow(ArchiveLimitError);
+
+    // Native accept helper strips custom extensions so Capacitor Android does not grey out `.apkg`
+    expect(resolveNativeInputAccept(".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json")).toBeUndefined();
+    expect(resolveNativeInputAccept(".epub,.cbz,.zip")).toBeUndefined();
+    expect(resolveNativeInputAccept("image/*")).toBe("image/*");
+
+    // Streaming fetcher path avoids base64 readFile when WebView content streaming succeeds
+    const readFileSkipped = vi.fn(async () => ({ data: "" }));
+    const streamedPort = createNativeFilePort(
+      { writeFile, appendFile, readFile: readFileSkipped, stat, getUri },
+      { share },
+      async () => new Blob(["PK\x03\x04streamed"], { type: "application/octet-stream" }),
+    );
+    const streamed = await streamedPort.readIncomingFile?.("content://files/streamed.apkg", "streamed.apkg");
+    expect(streamed?.name).toBe("streamed.apkg");
+    expect(streamed?.size).toBe(12);
+    expect(readFileSkipped).not.toHaveBeenCalled();
   });
 
   it("useAuthStore opens Google OAuth in Custom Tab on native and exchanges PKCE callback code", async () => {

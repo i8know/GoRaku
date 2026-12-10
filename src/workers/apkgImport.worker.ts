@@ -128,6 +128,7 @@ export interface WorkerCommitResult {
 export type WorkerRequest =
   | { type: "set-user-scope"; userId: string | null }
   | { type: "parse-file"; file: File }
+  | { type: "parse-buffer"; buffer: ArrayBuffer; fileName: string; fileSize: number }
   | { type: "parse-preset"; preset: PresetDeck }
   | { type: "preview-media"; requestId: number; name: string }
   | { type: "commit-import"; options: WorkerCommitOptions };
@@ -208,6 +209,31 @@ function buildSummary(p: ParsedApkg): WorkerParsedSummary {
     subdeckStats,
     hierarchy: detectSubdeckHierarchy(p),
   };
+}
+
+async function handleParseBuffer(buffer: ArrayBuffer, fileName: string, fileSize: number) {
+  currentParsed = null;
+  post({ type: "parse-progress", step: "unzip", pct: 5 });
+
+  const name = fileName.toLowerCase();
+  const raw = new Uint8Array(buffer);
+  if (name.endsWith(".apkg") || name.endsWith(".colpkg") || name.endsWith(".zip")) {
+    const { parseApkgBuffer } = await import("../lib/apkg");
+    const parsed = await parseApkgBuffer(raw, fileName, fileSize || raw.byteLength, (step, pct = 50) => {
+      post({ type: "parse-progress", step, pct });
+    });
+    currentParsed = parsed;
+    post({ type: "parse-success", summary: buildSummary(parsed) });
+    return;
+  }
+
+  const syntheticFile = new File([raw], fileName, { type: "application/octet-stream" });
+  const parsed = await parseDeckFile(syntheticFile, (step) => {
+    const pct = step === "unzip" ? 25 : step === "decompress" ? 50 : step === "database" ? 75 : 95;
+    post({ type: "parse-progress", step, pct });
+  });
+  currentParsed = parsed;
+  post({ type: "parse-success", summary: buildSummary(parsed) });
 }
 
 async function handleParseFile(file: File) {
@@ -571,6 +597,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       await switchDeckDatabaseScope(msg.userId ?? null);
     } else if (msg.type === "parse-file") {
       await handleParseFile(msg.file);
+    } else if (msg.type === "parse-buffer") {
+      await handleParseBuffer(msg.buffer, msg.fileName, msg.fileSize);
     } else if (msg.type === "parse-preset") {
       handleParsePreset(msg.preset);
     } else if (msg.type === "preview-media") {
