@@ -4,8 +4,9 @@ import { Icon, Button, PageHead, Tabs, DyeTile, DyeProgress, Hanko } from "../ui
 import { useAppStore, type DeckItem } from "../store/useAppStore";
 import { useReviewStore } from "../store/useReviewStore";
 import { deckUpdatedLabel, liveDeckStats, type LiveDeckStats } from "../lib/deckStats";
-import { aggregateParentStats, getLeafDescendantDecks, extractLevelCode } from "../lib/deckSubdecks";
-import { deckTileGlyph, dyeStep, jlptDyeStep } from "../lib/dye";
+import { aggregateParentStats, getSortedDisplaySubdecks } from "../lib/deckSubdecks";
+import { deckTileGlyph, dyeStep } from "../lib/dye";
+import SubdeckDrawerPanel from "../components/SubdeckDrawerPanel";
 import { ensureSeeded } from "../lib/deckCards";
 import {
   consumePendingIncomingImportFile,
@@ -167,9 +168,20 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
   // Root decks are top-level decks (no parentId)
   const rootDecks = useMemo(() => decks.filter((d) => !d.parentId), [decks]);
 
+  // Leaf sub-decks sorted in JLPT order per root deck — matches Beranda rules
+  const displaySubdecksByRoot = useMemo(() => {
+    const map = new Map<string, DeckItem[]>();
+    for (const d of rootDecks) {
+      map.set(d.id, getSortedDisplaySubdecks(d.id, decks));
+    }
+    return map;
+  }, [rootDecks, decks]);
+
   const allParentIds = useMemo(() => {
-    return decks.filter((d) => (subdecksByParent.get(d.id) ?? []).length > 0).map((d) => d.id);
-  }, [decks, subdecksByParent]);
+    return rootDecks
+      .filter((d) => (displaySubdecksByRoot.get(d.id)?.length ?? 0) > 0)
+      .map((d) => d.id);
+  }, [rootDecks, displaySubdecksByRoot]);
 
   const allExpanded = allParentIds.length > 0 && allParentIds.every((id) => expandedParents.has(id));
 
@@ -181,66 +193,31 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
     }
   };
 
-  const getRootDeckId = (deckId: string): string => {
-    let cur = decks.find((d) => d.id === deckId);
-    const visited = new Set<string>();
-    while (cur?.parentId && !visited.has(cur.id)) {
-      visited.add(cur.id);
-      const parent = decks.find((d) => d.id === cur!.parentId);
-      if (!parent) break;
-      cur = parent;
-    }
-    return cur?.id ?? deckId;
-  };
-
-  const isDescendantOf = (candidateId: string, ancestorId: string): boolean => {
-    let cur = decks.find((d) => d.id === candidateId);
-    const visited = new Set<string>();
-    while (cur?.parentId && !visited.has(cur.id)) {
-      if (cur.parentId === ancestorId) return true;
-      visited.add(cur.id);
-      cur = decks.find((d) => d.id === cur!.parentId);
-    }
-    return false;
-  };
-
   const toggleExpand = (id: string) => {
-    setExpandedParents((prev) => {
-      if (prev.has(id)) {
-        const next = new Set(prev);
-        next.delete(id);
-        for (const openId of prev) {
-          if (isDescendantOf(openId, id)) next.delete(openId);
-        }
-        return next;
-      }
-      // Single-active root deck rule: keep only expansions within the same root deck tree
-      const targetRootId = getRootDeckId(id);
-      const next = new Set<string>();
-      for (const openId of prev) {
-        if (getRootDeckId(openId) === targetRootId) {
-          next.add(openId);
-        }
-      }
-      next.add(id);
-      return next;
-    });
+    setExpandedParents((prev) => (prev.has(id) ? new Set() : new Set([id])));
   };
 
   const list = useMemo(() => {
     const s = q.toLowerCase();
     const f = rootDecks.filter((d) => {
       const children = subdecksByParent.get(d.id) ?? [];
+      const subdecks = displaySubdecksByRoot.get(d.id) ?? [];
+      const descendants = [...children, ...subdecks];
       const matchKind =
         kind === "Semua" ||
         (kind === "Dari Anki"
-          ? d.source === "apkg" || children.some((c) => c.source === "apkg")
-          : d.kind === kind || children.some((c) => c.kind === kind));
+          ? d.source === "apkg" || descendants.some((c) => c.source === "apkg")
+          : d.kind === kind || descendants.some((c) => c.kind === kind));
 
       const matchSearch =
         d.title.toLowerCase().includes(s) ||
         d.level.toLowerCase().includes(s) ||
-        children.some((c) => c.title.toLowerCase().includes(s) || c.level.toLowerCase().includes(s));
+        descendants.some(
+          (c) =>
+            c.title.toLowerCase().includes(s) ||
+            (c.subdeckName ?? "").toLowerCase().includes(s) ||
+            c.level.toLowerCase().includes(s),
+        );
 
       if (!matchKind || !matchSearch) return false;
       const due = st(d).due;
@@ -256,28 +233,38 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
       const ts = (d: DeckItem) => d.updatedAt ?? d.meta?.importedAt ?? (Number(d.id) || 0);
       return ts(b) - ts(a);
     });
-  }, [rootDecks, subdecksByParent, kind, statusFilter, sort, q, stats]);
+  }, [rootDecks, subdecksByParent, displaySubdecksByRoot, kind, statusFilter, sort, q, stats]);
 
-  // If search query is active, auto-expand parents whose children matched
+  // If search query is active, auto-expand root decks whose sub-decks matched
   useEffect(() => {
     if (!q.trim()) return;
     const s = q.toLowerCase();
     const toExpand = new Set<string>();
-    for (const [parentId, children] of subdecksByParent.entries()) {
-      if (children.some((c) => c.title.toLowerCase().includes(s) || c.level.toLowerCase().includes(s))) {
-        toExpand.add(parentId);
+    for (const root of rootDecks) {
+      const subdecks = displaySubdecksByRoot.get(root.id) ?? [];
+      if (
+        subdecks.some(
+          (c) =>
+            c.title.toLowerCase().includes(s) ||
+            (c.subdeckName ?? "").toLowerCase().includes(s) ||
+            c.level.toLowerCase().includes(s),
+        )
+      ) {
+        toExpand.add(root.id);
       }
     }
     if (toExpand.size > 0) {
       setExpandedParents((prev) => new Set([...prev, ...toExpand]));
     }
-  }, [q, subdecksByParent]);
+  }, [q, rootDecks, displaySubdecksByRoot]);
 
   const totalCards = rootDecks.reduce((s, d) => s + d.total, 0);
   const totalDue = rootDecks.reduce((s, d) => s + st(d).due, 0);
   const totalCompleted = rootDecks.filter((d) => d.total > 0 && st(d).due === 0).length;
   const importedCount = rootDecks.filter(
-    (d) => d.source === "apkg" || (subdecksByParent.get(d.id)?.some((c) => c.source === "apkg") ?? false),
+    (d) =>
+      d.source === "apkg" ||
+      (displaySubdecksByRoot.get(d.id)?.some((c) => c.source === "apkg") ?? false),
   ).length;
   const firstDueDeck = useMemo(
     () => rootDecks.find((d) => st(d).due > 0) ?? rootDecks[0],
@@ -360,90 +347,64 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
     }
   };
 
-  const renderTreeRows = (deck: DeckItem, depth = 0, isLast = true): ReactNode => {
+  const renderDeckRow = (deck: DeckItem): ReactNode => {
     const s = st(deck);
     const imported = deck.source === "apkg";
-    const children = subdecksByParent.get(deck.id) ?? [];
+    const sortedSubdecks = displaySubdecksByRoot.get(deck.id) ?? [];
+    const hasSubdecks = sortedSubdecks.length > 0;
     const isExpanded = expandedParents.has(deck.id);
-    const isSubdeck = depth > 0;
-    const lvlCode = extractLevelCode(deck.title) ?? extractLevelCode(deck.subdeckName || "");
-    const tileStep = lvlCode ? jlptDyeStep(lvlCode) : dyeStep(s.progress);
 
     return (
       <FragmentRow key={deck.id}>
-        <tr className={isSubdeck ? "is-subdeck" : ""}>
-          {/* 1. Deck */}
-          <td style={{ paddingLeft: `${Math.max(16, depth * 24 + 16)}px` }}>
-            <div className="flex items-center gap-2.5 min-w-0">
-              {isSubdeck && (
-                <span className="dk-tree-branch font-mono text-[var(--teks-redup)]" aria-hidden="true">
-                  {isLast ? "└─" : "├─"}
-                </span>
-              )}
-              {children.length > 0 ? (
-                <button
-                  type="button"
-                  className="dk-expand-btn mr-0.5"
-                  onClick={() => toggleExpand(deck.id)}
-                  aria-expanded={isExpanded}
-                  aria-label={isExpanded ? `Tutup sub-deck ${deck.title}` : `Buka sub-deck ${deck.title}`}
-                  title={isExpanded ? "Tutup sub-deck" : "Buka sub-deck"}
-                >
-                  <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={14} />
-                </button>
-              ) : isSubdeck ? (
-                <span style={{ width: "16px", display: "inline-block" }} />
-              ) : null}
-              <button
-                type="button"
-                className="flex items-center gap-3 text-left bg-transparent border-0 p-0 min-w-0 cursor-pointer hover:text-[var(--ai)]"
-                aria-expanded={children.length > 0 ? isExpanded : undefined}
-                title={
-                  children.length > 0
-                    ? isExpanded
-                      ? "Tekan untuk menutup sub-deck"
-                      : "Tekan untuk melihat sub-deck"
-                    : `Buka ${deck.title}`
+        <tr className={`dk-deck-row${hasSubdecks && isExpanded ? " is-expanded" : ""}`}>
+          {/* 1. Deck (tile flush-left, matching Beranda alignment) */}
+          <td className="dk-col-deck">
+            <button
+              type="button"
+              className="dk-deck-title-btn flex items-center gap-3 text-left bg-transparent border-0 p-0 min-w-0 max-w-full cursor-pointer hover:text-[var(--ai)]"
+              aria-expanded={hasSubdecks ? isExpanded : undefined}
+              title={
+                hasSubdecks
+                  ? isExpanded
+                    ? "Tekan untuk menutup sub-deck"
+                    : "Tekan untuk melihat sub-deck"
+                  : `Buka ${deck.title}`
+              }
+              onClick={() => {
+                if (hasSubdecks) {
+                  toggleExpand(deck.id);
+                } else {
+                  navigate(s.due > 0 ? `/deck/${deck.id}/review` : `/deck/${deck.id}`);
                 }
-                onClick={() => {
-                  if (children.length > 0) {
-                    toggleExpand(deck.id);
-                  } else {
-                    navigate(s.due > 0 ? `/deck/${deck.id}/review` : `/deck/${deck.id}`);
-                  }
-                }}
-              >
-                <DyeTile step={tileStep} glyph={deckTileGlyph(deck.kanji, deck.title)} fallbackTitle={deck.title} size={isSubdeck ? 30 : 38} />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 flex-wrap">
-                    <strong className="font-serif text-sm text-[var(--tinta)]">
-                      {deck.subdeckName || deck.title}
-                    </strong>
-                    {children.length > 0 && (
-                      <span className="dk-subdeck-pill">{children.length} Sub-deck</span>
-                    )}
-                    {isSubdeck && !deck.subdeckName && (
-                      <small className="dk-subdeck-badge-sub">Sub-deck</small>
-                    )}
-                  </span>
-                  <small className="block text-[length:var(--fs-12)] text-[var(--teks-redup)]">
-                    {deck.total.toLocaleString("id-ID")} kartu · {deckUpdatedLabel(deck)}
-                  </small>
-                </span>
-              </button>
-            </div>
+              }}
+            >
+              <DyeTile
+                step={dyeStep(s.progress)}
+                glyph={deckTileGlyph(deck.kanji, deck.title)}
+                fallbackTitle={deck.title}
+                size={38}
+              />
+              <span className="min-w-0 flex-1">
+                <strong className="dk-deck-title-text block font-serif text-sm text-[var(--tinta)]">
+                  {deck.title}
+                </strong>
+                <small className="dk-deck-sub-text block text-[length:var(--fs-12)] text-[var(--teks-redup)]">
+                  {deck.total.toLocaleString("id-ID")} kartu · {deckUpdatedLabel(deck)}
+                </small>
+              </span>
+            </button>
           </td>
 
           {/* 2. Level */}
-          <td>
+          <td className="dk-col-level">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-semibold text-[var(--tinta-2)]">{deck.level}</span>
-              {imported && !isSubdeck && <em className="dk-badge-inline">ANKI</em>}
+              {imported && <em className="dk-badge-inline">ANKI</em>}
             </div>
           </td>
 
           {/* 3. Hari ini (新 / 習 / 復 dalam nila) */}
-          <td>
+          <td className="dk-col-today">
             <div className="inline-flex items-center gap-3 font-mono text-xs whitespace-nowrap">
               <span
                 className={s.newToday > 0 ? "text-[var(--kon)] font-bold" : "text-[var(--teks-redup)]"}
@@ -470,54 +431,76 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
           </td>
 
           {/* 4. Penguasaan */}
-          <td style={{ minWidth: "150px" }}>
+          <td className="dk-col-mastery" style={{ minWidth: "150px" }}>
             {s.progress >= 100 ? (
-              <Hanko char="済" size={40} label={`Penguasaan ${deck.subdeckName || deck.title} 100%, tuntas`} />
+              <Hanko char="済" size={40} label={`Penguasaan ${deck.title} 100%, tuntas`} />
             ) : (
-              <DyeProgress percent={s.progress} label={`Penguasaan ${deck.subdeckName || deck.title}`} />
+              <DyeProgress percent={s.progress} label={`Penguasaan ${deck.title}`} />
             )}
           </td>
 
-          {/* 5. Aksi */}
-          <td>
+          {/* 5. Aksi (Sub-deck toggle on the right, matching Beranda) */}
+          <td className="dk-col-actions">
             <div className="dk-list-actions flex items-center justify-end gap-1.5">
-              <Button
-                className={s.due > 0 ? "btn-kon dk-list-btn" : "outline-button dk-list-btn"}
-                onClick={() => navigate(s.due > 0 ? `/deck/${deck.id}/review` : `/deck/${deck.id}`)}
-                title={
-                  children.length > 0
-                    ? `Belajar semua kartu (${s.due > 0 ? `${s.due} tugas` : "sudah selesai"})`
-                    : `Belajar ${deck.subdeckName || deck.title} (${s.due > 0 ? `${s.due} tugas` : "sudah selesai"})`
-                }
-              >
-                {s.due > 0 ? (children.length > 0 ? "Belajar Semua" : "Belajar") : "Buka"}
-              </Button>
-              <button
-                type="button"
-                className="dk-action-icon"
-                aria-label={`Kelola kartu ${deck.subdeckName || deck.title}`}
-                title="Kelola Kartu"
-                onClick={() => navigate(`/deck/${deck.id}?tab=kartu`)}
-              >
-                <Icon name="cards" size={15} />
-              </button>
-              <button
-                type="button"
-                className="dk-action-icon"
-                aria-label={`Pengaturan ${deck.subdeckName || deck.title}`}
-                title="Pengaturan"
-                onClick={() => navigate(`/deck/${deck.id}?tab=pengaturan`)}
-              >
-                <Icon name="settings" size={15} />
-              </button>
+              {hasSubdecks ? (
+                <Button
+                  className="outline-button dk-list-btn dk-list-primary-btn"
+                  ariaExpanded={isExpanded}
+                  onClick={() => toggleExpand(deck.id)}
+                  title={
+                    isExpanded
+                      ? `Tutup sub-deck ${deck.title}`
+                      : `Lihat ${sortedSubdecks.length} sub-deck ${deck.title}`
+                  }
+                >
+                  {isExpanded ? "Tutup" : `Sub-deck (${sortedSubdecks.length})`}
+                  <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={14} />
+                </Button>
+              ) : (
+                <Button
+                  className={`${s.due > 0 ? "btn-kon" : "outline-button"} dk-list-btn dk-list-primary-btn`}
+                  onClick={() => navigate(s.due > 0 ? `/deck/${deck.id}/review` : `/deck/${deck.id}`)}
+                  title={`Belajar ${deck.title} (${s.due > 0 ? `${s.due} tugas` : "sudah selesai"})`}
+                >
+                  {s.due > 0 ? "Belajar" : "Buka"}
+                </Button>
+              )}
+              <div className="dk-list-secondary-icons flex items-center gap-1.5">
+                <button
+                  type="button"
+                  className="dk-action-icon"
+                  aria-label={`Kelola kartu ${deck.title}`}
+                  title="Kelola Kartu"
+                  onClick={() => navigate(`/deck/${deck.id}?tab=kartu`)}
+                >
+                  <Icon name="cards" size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="dk-action-icon"
+                  aria-label={`Pengaturan ${deck.title}`}
+                  title="Pengaturan"
+                  onClick={() => navigate(`/deck/${deck.id}?tab=pengaturan`)}
+                >
+                  <Icon name="settings" size={15} />
+                </button>
+              </div>
             </div>
           </td>
         </tr>
 
-        {isExpanded &&
-          children.map((child, idx) =>
-            renderTreeRows(child, depth + 1, idx === children.length - 1),
-          )}
+        {hasSubdecks && isExpanded && (
+          <tr className="dk-subdeck-drawer-row">
+            <td colSpan={5} className="dk-subdeck-drawer-cell">
+              <SubdeckDrawerPanel
+                subdecks={sortedSubdecks}
+                getStats={st}
+                onOpenDeck={(id) => navigate(`/deck/${id}`)}
+                onStudyDeck={(id, due) => navigate(due > 0 ? `/deck/${id}/review` : `/deck/${id}`)}
+              />
+            </td>
+          </tr>
+        )}
       </FragmentRow>
     );
   };
@@ -793,15 +776,8 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
           {list.map((deck) => {
             const s = st(deck);
             const imported = deck.source === "apkg";
-            const children = subdecksByParent.get(deck.id) ?? [];
-            const leaves = getLeafDescendantDecks(deck.id, decks);
-            const displaySubdecks = leaves.length > 0 ? leaves : children;
-            const sortedSubdecks = [...displaySubdecks].sort((a, b) => {
-              const order: Record<string, number> = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 };
-              const aCode = extractLevelCode(a.title) ?? extractLevelCode(a.subdeckName || "") ?? "Z";
-              const bCode = extractLevelCode(b.title) ?? extractLevelCode(b.subdeckName || "") ?? "Z";
-              return (order[aCode] ?? 9) - (order[bCode] ?? 9);
-            });
+            const sortedSubdecks = displaySubdecksByRoot.get(deck.id) ?? [];
+            const hasSubdecks = sortedSubdecks.length > 0;
             const isExpanded = expandedParents.has(deck.id);
 
             return (
@@ -810,21 +786,21 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
                   <button
                     type="button"
                     className="dk-card-cover-btn"
-                    aria-expanded={displaySubdecks.length > 0 ? isExpanded : undefined}
+                    aria-expanded={hasSubdecks ? isExpanded : undefined}
                     aria-label={
-                      displaySubdecks.length > 0
+                      hasSubdecks
                         ? `${isExpanded ? "Tutup" : "Buka"} sub-deck ${deck.title}`
                         : `Buka dashboard ${deck.title}`
                     }
                     onClick={() => {
-                      if (displaySubdecks.length > 0) {
+                      if (hasSubdecks) {
                         toggleExpand(deck.id);
                       } else {
                         navigate(`/deck/${deck.id}`);
                       }
                     }}
                     title={
-                      displaySubdecks.length > 0
+                      hasSubdecks
                         ? isExpanded
                           ? "Tutup sub-deck"
                           : "Tekan untuk melihat sub-deck"
@@ -835,11 +811,6 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
                     <i />
                   </button>
                   {imported && <em className="dk-badge">ANKI</em>}
-                  {displaySubdecks.length > 0 && (
-                    <em className="dk-badge" style={{ right: imported ? "56px" : "14px", background: "var(--kon)" }}>
-                      {displaySubdecks.length} SUB-DECK
-                    </em>
-                  )}
                   <div className="dk-card-tools">
                     <button
                       type="button"
@@ -870,26 +841,14 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
                 <div className="deck-body">
                   <div className="dk-card-top-meta">
                     <span className="deck-level">{deck.level}</span>
-                    {displaySubdecks.length > 0 && (
-                      <button
-                        type="button"
-                        className={`dk-subdeck-inline-toggle ${isExpanded ? "active" : ""}`}
-                        aria-expanded={isExpanded}
-                        onClick={() => toggleExpand(deck.id)}
-                        title={isExpanded ? "Tutup daftar sub-deck" : "Tekan untuk melihat sub-deck"}
-                      >
-                        <span>{isExpanded ? "Tutup" : `${displaySubdecks.length} Sub-deck`}</span>
-                        <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={11} />
-                      </button>
-                    )}
                   </div>
                   <h3 title={deck.title}>
                     <button
                       type="button"
                       className="text-left bg-transparent border-0 p-0 cursor-pointer hover:text-[var(--ai)] transition-colors"
-                      aria-expanded={displaySubdecks.length > 0 ? isExpanded : undefined}
+                      aria-expanded={hasSubdecks ? isExpanded : undefined}
                       onClick={() => {
-                        if (displaySubdecks.length > 0) {
+                        if (hasSubdecks) {
                           toggleExpand(deck.id);
                         } else {
                           navigate(`/deck/${deck.id}`);
@@ -932,114 +891,38 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
                     )}
                   </div>
 
-                  {displaySubdecks.length > 0 && isExpanded && (
-                    <div className="dk-card-subdecks-wrap">
-                      <div className="dk-quick-levels">
-                        <div className="dk-quick-levels-label">
-                          <span>Pilih Level Belajar:</span>
-                          <small>{displaySubdecks.length} sub-deck</small>
-                        </div>
-                        <div className="dk-quick-levels-chips">
-                          {sortedSubdecks.map((c) => {
-                            const cs = st(c);
-                            const lvlLabel = c.subdeckName || c.level.split("•")[0].trim() || c.kanji;
-                            return (
-                              <button
-                                key={c.id}
-                                type="button"
-                                className="dk-quick-chip indigo"
-                                onClick={() => navigate(cs.due > 0 ? `/deck/${c.id}/review` : `/deck/${c.id}`)}
-                                aria-label={`Belajar khusus ${c.subdeckName || c.title}: ${
-                                  cs.due > 0 ? `${cs.due} kartu jatuh tempo` : "selesai"
-                                }`}
-                                title={`Belajar khusus ${c.subdeckName || c.title} (${cs.due > 0 ? `${cs.due} tugas` : "selesai"})`}
-                              >
-                                <strong>{lvlLabel}</strong>
-                                <small aria-hidden="true">{cs.due > 0 ? cs.due : "✓"}</small>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="dk-card-subdecks-drawer">
-                        {sortedSubdecks.map((c) => {
-                          const cs = st(c);
-                          const cCode = extractLevelCode(c.title) ?? extractLevelCode(c.subdeckName || "") ?? "N3";
-                          return (
-                            <div key={c.id} className="dk-card-subdeck-item">
-                              <button
-                                type="button"
-                                className="dk-card-subdeck-item-left"
-                                onClick={() => navigate(`/deck/${c.id}`)}
-                              >
-                                <DyeTile step={jlptDyeStep(cCode)} glyph={deckTileGlyph(c.kanji, c.title)} fallbackTitle={c.title} size={28} />
-                                <span>
-                                  <strong>{c.subdeckName || c.title}</strong>
-                                  <small>{c.total.toLocaleString("id-ID")} kartu</small>
-                                </span>
-                              </button>
-                              <div className="dk-card-subdeck-item-right">
-                                <div className="inline-flex items-center gap-2 font-mono text-[length:var(--fs-12)]">
-                                  <span
-                                    className={cs.newToday > 0 ? "text-[var(--kon)] font-bold" : "text-[var(--teks-redup)]"}
-                                    aria-label={`${cs.newToday} kartu baru`}
-                                  >
-                                    新 {cs.newToday}
-                                  </span>
-                                  <span
-                                    className={cs.learning > 0 ? "text-[var(--kon)] font-bold" : "text-[var(--teks-redup)]"}
-                                    aria-label={`${cs.learning} sedang dipelajari`}
-                                  >
-                                    習 {cs.learning}
-                                  </span>
-                                  <span
-                                    className={cs.reviewDue > 0 ? "text-[var(--kon)] font-bold" : "text-[var(--teks-redup)]"}
-                                    aria-label={`${cs.reviewDue} ulasan`}
-                                  >
-                                    復 {cs.reviewDue}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="dk-subdeck-study-btn"
-                                  onClick={() => navigate(cs.due > 0 ? `/deck/${c.id}/review` : `/deck/${c.id}`)}
-                                >
-                                  Belajar
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
                   <div className="pg-deck-foot">
-                    {displaySubdecks.length > 0 && !isExpanded ? (
+                    {hasSubdecks ? (
                       <Button
-                        className="deck-open deck-open-ready"
-                        ariaExpanded={false}
+                        className="outline-button"
+                        ariaExpanded={isExpanded}
                         onClick={() => toggleExpand(deck.id)}
                       >
-                        Pilih Sub-deck ({displaySubdecks.length}) <Icon name="chevron-down" size={15} />
+                        {isExpanded ? "Tutup" : `Sub-deck (${sortedSubdecks.length})`}
+                        <Icon name={isExpanded ? "chevron-up" : "chevron-down"} size={14} />
                       </Button>
                     ) : (
                       <Button
                         className={`deck-open ${s.due > 0 ? "deck-open-ready" : ""}`}
                         onClick={() => navigate(s.due > 0 ? `/deck/${deck.id}/review` : `/deck/${deck.id}`)}
                       >
-                        {s.due > 0 ? (
-                          <>Belajar {children.length > 0 ? "Semua" : "sekarang"}</>
-                        ) : (
-                          <>Buka deck</>
-                        )}
+                        {s.due > 0 ? "Belajar sekarang" : "Buka deck"}
                       </Button>
                     )}
                     <small>
                       {s.progress}% • {deckUpdatedLabel(deck)}
                     </small>
                   </div>
+
+                  {hasSubdecks && isExpanded && (
+                    <SubdeckDrawerPanel
+                      compact
+                      subdecks={sortedSubdecks}
+                      getStats={st}
+                      onOpenDeck={(id) => navigate(`/deck/${id}`)}
+                      onStudyDeck={(id, due) => navigate(due > 0 ? `/deck/${id}/review` : `/deck/${id}`)}
+                    />
+                  )}
                 </div>
               </article>
             );
@@ -1073,7 +956,7 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
                 </th>
               </tr>
             </thead>
-            <tbody>{list.map((deck) => renderTreeRows(deck, 0, true))}</tbody>
+            <tbody>{list.map((deck) => renderDeckRow(deck))}</tbody>
           </table>
         </div>
       )}

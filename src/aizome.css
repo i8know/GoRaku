@@ -915,6 +915,10 @@ progress {
   .beranda-deck-rows.beranda-deck-table .beranda-deck-row__mastery .dye-progress-meta > span {
     display: none;
   }
+  .beranda-subdeck-panel {
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
+  }
 }
 
 .beranda-forecast-grid {
@@ -1027,12 +1031,25 @@ progress {
   background-color: rgba(23, 64, 106, 0.03);
 }
 
-.dk-semantic-table tbody tr.is-subdeck {
+.dk-semantic-table tbody tr.dk-deck-row.is-expanded {
+  border-bottom: none;
+}
+
+.dk-semantic-table tbody tr.is-subdeck,
+.dk-semantic-table tbody tr.dk-subdeck-drawer-row {
   background-color: rgba(237, 242, 245, 0.45);
+}
+
+.dk-semantic-table tbody tr.dk-subdeck-drawer-row {
+  border-top: 1px solid var(--garis);
 }
 
 .dk-semantic-table tbody tr.is-subdeck:hover {
   background-color: rgba(23, 64, 106, 0.05);
+}
+
+.dk-semantic-table tbody tr.dk-subdeck-drawer-row:hover {
+  background-color: rgba(237, 242, 245, 0.45);
 }
 
 .dk-semantic-table td {
@@ -1040,22 +1057,114 @@ progress {
   vertical-align: middle;
 }
 
+.dk-semantic-table td.dk-subdeck-drawer-cell {
+  padding: var(--sp-2) var(--sp-5) var(--sp-4);
+}
+
+.dk-semantic-table .dk-list-primary-btn {
+  white-space: nowrap;
+}
+
 @media (max-width: 760px) {
   .dk-semantic-table thead {
     display: none;
   }
   .dk-semantic-table,
-  .dk-semantic-table tbody,
-  .dk-semantic-table tr,
-  .dk-semantic-table td {
+  .dk-semantic-table tbody {
     display: block;
     width: 100%;
   }
-  .dk-semantic-table tbody tr {
+  .dk-semantic-table tbody tr.dk-deck-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--sp-3);
+    row-gap: var(--sp-2);
+    align-items: center;
     padding: var(--sp-3);
+    width: 100%;
   }
-  .dk-semantic-table td {
-    padding: var(--sp-1) 0;
+  .dk-semantic-table tbody tr.dk-deck-row > td {
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-deck {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row .dk-deck-title-btn {
+    width: 100%;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row .dk-deck-title-text,
+  .dk-semantic-table tbody tr.dk-deck-row .dk-deck-sub-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-actions,
+  .dk-semantic-table tbody tr.dk-deck-row .dk-list-actions {
+    display: contents;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row .dk-list-primary-btn {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+    padding: var(--sp-1) var(--sp-3);
+    min-height: 36px;
+    font-size: var(--fs-12);
+    white-space: nowrap;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-today {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-level {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-mastery {
+    grid-column: 1;
+    grid-row: 3;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-mastery .dye-progress-wrap {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    min-width: 0;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-mastery .dye-bar {
+    flex: 1 1 auto;
+    height: 6px;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-mastery .dye-progress-meta {
+    flex-shrink: 0;
+    font-size: var(--fs-12);
+  }
+  .dk-semantic-table tbody tr.dk-deck-row > td.dk-col-mastery .dye-progress-meta > span {
+    display: none;
+  }
+  .dk-semantic-table tbody tr.dk-deck-row .dk-list-secondary-icons {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .dk-semantic-table tbody tr.dk-subdeck-drawer-row,
+  .dk-semantic-table tbody tr.dk-subdeck-drawer-row > td.dk-subdeck-drawer-cell {
+    display: block;
+    width: 100%;
+  }
+  .dk-semantic-table tbody tr.dk-subdeck-drawer-row {
+    padding: 0;
+  }
+  .dk-semantic-table tbody tr.dk-subdeck-drawer-row > td.dk-subdeck-drawer-cell {
+    padding: var(--sp-2) var(--sp-3) var(--sp-4);
   }
 }
 

@@ -13,8 +13,8 @@ import {
   formatKanjiDate,
   type LiveDeckStats,
 } from "./lib/deckStats";
-import { aggregateParentStats, extractLevelCode, getLeafDescendantDecks } from "./lib/deckSubdecks";
-import { deckTileGlyph, dyeStep, jlptDyeStep } from "./lib/dye";
+import { aggregateParentStats, getSortedDisplaySubdecks } from "./lib/deckSubdecks";
+import { deckTileGlyph, dyeStep } from "./lib/dye";
 import { ensureSeeded } from "./lib/deckCards";
 import { deckDexie } from "./lib/deckDb";
 import { listNovels, extractCoverKanji } from "./lib/bookStorage";
@@ -30,6 +30,7 @@ import {
 } from "./lib/onboardingStats";
 import { speakJapanese } from "./lib/tts";
 import FirstRunChecklist from "./components/FirstRunChecklist";
+import SubdeckDrawerPanel from "./components/SubdeckDrawerPanel";
 
 const ImportDeckModal = lazy(() => import("./components/ImportDeckModal"));
 const DeckFormModal = lazy(() => import("./components/DeckFormModal"));
@@ -336,15 +337,8 @@ export default function App() {
             {rootDecks.map((deck) => {
               const s = st(deck);
               const imported = deck.source === "apkg";
-              const leaves = getLeafDescendantDecks(deck.id, decks);
-              const children = decks.filter((c) => c.parentId === deck.id);
-              const displaySubdecks = leaves.length > 0 ? leaves : children;
-              const sortedSubdecks = [...displaySubdecks].sort((a, b) => {
-                const order: Record<string, number> = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 };
-                const aCode = extractLevelCode(a.title) ?? extractLevelCode(a.subdeckName || "") ?? "Z";
-                const bCode = extractLevelCode(b.title) ?? extractLevelCode(b.subdeckName || "") ?? "Z";
-                return (order[aCode] ?? 9) - (order[bCode] ?? 9);
-              });
+              const sortedSubdecks = getSortedDisplaySubdecks(deck.id, decks);
+              const displaySubdecks = sortedSubdecks;
               const isExpanded = expandedDeckId === deck.id;
               const toggleDeckExpand = () =>
                 setExpandedDeckId((prev) => (prev === deck.id ? null : deck.id));
@@ -446,69 +440,13 @@ export default function App() {
                   </article>
 
                   {displaySubdecks.length > 0 && isExpanded && (
-                    <div className="px-5 pb-4 pt-2 bg-[var(--kertas-2)]/60 border-t border-[var(--garis)]">
-                      <div className="dk-card-subdecks-wrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="dk-quick-levels">
-                          <div className="dk-quick-levels-label">
-                            <span>Pilih Level Belajar:</span>
-                            <small>{displaySubdecks.length} sub-deck</small>
-                          </div>
-                          <div className="dk-quick-levels-chips">
-                            {sortedSubdecks.map((c) => {
-                              const cs = st(c);
-                              const lvlLabel = c.subdeckName || c.level.split("•")[0].trim() || c.kanji;
-                              return (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  className="dk-quick-chip indigo"
-                                  aria-label={`Belajar ${c.subdeckName || c.title}: ${
-                                    cs.due > 0 ? `${cs.due} kartu jatuh tempo` : "selesai"
-                                  }`}
-                                  onClick={() => navigate(cs.due > 0 ? `/deck/${c.id}/review` : `/deck/${c.id}`)}
-                                >
-                                  <strong>{lvlLabel}</strong>
-                                  <small aria-hidden="true">{cs.due > 0 ? cs.due : "✓"}</small>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                        <div className="dk-card-subdecks-drawer">
-                          {sortedSubdecks.map((c) => {
-                            const cs = st(c);
-                            const code = extractLevelCode(c.title) ?? extractLevelCode(c.subdeckName || "") ?? "N3";
-                            return (
-                              <div key={c.id} className="dk-card-subdeck-item">
-                                <button
-                                  type="button"
-                                  className="dk-card-subdeck-item-left"
-                                  onClick={() => navigate(`/deck/${c.id}`)}
-                                >
-                                  <DyeTile step={jlptDyeStep(code)} glyph={deckTileGlyph(c.kanji, c.title)} fallbackTitle={c.title} size={32} />
-                                  <span>
-                                    <strong>{c.subdeckName || c.title}</strong>
-                                    <small className="font-mono">
-                                      <span aria-label={`${cs.newToday} kartu baru`}>新 {cs.newToday}</span> ·{" "}
-                                      <span aria-label={`${cs.reviewDue} ulasan jatuh tempo`}>復 {cs.reviewDue}</span> ·{" "}
-                                      <span>{c.total.toLocaleString("id-ID")} kartu</span>
-                                    </small>
-                                  </span>
-                                </button>
-                                <div className="dk-card-subdeck-item-right">
-                                  <button
-                                    type="button"
-                                    className="dk-subdeck-study-btn"
-                                    onClick={() => navigate(cs.due > 0 ? `/deck/${c.id}/review` : `/deck/${c.id}`)}
-                                  >
-                                    Belajar
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                    <div className="beranda-subdeck-panel px-5 pb-4 pt-2 bg-[var(--kertas-2)]/60 border-t border-[var(--garis)]">
+                      <SubdeckDrawerPanel
+                        subdecks={sortedSubdecks}
+                        getStats={st}
+                        onOpenDeck={(id) => navigate(`/deck/${id}`)}
+                        onStudyDeck={(id, due) => navigate(due > 0 ? `/deck/${id}/review` : `/deck/${id}`)}
+                      />
                     </div>
                   )}
                 </div>
