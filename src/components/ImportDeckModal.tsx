@@ -41,6 +41,55 @@ const COLORS = ["coral", "indigo", "sage", "ochre", "plum", "slate"];
 const KANJI_SUGGEST = ["札", "語", "単", "漢", "学", "日", "初", "魂", "話"];
 
 const autoKanji = (t: string) => (t.match(/[\u3400-\u9fff]/g) ?? []).slice(0, 2).join("") || "札";
+const FILE_READ_SLICE_BYTES = 4 * 1024 * 1024;
+
+function readBlobWithFileReader(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result instanceof ArrayBuffer) {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Hasil pembacaan berkas tidak valid."));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("Gagal membaca berkas dari perangkat."));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+/**
+ * Reads a File into an ArrayBuffer on the main thread before zero-copy transfer to the Web Worker.
+ * Avoids Android WebView's cross-thread `content://` Blob failure (which returns 0 bytes inside
+ * Workers on large 100+ MB `.apkg` files), with a 4 MB chunked FileReader fallback.
+ */
+async function readFileToArrayBuffer(file: File): Promise<ArrayBuffer> {
+  try {
+    const direct = await file.arrayBuffer();
+    if (direct.byteLength > 0 || file.size === 0) {
+      return direct;
+    }
+  } catch {
+    // Fall through to chunked FileReader below.
+  }
+
+  if (file.size === 0) {
+    return new ArrayBuffer(0);
+  }
+
+  const out = new Uint8Array(file.size);
+  let offset = 0;
+  while (offset < file.size) {
+    const end = Math.min(file.size, offset + FILE_READ_SLICE_BYTES);
+    const sliceBuf = await readBlobWithFileReader(file.slice(offset, end));
+    if (sliceBuf.byteLength === 0) break;
+    const chunk = new Uint8Array(sliceBuf);
+    const copyLen = Math.min(chunk.byteLength, out.byteLength - offset);
+    out.set(chunk.subarray(0, copyLen), offset);
+    offset += copyLen;
+  }
+  return offset === out.byteLength ? out.buffer : out.slice(0, offset).buffer;
+}
 
 interface Props {
   initialFile?: File | null;
@@ -328,6 +377,8 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
   }, []);
 
   // ---------------------------------------------------------------- parsing
+  const parseSeqRef = useRef(0);
+
   const handleFile = useCallback(
     (file: File) => {
       if (file.size > MAX_APKG_MEDIA_TOTAL_BYTES) {
@@ -339,12 +390,42 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
         setStage("error");
         return;
       }
+      const seq = ++parseSeqRef.current;
       setError("");
       setStage("parsing");
       setParseStep("unzip");
       setParsePct(5);
       const w = ensureWorker();
-      w.postMessage({ type: "parse-file", file } satisfies WorkerRequest);
+
+      void readFileToArrayBuffer(file)
+        .then((buffer) => {
+          if (parseSeqRef.current !== seq || workerRef.current !== w) return;
+          if (buffer.byteLength === 0 && file.size > 0) {
+            setError(
+              `Berkas "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) tidak dapat dibaca oleh sistem (0 byte terbaca). Coba salin berkas ke folder Download lalu pilih kembali.`,
+            );
+            setStage("error");
+            return;
+          }
+          w.postMessage(
+            {
+              type: "parse-buffer",
+              buffer,
+              fileName: file.name,
+              fileSize: file.size || buffer.byteLength,
+            } satisfies WorkerRequest,
+            [buffer],
+          );
+        })
+        .catch((err) => {
+          if (parseSeqRef.current !== seq || workerRef.current !== w) return;
+          setError(
+            err instanceof Error && err.message
+              ? `Gagal membaca berkas "${file.name}": ${err.message}`
+              : `Gagal membaca berkas "${file.name}" dari penyimpanan perangkat.`,
+          );
+          setStage("error");
+        });
     },
     [ensureWorker],
   );
@@ -403,6 +484,27 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
+
+  const triggerFilePick = useCallback(() => {
+    void platform.files
+      .pickFiles({
+        accept: ".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json",
+        multiple: false,
+        maxBytes: MAX_APKG_MEDIA_TOTAL_BYTES,
+      })
+      .then((files) => {
+        const f = files[0];
+        if (f) handleFile(f);
+      })
+      .catch((err) => {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : "Gagal memilih berkas dari perangkat. Coba pilih ulang berkas .apkg Anda.";
+        setError(message);
+        setStage("error");
+      });
+  }, [handleFile]);
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -679,31 +781,13 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                 }}
                 onDragLeave={() => setDragging(false)}
                 onDrop={onDrop}
-                onClick={() => {
-                  void platform.files
-                    .pickFiles({
-                      accept: ".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json",
-                      multiple: false,
-                    })
-                    .then((files) => {
-                      const f = files[0];
-                      if (f) handleFile(f);
-                    });
-                }}
+                onClick={triggerFilePick}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    void platform.files
-                      .pickFiles({
-                        accept: ".apkg,.colpkg,.zip,.csv,.tsv,.txt,.json",
-                        multiple: false,
-                      })
-                      .then((files) => {
-                        const f = files[0];
-                        if (f) handleFile(f);
-                      });
+                    triggerFilePick();
                   }
                 }}
               >

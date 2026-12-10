@@ -193,9 +193,20 @@ describe("Anki Field Mapping & Card Conversion", () => {
 });
 
 describe("ZIP Central Directory Indexer & Apkg Database Parsing", () => {
-  it("throws NOT_ZIP ApkgError on non-ZIP files", () => {
+  it("throws NOT_ZIP ApkgError on non-ZIP files and reports clear diagnostics for 0-byte / HTML files", async () => {
     const badBytes = strToU8("This is not a zip file");
     expect(() => indexZipEntries(badBytes)).toThrowError(ApkgError);
+
+    await expect(parseApkgBuffer(new Uint8Array(0), "empty.apkg", 0)).rejects.toMatchObject({
+      code: "NOT_ZIP",
+      message: expect.stringContaining("0 byte"),
+    });
+
+    const htmlBytes = strToU8("<!DOCTYPE html><html><body>Drive error</body></html>");
+    await expect(parseApkgBuffer(htmlBytes, "drive.apkg", htmlBytes.byteLength)).rejects.toMatchObject({
+      code: "NOT_ZIP",
+      message: expect.stringContaining("HTML"),
+    });
   });
 
   it("throws ZSTD_FAILED ApkgError on corrupted zstd data", () => {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWebPlatformAdapter } from "../web";
+import { resolveWebInputAccept } from "../web/files";
 import { platform, resetPlatformAdapter, setPlatformAdapter } from "../index";
 
 function createMemoryStorageMock(): Storage {
@@ -124,6 +125,61 @@ describe("Web platform adapters (mocked browser globals)", () => {
     expect(blobUrl).toBe("blob:mock-1");
     web.files.revokeBlobUrl(blobUrl);
     expect(revokeSpy).toHaveBeenCalledWith("blob:mock-1");
+  });
+
+  it("omits custom extensions (.apkg/.colpkg/.cbz/.epub) from accept on mobile browsers and never drops delayed change events", async () => {
+    const desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0";
+    const androidUa = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile";
+    const iosUa = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
+
+    expect(resolveWebInputAccept(".apkg,.colpkg,.zip,.csv", desktopUa)).toBe(".apkg,.colpkg,.zip,.csv");
+    expect(resolveWebInputAccept(".apkg,.colpkg,.zip,.csv", androidUa)).toBeUndefined();
+    expect(resolveWebInputAccept(".apkg,.colpkg,.zip,.csv", iosUa)).toBeUndefined();
+    expect(resolveWebInputAccept(".epub,.cbz,.zip", androidUa)).toBeUndefined();
+    expect(resolveWebInputAccept("image/*", androidUa)).toBe("image/*");
+
+    // Delayed `change` (e.g. >300ms after returning from Android file picker) must still deliver the selected `.apkg`
+    const fakeApkg = new File(["PK\x03\x04deck"], "core2k.apkg", { type: "application/octet-stream" });
+    const listeners = new Map<string, Array<() => void>>();
+    const fakeInput = {
+      type: "",
+      accept: "",
+      multiple: false,
+      style: {} as Record<string, string>,
+      files: [] as File[],
+      setAttribute: vi.fn(),
+      addEventListener: (ev: string, fn: () => void) => {
+        const list = listeners.get(ev) ?? [];
+        list.push(fn);
+        listeners.set(ev, list);
+      },
+      click: () => {
+        setTimeout(() => {
+          fakeInput.files = [fakeApkg];
+          for (const fn of listeners.get("change") ?? []) fn();
+        }, 450);
+      },
+      remove: vi.fn(),
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      value: { userAgent: androidUa },
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(globalThis, "document", {
+      value: {
+        createElement: () => fakeInput,
+        body: { appendChild: vi.fn() },
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    const web = createWebPlatformAdapter();
+    const picked = await web.files.pickFiles({ accept: ".apkg,.colpkg,.zip", multiple: false });
+    expect(fakeInput.accept).toBe("");
+    expect(picked).toHaveLength(1);
+    expect(picked[0]?.name).toBe("core2k.apkg");
   });
 
   it("writes to clipboard via navigator.clipboard", async () => {

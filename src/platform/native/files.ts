@@ -1,8 +1,30 @@
+import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { ArchiveLimitError, MAX_APKG_MEDIA_TOTAL_BYTES } from "../../lib/archiveLimits";
 import { createWebFilePort } from "../web/files";
 import type { FilePickOptions, FilePort, FileShareOptions } from "../ports";
+
+const STANDARD_MEDIA_ACCEPT_RE = /^(?:image|audio|video)\/\*$/i;
+
+/**
+ * Capacitor Android's `BridgeWebChromeClient.getValidTypes()` maps `.ext` filters through Android's
+ * `MimeTypeMap`, where `.apkg`, `.colpkg`, `.cbz`, and `.epub` return `null` and get dropped,
+ * causing Android's system file picker to grey out `.apkg` files.
+ * Keep `accept` only for pure media wildcards (`image/*`, `audio/*`, `video/*`); otherwise omit it
+ * so Android opens all file types and allows picking `.apkg` / `.colpkg` / `.cbz` / `.epub`.
+ */
+export function resolveNativeInputAccept(accept?: string): string | undefined {
+  if (!accept) return undefined;
+  const parts = accept
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 0 && parts.every((p) => STANDARD_MEDIA_ACCEPT_RE.test(p))) {
+    return accept;
+  }
+  return undefined;
+}
 
 export interface NativeFilesystemPlugin {
   writeFile(options: {
@@ -145,12 +167,16 @@ async function writeBlobToCache(
 export function createNativeFilePort(
   fsPlugin: NativeFilesystemPlugin = Filesystem,
   sharePlugin: NativeSharePlugin = Share,
+  streamFetcher?: (uri: string) => Promise<Blob | null>,
 ): FilePort {
   const web = createWebFilePort();
 
   return {
     async pickFiles(options: FilePickOptions = {}): Promise<File[]> {
-      const files = await web.pickFiles(options);
+      const files = await web.pickFiles({
+        ...options,
+        accept: resolveNativeInputAccept(options.accept),
+      });
       for (const file of files) {
         validateFileSize(file, options.maxBytes);
       }
@@ -210,6 +236,46 @@ export function createNativeFilePort(
       } catch (err) {
         if (err instanceof ArchiveLimitError) throw err;
         // Some Android content providers do not expose stat() size before reading; enforce after read.
+      }
+
+      // Prefer native WebView streaming (`Capacitor.convertFileSrc` -> `/_capacitor_content_/` or
+      // `/_capacitor_file_/`) to avoid base64 bridge overhead/OOM on large `.apkg` archives.
+      try {
+        let streamedBlob: Blob | null = null;
+        if (streamFetcher) {
+          streamedBlob = await streamFetcher(uri);
+        } else if (
+          Capacitor.isNativePlatform() &&
+          typeof fetch === "function" &&
+          (uri.startsWith("content://") || uri.startsWith("file://"))
+        ) {
+          const localSrc = Capacitor.convertFileSrc(uri);
+          if (localSrc && localSrc !== uri && /^https?:\/\//i.test(localSrc)) {
+            const response = await fetch(localSrc);
+            const respType = (response.headers.get("content-type") ?? "").toLowerCase();
+            if (response.ok && !respType.includes("text/html")) {
+              const contentLen = Number(response.headers.get("content-length") ?? "0");
+              if (Number.isFinite(contentLen) && contentLen > maxBytes) {
+                throw new ArchiveLimitError(
+                  `Ukuran berkas "${suggestedName}" (${formatLimitMb(contentLen)} MB) melebihi batas aman ${formatLimitMb(maxBytes)} MB.`,
+                );
+              }
+              const candidate = await response.blob();
+              if (candidate.size > 0) {
+                streamedBlob = candidate;
+              }
+            }
+          }
+        }
+        if (streamedBlob) {
+          validateFileSize({ name: suggestedName, size: streamedBlob.size }, maxBytes);
+          return new File([streamedBlob], suggestedName, {
+            type: streamedBlob.type || "application/octet-stream",
+          });
+        }
+      } catch (err) {
+        if (err instanceof ArchiveLimitError) throw err;
+        // Fall back to Filesystem.readFile below if WebView content streaming is unavailable.
       }
 
       const res = await fsPlugin.readFile({ path: uri });

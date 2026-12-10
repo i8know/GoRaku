@@ -1,19 +1,47 @@
 import type { FilePickOptions, FilePort, FileShareOptions } from "../ports";
 
+const MOBILE_UA_RE = /Android|iPhone|iPad|iPod/i;
+// Extensions commonly missing from mobile OS MimeTypeMap / UTI tables (greyed out when set in `accept`)
+const CUSTOM_MOBILE_EXT_RE = /\.(?:apkg|colpkg|cbz|epub|tsv)(?:$|\s|,)/i;
+
+/**
+ * Android Chrome, Android WebView, and iOS Safari map `accept=".apkg,..."` through OS MIME tables
+ * where `.apkg` / `.colpkg` / `.cbz` / `.epub` resolve to `null` and become unselectable (greyed out).
+ * Omit `accept` on mobile browsers for these custom extensions so users can pick them freely,
+ * while desktop file pickers keep extension filtering.
+ */
+export function resolveWebInputAccept(
+  accept: string | undefined,
+  userAgent: string = typeof navigator !== "undefined" ? navigator.userAgent : "",
+): string | undefined {
+  if (!accept) return undefined;
+  if (MOBILE_UA_RE.test(userAgent) && CUSTOM_MOBILE_EXT_RE.test(accept)) {
+    return undefined;
+  }
+  return accept;
+}
+
 /**
  * Web file adapter wrapping hidden `<input type="file">`, anchor download,
  * Web Share API, and `URL.createObjectURL` / `URL.revokeObjectURL`.
  */
 export function createWebFilePort(): FilePort {
+  let cancelPendingPicker: (() => void) | null = null;
+
   return {
     pickFiles(options: FilePickOptions = {}): Promise<File[]> {
       if (typeof document === "undefined") {
         return Promise.resolve([]);
       }
+      // Clean up any prior orphaned hidden input (e.g. if dismissed in a browser without `cancel`)
+      cancelPendingPicker?.();
+      cancelPendingPicker = null;
+
       return new Promise<File[]>((resolve) => {
         const input = document.createElement("input");
         input.type = "file";
-        if (options.accept) input.accept = options.accept;
+        const effectiveAccept = resolveWebInputAccept(options.accept);
+        if (effectiveAccept) input.accept = effectiveAccept;
         if (options.multiple) input.multiple = true;
         if (options.directory) {
           input.setAttribute("webkitdirectory", "");
@@ -28,21 +56,18 @@ export function createWebFilePort(): FilePort {
         const finish = (files: File[]) => {
           if (settled) return;
           settled = true;
-          window.removeEventListener("focus", onWindowFocus);
+          if (cancelPendingPicker === cancelCurrent) {
+            cancelPendingPicker = null;
+          }
           input.remove();
           resolve(files);
         };
 
-        const onWindowFocus = () => {
-          // Some browsers do not fire `cancel` on file inputs when dismissed.
-          setTimeout(() => {
-            if (!settled) {
-              const list = input.files ? Array.from(input.files) : [];
-              finish(list);
-            }
-          }, 300);
-        };
+        const cancelCurrent = () => finish([]);
+        cancelPendingPicker = cancelCurrent;
 
+        // Rely on native `change` & `cancel` without a short `window.focus` timeout that races
+        // against Android WebView / mobile Chrome / cloud-drive file resolution and drops `.apkg`.
         input.addEventListener("change", () => {
           const list = input.files ? Array.from(input.files) : [];
           finish(list);
@@ -50,9 +75,6 @@ export function createWebFilePort(): FilePort {
         input.addEventListener("cancel", () => finish([]));
 
         document.body.appendChild(input);
-        if (typeof window !== "undefined") {
-          window.addEventListener("focus", onWindowFocus, { once: true });
-        }
         input.click();
       });
     },

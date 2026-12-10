@@ -146,12 +146,92 @@ const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 export const isZstd = (b: Uint8Array): boolean =>
   b.length >= 4 && b[0] === 0x28 && b[1] === 0xb5 && b[2] === 0x2f && b[3] === 0xfd;
 
-/** ZIP archive magic number: PK\x03\x04 (local header) or PK\x05\x06 (empty archive). */
+/** ZIP archive magic number: PK\x03\x04 (local header), PK\x05\x06 (empty archive), or PK\x07\x08 (spanned). */
 export const isZipSignature = (b: Uint8Array): boolean =>
   b.length >= 4 &&
   b[0] === 0x50 &&
   b[1] === 0x4b &&
-  ((b[2] === 0x03 && b[3] === 0x04) || (b[2] === 0x05 && b[3] === 0x06));
+  ((b[2] === 0x03 && b[3] === 0x04) ||
+    (b[2] === 0x05 && b[3] === 0x06) ||
+    (b[2] === 0x07 && b[3] === 0x08));
+
+function formatDiagnosticSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} byte`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function describeNonZipHeader(raw: Uint8Array): string {
+  if (raw.byteLength === 0) {
+    return "Berkas terbaca kosong (0 byte). Pastikan berkas .apkg sudah terunduh penuh ke penyimpanan lokal perangkat (bukan tautan cloud/WhatsApp yang belum selesai diunduh).";
+  }
+
+  const headHex = Array.from(raw.subarray(0, Math.min(4, raw.length)))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const headText = new TextDecoder("utf-8", { fatal: false })
+    .decode(raw.subarray(0, Math.min(64, raw.length)))
+    .trimStart()
+    .toLowerCase();
+
+  if (
+    headText.startsWith("<!doctype") ||
+    headText.startsWith("<html") ||
+    headText.startsWith("<head") ||
+    headText.startsWith("<?xml")
+  ) {
+    return `Berkas ini berisi halaman HTML/XML (${formatDiagnosticSize(raw.byteLength)}), bukan arsip .apkg asli. Biasanya terjadi bila unduhan dari browser/Google Drive gagal — coba unduh ulang berkas .apkg aslinya.`;
+  }
+
+  // RAR ("Rar!") or 7-Zip (37 7a bc af 27 1c)
+  if (
+    (raw.length >= 4 && raw[0] === 0x52 && raw[1] === 0x61 && raw[2] === 0x72 && raw[3] === 0x21) ||
+    (raw.length >= 6 &&
+      raw[0] === 0x37 &&
+      raw[1] === 0x7a &&
+      raw[2] === 0xbc &&
+      raw[3] === 0xaf &&
+      raw[4] === 0x27 &&
+      raw[5] === 0x1c)
+  ) {
+    return `Berkas ini berformat arsip RAR/7z (${formatDiagnosticSize(raw.byteLength)}), bukan arsip ZIP (.apkg). Ekstrak terlebih dahulu untuk mendapatkan berkas .apkg di dalamnya.`;
+  }
+
+  if (isZstd(raw)) {
+    return `Berkas ini berupa aliran Zstandard mentah (${formatDiagnosticSize(raw.byteLength)}), bukan paket ZIP (.apkg/.colpkg) lengkap.`;
+  }
+
+  if (isSqliteHeader(raw)) {
+    return `Berkas ini berupa database SQLite mentah (${formatDiagnosticSize(raw.byteLength)}), bukan paket ZIP (.apkg/.colpkg) lengkap.`;
+  }
+
+  return `Berkas ini bukan arsip ZIP (.apkg/.colpkg) yang valid (terbaca ${formatDiagnosticSize(raw.byteLength)}, header 0x${headHex}). Pastikan berkas tidak rusak.`;
+}
+
+/**
+ * Finds the start of a ZIP local file header (`PK\x03\x04`) within the first 4 KB if a valid
+ * ZIP End of Central Directory (`PK\x05\x06`) exists near the end of the buffer.
+ */
+function findZipPreambleOffset(raw: Uint8Array): number {
+  if (raw.byteLength < 22) return -1;
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const minEocd = Math.max(0, raw.byteLength - 65557);
+  let hasEocd = false;
+  for (let i = raw.byteLength - 22; i >= minEocd; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      hasEocd = true;
+      break;
+    }
+  }
+  if (!hasEocd) return -1;
+  const maxScan = Math.min(raw.byteLength - 4, 4096);
+  for (let i = 1; i <= maxScan; i++) {
+    if (raw[i] === 0x50 && raw[i + 1] === 0x4b && raw[i + 2] === 0x03 && raw[i + 3] === 0x04) {
+      return i;
+    }
+  }
+  return -1;
+}
 
 /** SQLite 3 header magic: "SQLite format 3\0". */
 export const isSqliteHeader = (b: Uint8Array): boolean => {
@@ -549,27 +629,30 @@ export async function parseApkgBuffer(
 ): Promise<ParsedApkg> {
   onStep?.("unzip", 10);
 
-  if (!isZipSignature(raw)) {
-    throw new ApkgError(
-      "Berkas ini bukan arsip ZIP (.apkg/.colpkg) yang valid. Pastikan berkas tidak rusak.",
-      "NOT_ZIP",
-    );
+  let effectiveRaw = raw;
+  if (!isZipSignature(effectiveRaw)) {
+    const zipOffset = findZipPreambleOffset(effectiveRaw);
+    if (zipOffset > 0) {
+      effectiveRaw = effectiveRaw.subarray(zipOffset);
+    } else {
+      throw new ApkgError(describeNonZipHeader(effectiveRaw), "NOT_ZIP");
+    }
   }
 
   let zipIndex: Map<string, ZipEntryMeta> | null = null;
   const entries: Record<string, Uint8Array> = {};
 
   try {
-    zipIndex = indexZipEntries(raw);
+    zipIndex = indexZipEntries(effectiveRaw);
     if (zipIndex) {
       for (const keyName of ["meta", "collection.anki21b", "collection.anki21", "collection.anki2", "media", "media.json"]) {
         if (zipIndex.has(keyName)) {
-          const data = extractZipEntry(raw, zipIndex, keyName);
+          const data = extractZipEntry(effectiveRaw, zipIndex, keyName);
           if (data) entries[keyName] = data;
         }
       }
     } else {
-      const unzipped = unzipSync(raw, {
+      const unzipped = unzipSync(effectiveRaw, {
         filter: (f: UnzipFileInfo) => {
           if (isIgnoredArchivePath(f.name)) return false;
           if (!/^(collection\.anki2(?:1b?)?|media(?:\.json)?|meta)$/i.test(normZipName(f.name))) {
@@ -806,7 +889,7 @@ export async function parseApkgBuffer(
       media,
       zstdMedia,
       suggestedTitle,
-      raw,
+      raw: effectiveRaw,
       zipIndex,
     };
   } finally {
