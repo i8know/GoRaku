@@ -127,8 +127,6 @@
   .pg-select select,
   .mn-furi,
   .st-seg button,
-  .review-back,
-  .review-header button,
   .rv-retry-btn,
   .signout-btn,
   .signout-icon-btn,
@@ -348,42 +346,50 @@
     line-height: 1.15;
   }
 
-  /* Review screen — thumb-reachable action zone on mobile without overlapping bottom bar */
+  /* Review screen — clean card-first layout without review header so all 4 grade buttons fit above tab bar */
   .review-container {
-    min-height: calc(100vh - 168px);
-    min-height: calc(100dvh - 168px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: auto;
     border-radius: 16px;
-    overflow: hidden;
-  }
-
-  .review-header {
-    padding: 12px 14px;
-    gap: 10px;
-  }
-
-  .review-progress-bar {
-    min-width: 72px;
+    background: transparent;
   }
 
   .review-stage {
-    padding: 18px 12px 16px;
-    gap: 18px;
-    justify-content: space-between;
+    padding: 4px 0 8px;
+    gap: 14px;
+    justify-content: flex-start;
   }
 
   .review-card-front {
-    padding: 28px 18px;
-    margin-block: auto;
+    padding: 20px 16px;
+    margin-block: 0;
+  }
+
+  .review-answer {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+
+  .rv-image {
+    max-height: 170px;
+    margin-bottom: 12px;
+  }
+
+  .review-meaning {
+    margin: 0 0 14px;
+  }
+
+  .review-context {
+    padding: 14px 16px;
   }
 
   .review-word {
-    font-size: clamp(34px, 10vw, 44px);
-    margin-bottom: 12px;
+    font-size: clamp(32px, 9.5vw, 42px);
+    margin-bottom: 10px;
   }
 
   .review-word-row .review-word,
   .review-audio-btn {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .review-show {

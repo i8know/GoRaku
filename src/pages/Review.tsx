@@ -107,7 +107,6 @@ export default function ReviewPage() {
   const deck = useAppStore((s) => s.decks.find((d) => d.id === deckId));
   const settings = useAppStore((s) => s.settings);
   const deckLimits = useAppStore((s) => s.deckLimits);
-  const updateSettings = useAppStore((s) => s.updateSettings);
   const reviewCardAction = useReviewStore((s) => s.reviewCardAction);
   const restoreCardState = useReviewStore((s) => s.restoreCardState);
   const addExtraNewToday = useReviewStore((s) => s.addExtraNewToday);
@@ -503,62 +502,16 @@ export default function ReviewPage() {
 
   return (
     <div className="review-container">
-      <div className="review-header flex-wrap gap-2">
-        <Button className="review-back" onClick={() => navigate(`/deck/${deck.id}`)}>
-          <Icon name="arrow-left" size={18} /> {deck.title}
-        </Button>
+      <div
+        className="review-stage"
+        data-review-step={sessionProgress.currentStep}
+        data-review-total={sessionProgress.totalBase}
+      >
+        <span className="sr-only review-count" aria-live="off">
+          {sessionProgress.currentStep} / {sessionProgress.totalBase}
+          {sessionProgress.remainingDrills > 0 && ` (+${sessionProgress.remainingDrills} ulangan)`}
+        </span>
 
-        <div className="review-progress-bar">
-          <div className="review-progress-fill" style={{ width: `${sessionProgress.progressPct}%` }} />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={history.length === 0}
-            onClick={handleUndo}
-            title="Batalkan penilaian sebelumnya (Ctrl+Z)"
-            className="rounded-lg border border-[var(--garis)] bg-[var(--panel)] px-2.5 py-1 text-[11px] font-semibold text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--ai)] disabled:opacity-40 transition-colors"
-          >
-            ↶ Undo
-          </button>
-
-          <button
-            type="button"
-            onClick={() => updateSettings({ furi: !settings.furi })}
-            title="Tampilkan/sembunyikan furigana"
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-              settings.furi
-                ? "border-[var(--kon)] bg-[var(--kon)] text-white"
-                : "border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta-2)]"
-            }`}
-          >
-            あ Furigana
-          </button>
-
-          <button
-            type="button"
-            onClick={() => updateSettings({ audio: !settings.audio })}
-            title="Putar audio otomatis saat jawaban dibuka"
-            className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
-              settings.audio
-                ? "border-[var(--ai)] bg-[var(--ai)] text-white"
-                : "border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta-2)]"
-            }`}
-          >
-            <Icon name="volume" size={14} />
-          </button>
-
-          <span className="review-count">
-            {sessionProgress.currentStep} / {sessionProgress.totalBase}
-            {sessionProgress.remainingDrills > 0 && (
-              <small className="ml-1.5 text-[11px] opacity-75">+{sessionProgress.remainingDrills} ulangan</small>
-            )}
-          </span>
-        </div>
-      </div>
-
-      <div className="review-stage">
         <div
           className={`review-card-front${!showAnswer ? " is-flippable" : ""}`}
           onClick={handleCardFaceTap}

@@ -307,27 +307,29 @@ const tests = [
       // Masuk mode offline penuh
       await context.setOffline(true);
 
-      // Pastikan missing-media hint tampil tenang untuk audio & gambar (tanpa <img> rusak)
+      // Pastikan review-header tidak lagi dirender, dan missing-media hint tampil tenang untuk audio & gambar
+      assert.equal(await page.locator(".review-header").count(), 0, "review-header harus dihapus dari layar review");
       await page.locator(".rv-missing-media").first().waitFor({ state: "visible", timeout: 15_000 });
-      const countTextBefore = await page.locator(".review-count").innerText();
-      assert.ok(countTextBefore.includes("1 / 2"), `Harusnya 1 / 2, didapat: ${countTextBefore}`);
+      assert.equal(await page.locator(".review-stage").getAttribute("data-review-step"), "1");
+      assert.equal(await page.locator(".review-stage").getAttribute("data-review-total"), "2");
 
       // Jalur khusus keyboard: Spasi -> tampilkan jawaban (termasuk hint gambar hilang)
       await page.keyboard.press("Space");
       await page.locator(".review-answer").waitFor({ state: "visible" });
       assert.equal(await page.locator("img.rv-image").count(), 0, "Tidak boleh ada <img> rusak saat blob hilang");
 
-      // Nilai kartu 1 lewat tombol keyboard '3' (Baik) -> maju ke 2 / 2
+      // Nilai kartu 1 lewat tombol keyboard '3' (Baik) -> maju ke langkah 2 / 2
       await page.keyboard.press("3");
-      await page.locator(".review-count").filter({ hasText: "2 / 2" }).waitFor({ state: "visible" });
+      await page.locator('.review-stage[data-review-step="2"][data-review-total="2"]').waitFor({ state: "visible" });
 
-      // Undo lewat keyboard Ctrl+Z -> kembali ke 1 / 2 dengan jawaban terbuka
+      // Undo lewat keyboard Ctrl+Z -> kembali ke langkah 1 / 2 dengan jawaban terbuka
       await page.keyboard.press("Control+z");
-      await page.locator(".review-count").filter({ hasText: "1 / 2" }).waitFor({ state: "visible" });
+      await page.locator('.review-stage[data-review-step="1"][data-review-total="2"]').waitFor({ state: "visible" });
+      await page.locator(".review-answer").waitFor({ state: "visible" });
 
       // Selesaikan kedua kartu lewat keyboard
       await page.keyboard.press("3");
-      await page.locator(".review-count").filter({ hasText: "2 / 2" }).waitFor({ state: "visible" });
+      await page.locator('.review-stage[data-review-step="2"][data-review-total="2"]').waitFor({ state: "visible" });
       await page.keyboard.press("Space");
       await page.locator(".review-answer").waitFor({ state: "visible" });
       await page.keyboard.press("3");
