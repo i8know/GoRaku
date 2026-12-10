@@ -1,9 +1,9 @@
 /**
- * Platform port contracts for GoRaku (M0).
+ * Platform port contracts for GoRaku (M0 / M1).
  *
  * All UI and application services depend only on these interfaces via `src/platform`.
  * Concrete browser implementations live in `src/platform/web/*`; native Capacitor
- * stubs live in `src/platform/native/*` and will be wired in M1.
+ * Android implementations live in `src/platform/native/*`.
  */
 
 export interface StoragePort {
@@ -25,6 +25,8 @@ export interface FilePickOptions {
   accept?: string;
   multiple?: boolean;
   directory?: boolean;
+  /** Optional upper byte limit enforced before loading large files (e.g. .apkg on mobile). */
+  maxBytes?: number;
 }
 
 export interface FileShareOptions {
@@ -40,6 +42,8 @@ export interface FilePort {
   shareFile(options: FileShareOptions): Promise<boolean>;
   createBlobUrl(blob: Blob): string;
   revokeBlobUrl(url: string): void;
+  /** Native-only helper to load a `content://` or `file://` URI received via Open With / Share. */
+  readIncomingFile?(uri: string, suggestedName?: string, maxBytes?: number): Promise<File>;
 }
 
 export interface ClipboardPort {
@@ -53,6 +57,12 @@ export interface NotificationScheduleOptions {
   title: string;
   body: string;
   at: Date;
+  /** Optional inexact daily repeating schedule (hour 0..23, minute 0..59). */
+  repeatingDaily?: { hour: number; minute: number };
+  /** Android notification channel ID (created via `ensureChannel`). */
+  channelId?: string;
+  /** Arbitrary metadata attached to the notification for tap-action routing. */
+  extra?: Record<string, unknown>;
 }
 
 export interface NotificationPort {
@@ -60,6 +70,10 @@ export interface NotificationPort {
   requestPermission(): Promise<Exclude<NotificationPermissionState, "prompt">>;
   schedule(options: NotificationScheduleOptions): Promise<boolean>;
   cancel(id: number): Promise<void>;
+  /** Creates/ensures Android 8+ notification channel before scheduling. */
+  ensureChannel?(): Promise<void>;
+  /** Subscribes to user tap actions on delivered local notifications. */
+  onAction?(listener: (extra: Record<string, unknown>) => void): () => void;
 }
 
 export interface AuthRedirectPort {
@@ -68,9 +82,13 @@ export interface AuthRedirectPort {
   getCurrentPathname(): string;
   getCurrentHref(): string;
   openExternal(url: string): Promise<void>;
+  /** Closes an open system auth browser (Chrome Custom Tab on Android); no-op on web. */
+  closeExternal?(): Promise<void>;
   reload(): void;
   assign(url: string): void;
   onReturnUrl(listener: (url: string) => void): () => void;
+  /** Retrieves a cold-start launch URL if the app was opened directly from a deep link or file intent. */
+  getInitialReturnUrl?(): Promise<string | null>;
 }
 
 export interface OcrResult {
@@ -100,6 +118,8 @@ export interface LifecyclePort {
   isVisible(): boolean;
   subscribe(listener: (event: LifecycleEvent) => void): () => void;
   matchMedia(query: string): MediaQueryHandle;
+  /** Minimizes the Android task when pressing Back on a root route; no-op on web. */
+  minimizeApp?(): Promise<void>;
 }
 
 export interface PlatformAdapter {

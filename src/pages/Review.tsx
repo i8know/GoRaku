@@ -25,6 +25,8 @@ import { initCard } from "../core/srs";
 import { previewIntervals, type FsrsGrade } from "../core/fsrsScheduler";
 import { renderJapanese, sanitizeInline } from "../core/ankiText";
 import { speakJapanese } from "../lib/tts";
+import { setActiveReviewGuard } from "../lib/reviewSessionGuard";
+import { refreshStudyReminder } from "../lib/studyReminders";
 import { platform } from "../platform";
 
 type ReviewCard = ReviewSessionCard;
@@ -157,6 +159,23 @@ export default function ReviewPage() {
     };
     // Queue is intentionally built once per deck; SRS updates during the session must not reshuffle it.
   }, [deck?.id, reviewHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isSessionActive = Boolean(queue && queue.length > 0 && pos < queue.length);
+  const isSessionCompleted = Boolean(queue && pos >= queue.length);
+
+  useEffect(() => {
+    setActiveReviewGuard(isSessionActive, deckId ?? null);
+    return () => {
+      setActiveReviewGuard(false, null);
+    };
+  }, [isSessionActive, deckId]);
+
+  // Refresh study reminder due-card count after a review session finishes
+  useEffect(() => {
+    if (isSessionCompleted) {
+      void refreshStudyReminder().catch(() => {});
+    }
+  }, [isSessionCompleted]);
 
   // Resolve media blobs for the current card (local cache first, then on-demand B3 download with SHA-256 check).
   useEffect(() => {

@@ -6,6 +6,15 @@ const LFS_POINTER_PREFIX = "version https://git-lfs.github.com/spec";
 const WASM_MAGIC = Buffer.from([0x00, 0x61, 0x73, 0x6d]);
 const GZIP_MAGIC = Buffer.from([0x1f, 0x8b]);
 
+/** Required Tesseract OCR assets that must exist as real binaries in dist/ and Android APK assets. */
+export const REQUIRED_OCR_ASSETS = [
+  "tesseract/worker.min.js",
+  "tesseract/tesseract-core-lstm.wasm",
+  "tesseract/tesseract-core-lstm.wasm.js",
+  "tesseract/lang-data/jpn.traineddata.gz",
+  "tesseract/lang-data/jpn_vert.traineddata.gz",
+];
+
 function collectFiles(dirPath, out = []) {
   if (!fs.existsSync(dirPath)) return out;
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
@@ -32,12 +41,14 @@ function readHeaderBytes(filePath, byteCount = 64) {
 }
 
 /**
- * Memeriksa direktori aset (`public/`, `dist/`, atau direktori uji) untuk mendeteksi:
+ * Memeriksa direktori aset (`public/`, `dist/`, `android/app/src/main/assets/public`, atau direktori uji) untuk mendeteksi:
  * 1. Berkas pointer Git LFS (`version https://git-lfs.github.com/spec...`) yang belum diunduh.
  * 2. Berkas `tesseract/*.wasm` yang tidak diawali magic bytes WebAssembly (`00 61 73 6d`).
  * 3. Berkas `*.gz` yang tidak diawali magic bytes GZIP (`1f 8b`).
+ * 4. (Opsional `requireOcrAssets`) Memastikan seluruh aset OCR Tesseract wajib benar-benar ada di direktori output.
+ * 5. (Opsional `checkRootBase`) Memastikan `index.html` memakai base `/` (bukan `/GoRaku/` milik GitHub Pages).
  *
- * @param {{ dirs?: string[], rootDir?: string }} [options]
+ * @param {{ dirs?: string[], rootDir?: string, requireOcrAssets?: boolean, checkRootBase?: boolean }} [options]
  * @returns {{ ok: boolean, errors: Array<{ file: string, reason: string }>, scannedCount: number }}
  */
 export function inspectLfsAndBinaryAssets(options = {}) {
@@ -46,12 +57,49 @@ export function inspectLfsAndBinaryAssets(options = {}) {
     path.join(rootDir, "public"),
     path.join(rootDir, "dist"),
   ];
+  const requireOcrAssets = options.requireOcrAssets === true;
+  const checkRootBase = options.checkRootBase === true;
 
   const errors = [];
   let scannedCount = 0;
 
   for (const dir of dirs) {
-    if (!fs.existsSync(dir)) continue;
+    if (!fs.existsSync(dir)) {
+      if (requireOcrAssets) {
+        errors.push({
+          file: path.relative(rootDir, dir).replace(/\\/g, "/") || dir,
+          reason: "Direktori aset output tidak ditemukan / Asset directory does not exist.",
+        });
+      }
+      continue;
+    }
+
+    if (requireOcrAssets) {
+      for (const requiredRel of REQUIRED_OCR_ASSETS) {
+        const expectedPath = path.join(dir, requiredRel);
+        if (!fs.existsSync(expectedPath)) {
+          errors.push({
+            file: path.relative(rootDir, expectedPath).replace(/\\/g, "/"),
+            reason: `Aset OCR wajib tidak ditemukan di output (${requiredRel}) / Required OCR asset missing.`,
+          });
+        }
+      }
+    }
+
+    if (checkRootBase) {
+      const indexPath = path.join(dir, "index.html");
+      if (fs.existsSync(indexPath)) {
+        const html = fs.readFileSync(indexPath, "utf8");
+        if (/(?:src|href)=["']\/GoRaku\//i.test(html)) {
+          errors.push({
+            file: path.relative(rootDir, indexPath).replace(/\\/g, "/"),
+            reason:
+              "index.html mengandung prefix `/GoRaku/` (GitHub Pages); build Vercel/Capacitor wajib memakai base `/`.",
+          });
+        }
+      }
+    }
+
     const files = collectFiles(dir);
     for (const filePath of files) {
       scannedCount++;
@@ -106,13 +154,17 @@ export function inspectLfsAndBinaryAssets(options = {}) {
 function runCli() {
   const args = process.argv.slice(2);
   const strict = args.includes("--strict");
+  const requireOcrAssets = args.includes("--require-ocr");
+  const checkRootBase = args.includes("--check-root-base");
   const customDirs = args.filter((a) => !a.startsWith("--"));
 
-  const result = inspectLfsAndBinaryAssets(
-    customDirs.length > 0
+  const result = inspectLfsAndBinaryAssets({
+    ...(customDirs.length > 0
       ? { dirs: customDirs.map((d) => path.resolve(process.cwd(), d)) }
-      : {},
-  );
+      : {}),
+    requireOcrAssets,
+    checkRootBase,
+  });
 
   if (result.ok) {
     console.log(
@@ -130,7 +182,7 @@ function runCli() {
     "Cara memperbaiki / How to fix:",
     "  1. Lokal / Local: jalankan `git lfs install && git lfs pull` untuk mengunduh aset OCR Tesseract (~12 MB).",
     "  2. GitHub Actions: pastikan `actions/checkout@v4` menggunakan `with: { lfs: true }`.",
-    "  3. Vercel / Netlify: aktifkan dukungan Git LFS pada pengaturan repositori, atau deploy dari artefak GitHub Actions.",
+    "  3. Vercel / Android: pastikan seluruh berkas biner OCR di `public/tesseract/` sudah ditarik sebelum build & `npm run cap:sync`.",
   ];
 
   if (strict) {

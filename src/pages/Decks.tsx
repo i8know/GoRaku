@@ -7,6 +7,10 @@ import { deckUpdatedLabel, liveDeckStats, type LiveDeckStats } from "../lib/deck
 import { aggregateParentStats, getLeafDescendantDecks, extractLevelCode } from "../lib/deckSubdecks";
 import { deckTileGlyph, dyeStep, jlptDyeStep } from "../lib/dye";
 import { ensureSeeded } from "../lib/deckCards";
+import {
+  consumePendingIncomingImportFile,
+  subscribeIncomingImportFile,
+} from "../lib/incomingImport";
 import { platform } from "../platform";
 
 const ImportDeckModal = lazy(() => import("../components/ImportDeckModal"));
@@ -284,6 +288,18 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
     setImportFile(file);
     setImportOpen(true);
   };
+
+  // Pick up `.apkg`/`.zip` files delivered via Android "Open with / Share to GoRaku"
+  useEffect(() => {
+    const initial = consumePendingIncomingImportFile();
+    if (initial) {
+      openImport(initial);
+    }
+    return subscribeIncomingImportFile((incoming) => {
+      const consumed = consumePendingIncomingImportFile() ?? incoming;
+      openImport(consumed);
+    });
+  }, []);
 
   // Page-wide drag & drop: dropping an .apkg anywhere opens the wizard with that file.
   useEffect(() => {

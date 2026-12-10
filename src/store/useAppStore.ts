@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { clampDayStartHour, DEFAULT_DAY_START_HOUR, studyDayKey } from "../core/studyDay";
 import { clampDesiredRetention, DEFAULT_DESIRED_RETENTION } from "../core/fsrsScheduler";
+import { REMINDER_DEFAULT_TIME } from "../core/mobileConfig";
 import {
   getScopedKey,
   isBlockedUnauthenticatedStorageAccess,
@@ -297,8 +298,8 @@ export function createInitialSettings(): AppState["settings"] {
     furi: true,
     audio: true,
     romaji: false,
-    remind: true,
-    time: "19:30",
+    remind: false,
+    time: REMINDER_DEFAULT_TIME,
     weekly: true,
     size: "Sedang",
   };

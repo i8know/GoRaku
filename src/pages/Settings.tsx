@@ -40,6 +40,8 @@ import {
   setSyncPausedOnDevice,
   syncNow,
 } from "../lib/sync/syncController";
+import { refreshStudyReminder } from "../lib/studyReminders";
+import type { NotificationPermissionState } from "../platform";
 
 export const PURGE_SERVER_MEDIA_CONFIRMATION_WORD = "HAPUS MEDIA";
 
@@ -160,6 +162,8 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmGlobalSignOut, setConfirmGlobalSignOut] = useState(false);
   const [globalSigningOut, setGlobalSigningOut] = useState(false);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>("prompt");
+  const isNativePlatform = platform.kind === "native";
   const globalSignOutInFlightRef = useRef(false);
   const [changeEmailOpen, setChangeEmailOpen] = useState(false);
   const [newEmailInput, setNewEmailInput] = useState("");
@@ -243,6 +247,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
   useEffect(() => {
     void listDictionaries().then(setDictionaries).catch(() => {});
     void refreshLocalStorageSummary();
+    void platform.notifications.getPermission().then(setNotifPermission).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -292,6 +297,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
 
     setName(cleanName);
     setLevel(normalizedLevel);
+    void refreshStudyReminder({ overrideEnabled: remind, overrideTime: time })
+      .then((res) => setNotifPermission(res.permission))
+      .catch(() => {});
     notify("Pengaturan disimpan");
   };
 
@@ -993,10 +1001,84 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
           </div>
         </section>
 
-        <section className="st-card">
-          <div className="st-title"><span><Icon name="bell" size={18} /></span><div><h2>Pengingat</h2><p>Jaga streak tetap menyala</p></div></div>
-          <div className="st-row"><div><strong>Pengingat harian</strong><small>Notifikasi jika belum review</small></div><Toggle on={remind} onChange={setRemind} label="Pengingat harian" /></div>
-          <div className="st-row"><div><strong>Waktu pengingat</strong></div><input className="st-time" type="time" value={time} disabled={!remind} onChange={(e) => setTime(e.target.value)} aria-label="Waktu pengingat" /></div>
+        <section className="st-card" id="pengingat-belajar" aria-labelledby="settings-reminder-heading">
+          <div className="st-title">
+            <span><Icon name="bell" size={18} /></span>
+            <div>
+              <h2 id="settings-reminder-heading">Pengingat belajar</h2>
+              <p>Notifikasi lokal harian agar ritme belajarmu tetap terjaga</p>
+            </div>
+          </div>
+          <div className="st-row">
+            <div>
+              <strong>Aktifkan pengingat belajar</strong>
+              <small>Notifikasi lokal harian (tanpa push/FCM, hemat baterai)</small>
+            </div>
+            <Toggle
+              on={remind}
+              onChange={(next) => {
+                if (!next) {
+                  setRemind(false);
+                  updateSettings({ remind: false });
+                  void refreshStudyReminder({ overrideEnabled: false, overrideTime: time })
+                    .then((res) => setNotifPermission(res.permission))
+                    .catch(() => {});
+                  notify("Pengingat belajar dimatikan");
+                  return;
+                }
+                void refreshStudyReminder({
+                  requestPermissionIfPrompt: true,
+                  overrideEnabled: true,
+                  overrideTime: time,
+                }).then((res) => {
+                  setNotifPermission(res.permission);
+                  if (res.permission === "denied") {
+                    setRemind(false);
+                    updateSettings({ remind: false });
+                    notify("Izin notifikasi belum diberikan. Aktifkan melalui Pengaturan perangkat.");
+                    return;
+                  }
+                  setRemind(true);
+                  updateSettings({ remind: true, time });
+                  if (isNativePlatform && res.scheduled) {
+                    notify(`Pengingat belajar dijadwalkan setiap hari pukul ${time}`);
+                  } else if (!isNativePlatform) {
+                    notify("Preferensi pengingat disimpan (notifikasi terjadwal aktif di aplikasi Android)");
+                  }
+                });
+              }}
+              label="Pengingat belajar"
+            />
+          </div>
+          <div className="st-row">
+            <div>
+              <strong>Waktu pengingat</strong>
+              <small>Bawaan 19:00 waktu lokal perangkat</small>
+            </div>
+            <input
+              className="st-time"
+              type="time"
+              value={time}
+              disabled={!remind}
+              onChange={(e) => {
+                const nextTime = e.target.value || "19:00";
+                setTime(nextTime);
+                updateSettings({ time: nextTime });
+                if (remind) {
+                  void refreshStudyReminder({ overrideEnabled: true, overrideTime: nextTime })
+                    .then((res) => setNotifPermission(res.permission))
+                    .catch(() => {});
+                }
+              }}
+              aria-label="Waktu pengingat"
+            />
+          </div>
+          {notifPermission === "denied" && (
+            <p className="st-note" role="status" aria-live="polite">
+              Izin notifikasi sedang ditolak oleh sistem. Untuk mengaktifkannya kembali, buka{" "}
+              <strong>Pengaturan perangkat → Aplikasi → GoRaku → Notifikasi</strong>, lalu aktifkan kembali tombol di atas.
+            </p>
+          )}
           <div className="st-row"><div><strong>Ringkasan mingguan</strong><small>Dikirim setiap hari Minggu</small></div><Toggle on={weekly} onChange={setWeekly} label="Ringkasan mingguan" /></div>
         </section>
 

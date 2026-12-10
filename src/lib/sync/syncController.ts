@@ -24,6 +24,7 @@ import {
   refreshMediaQuotaStatus,
   runMediaGc,
 } from "./mediaSync";
+import { refreshStudyReminder } from "../studyReminders";
 import { computeBackoffMs } from "../../core/sync/merge";
 import { withSyncTabLock } from "./tabLock";
 import { platform } from "../../platform";
@@ -195,10 +196,13 @@ export async function syncNow(options: { manual?: boolean; pushOnly?: boolean } 
           progress: null,
           malformedSkipped: result.malformedSkipped,
         });
-        if (!options.pushOnly && mediaEnabled) {
-          void processMediaUploadQueue({ client, userId }).then(() =>
-            runMediaGc({ client, userId }),
-          );
+        if (!options.pushOnly) {
+          void refreshStudyReminder().catch(() => {});
+          if (mediaEnabled) {
+            void processMediaUploadQueue({ client, userId }).then(() =>
+              runMediaGc({ client, userId }),
+            );
+          }
         }
       } else if (result.error) {
         const err = result.error;

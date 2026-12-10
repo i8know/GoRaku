@@ -1,74 +1,52 @@
+import { SplashScreen } from "@capacitor/splash-screen";
+import { StatusBar, Style } from "@capacitor/status-bar";
+import { AIZOME_KON_HEX } from "../../core/mobileConfig";
+import { createWebClipboardPort } from "../web/clipboard";
+import { createWebOcrPort } from "../web/ocr";
 import type { PlatformAdapter } from "../ports";
+import { createNativeAuthRedirectPort } from "./authRedirect";
+import { createNativeFilePort } from "./files";
+import { createNativeLifecyclePort } from "./lifecycle";
+import { createNativeNotificationPort } from "./notifications";
+import { createNativeSecureStoragePort, createNativeStoragePort } from "./storage";
+
+export { createNativeAuthRedirectPort } from "./authRedirect";
+export { createNativeFilePort } from "./files";
+export { createNativeLifecyclePort } from "./lifecycle";
+export { createNativeNotificationPort } from "./notifications";
+export { createNativeSecureStoragePort, createNativeStoragePort } from "./storage";
 
 /**
- * Error thrown by unimplemented native Capacitor stubs during M0.
- * Replaced with Capacitor plugins in M1 when `Capacitor.isNativePlatform()` is true.
+ * Configures native Android Aizome status bar styling and hides the splash screen
+ * once the React tree is mounted. Safe no-op outside native runtime.
  */
-export class NotImplementedError extends Error {
-  constructor(capability: string) {
-    super(`NotImplemented: native platform capability "${capability}" is scheduled for M1.`);
-    this.name = "NotImplementedError";
+export async function initNativeShell(): Promise<void> {
+  try {
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: AIZOME_KON_HEX });
+  } catch {
+    // Ignore on Android 15+ where edge-to-edge handles bar background automatically or outside native
+  }
+  try {
+    await SplashScreen.hide();
+  } catch {
+    // Ignore outside native container
   }
 }
 
-function notImplemented(capability: string): never {
-  throw new NotImplementedError(capability);
-}
-
 /**
- * Native Capacitor adapter stub (M0 only).
- * Every method throws `NotImplementedError` so M1 can plug in real native implementations incrementally.
+ * Full native Capacitor Android platform adapter (M1).
  */
 export function createNativePlatformAdapter(): PlatformAdapter {
   return {
     kind: "native",
-    storage: {
-      getItem: () => notImplemented("storage.getItem"),
-      setItem: () => notImplemented("storage.setItem"),
-      setItemStrict: () => notImplemented("storage.setItemStrict"),
-      removeItem: () => notImplemented("storage.removeItem"),
-      keys: () => notImplemented("storage.keys"),
-    },
-    secureStorage: {
-      getItem: () => notImplemented("secureStorage.getItem"),
-      setItem: () => notImplemented("secureStorage.setItem"),
-      removeItem: () => notImplemented("secureStorage.removeItem"),
-    },
-    files: {
-      pickFiles: () => notImplemented("files.pickFiles"),
-      saveFile: () => notImplemented("files.saveFile"),
-      shareFile: () => notImplemented("files.shareFile"),
-      createBlobUrl: () => notImplemented("files.createBlobUrl"),
-      revokeBlobUrl: () => notImplemented("files.revokeBlobUrl"),
-    },
-    clipboard: {
-      writeText: () => notImplemented("clipboard.writeText"),
-    },
-    notifications: {
-      getPermission: () => notImplemented("notifications.getPermission"),
-      requestPermission: () => notImplemented("notifications.requestPermission"),
-      schedule: () => notImplemented("notifications.schedule"),
-      cancel: () => notImplemented("notifications.cancel"),
-    },
-    authRedirect: {
-      redirectTo: () => notImplemented("authRedirect.redirectTo"),
-      getCurrentOrigin: () => notImplemented("authRedirect.getCurrentOrigin"),
-      getCurrentPathname: () => notImplemented("authRedirect.getCurrentPathname"),
-      getCurrentHref: () => notImplemented("authRedirect.getCurrentHref"),
-      openExternal: () => notImplemented("authRedirect.openExternal"),
-      reload: () => notImplemented("authRedirect.reload"),
-      assign: () => notImplemented("authRedirect.assign"),
-      onReturnUrl: () => notImplemented("authRedirect.onReturnUrl"),
-    },
-    ocr: {
-      isAvailable: () => notImplemented("ocr.isAvailable"),
-      recognize: () => notImplemented("ocr.recognize"),
-    },
-    lifecycle: {
-      isOnline: () => notImplemented("lifecycle.isOnline"),
-      isVisible: () => notImplemented("lifecycle.isVisible"),
-      subscribe: () => notImplemented("lifecycle.subscribe"),
-      matchMedia: () => notImplemented("lifecycle.matchMedia"),
-    },
+    storage: createNativeStoragePort(),
+    secureStorage: createNativeSecureStoragePort(),
+    files: createNativeFilePort(),
+    clipboard: createWebClipboardPort(),
+    notifications: createNativeNotificationPort(),
+    authRedirect: createNativeAuthRedirectPort(),
+    ocr: createWebOcrPort(),
+    lifecycle: createNativeLifecyclePort(),
   };
 }
