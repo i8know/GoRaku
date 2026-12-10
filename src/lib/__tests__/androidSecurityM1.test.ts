@@ -10,6 +10,42 @@ import { inspectLfsAndBinaryAssets, REQUIRED_OCR_ASSETS } from "../../../tools/c
 
 const ROOT = process.cwd();
 
+/**
+ * Extracts opening/self-closing XML elements in a single linear pass, ignoring comments
+ * so assertions inspect real manifest tags rather than comment text.
+ */
+function parseXmlElements(xml: string): Array<{ tag: string; attrs: Record<string, string> }> {
+  const elements: Array<{ tag: string; attrs: Record<string, string> }> = [];
+  let cursor = 0;
+  while (cursor < xml.length) {
+    const open = xml.indexOf("<", cursor);
+    if (open === -1) break;
+    if (xml.startsWith("<!--", open)) {
+      const endComment = xml.indexOf("-->", open + 4);
+      if (endComment === -1) break;
+      cursor = endComment + 3;
+      continue;
+    }
+    const close = xml.indexOf(">", open + 1);
+    if (close === -1) break;
+    const inside = xml.slice(open + 1, close).trim();
+    cursor = close + 1;
+    if (!inside || inside.startsWith("?") || inside.startsWith("/") || inside.startsWith("!")) {
+      continue;
+    }
+    const body = inside.endsWith("/") ? inside.slice(0, -1).trim() : inside;
+    const firstWs = body.search(/\s/);
+    const tag = firstWs === -1 ? body : body.slice(0, firstWs);
+    const attrPart = firstWs === -1 ? "" : body.slice(firstWs + 1);
+    const attrs: Record<string, string> = {};
+    for (const match of attrPart.matchAll(/([A-Za-z0-9:._-]+)\s*=\s*"([^"]*)"/g)) {
+      attrs[match[1]] = match[2];
+    }
+    elements.push({ tag, attrs });
+  }
+  return elements;
+}
+
 describe("M1 Android security, CSP at https://localhost, manifest, and OCR asset guards", () => {
   it("keeps index.html CSP compatible with Capacitor https://localhost without adding unsafe-inline to script-src", () => {
     const rawHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -34,32 +70,48 @@ describe("M1 Android security, CSP at https://localhost, manifest, and OCR asset
       path.join(ROOT, "android/app/src/main/AndroidManifest.xml"),
       "utf8",
     );
-    const manifest = manifestRaw.replace(/<!--[\s\S]*?-->/g, "");
     const strings = fs.readFileSync(
       path.join(ROOT, "android/app/src/main/res/values/strings.xml"),
       "utf8",
     );
+    const elements = parseXmlElements(manifestRaw);
 
-    expect(manifest).toContain('android:allowBackup="false"');
-    expect(manifest).toContain('android:usesCleartextTraffic="false"');
-    expect(manifest).toContain("android.permission.INTERNET");
-    expect(manifest).toContain("android.permission.POST_NOTIFICATIONS");
+    const appEl = elements.find((el) => el.tag === "application");
+    expect(appEl).toBeDefined();
+    expect(appEl!.attrs["android:allowBackup"]).toBe("false");
+    expect(appEl!.attrs["android:usesCleartextTraffic"]).toBe("false");
 
-    // Must NOT declare storage or exact alarm permissions
-    expect(manifest).not.toContain("READ_EXTERNAL_STORAGE");
-    expect(manifest).not.toContain("WRITE_EXTERNAL_STORAGE");
-    expect(manifest).not.toContain("READ_MEDIA_");
-    expect(manifest).not.toContain("SCHEDULE_EXACT_ALARM");
-    expect(manifest).not.toContain("USE_EXACT_ALARM");
+    // Exact minimal permissions only: no storage, no location/camera, and no exact alarms
+    const declaredPermissions = elements
+      .filter((el) => el.tag === "uses-permission")
+      .map((el) => el.attrs["android:name"] ?? "");
+    expect(declaredPermissions).toEqual([
+      "android.permission.INTERNET",
+      "android.permission.POST_NOTIFICATIONS",
+    ]);
 
-    // Must allow both portrait and landscape (no forced screenOrientation)
-    expect(manifest).not.toContain("android:screenOrientation");
+    // Must allow both portrait and landscape (no forced screenOrientation on any activity)
+    const activities = elements.filter((el) => el.tag === "activity");
+    expect(activities.length).toBeGreaterThan(0);
+    for (const activity of activities) {
+      expect(activity.attrs["android:screenOrientation"]).toBeUndefined();
+    }
 
     // Custom scheme deep link + Open With / Share intent filters
-    expect(manifest).toContain('android:scheme="@string/custom_url_scheme"');
-    expect(manifest).toContain('android:host="auth"');
-    expect(manifest).toContain('android:pathPrefix="/callback"');
-    expect(manifest).toContain("android.intent.action.SEND");
+    const dataEls = elements.filter((el) => el.tag === "data");
+    expect(
+      dataEls.some(
+        (el) =>
+          el.attrs["android:scheme"] === "@string/custom_url_scheme" &&
+          el.attrs["android:host"] === "auth" &&
+          el.attrs["android:pathPrefix"] === "/callback",
+      ),
+    ).toBe(true);
+    const actions = elements
+      .filter((el) => el.tag === "action")
+      .map((el) => el.attrs["android:name"]);
+    expect(actions).toContain("android.intent.action.SEND");
+
     expect(strings).toContain(`<string name="custom_url_scheme">${DEEP_LINK_SCHEME}</string>`);
     expect(strings).toContain(`<string name="package_name">${APP_ID}</string>`);
   });
