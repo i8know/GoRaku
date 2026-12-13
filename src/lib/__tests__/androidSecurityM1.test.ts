@@ -116,6 +116,39 @@ describe("M1 Android security, CSP at https://localhost, manifest, and OCR asset
     expect(strings).toContain(`<string name="package_name">${APP_ID}</string>`);
   });
 
+  it("uses GoRaku hanko launcher icon without stale drawable-v24 robot override or teal grid background", () => {
+    const resDir = path.join(ROOT, "android/app/src/main/res");
+    const staleV24Foreground = path.join(resDir, "drawable-v24/ic_launcher_foreground.xml");
+    const staleBgVector = path.join(resDir, "drawable/ic_launcher_background.xml");
+    expect(fs.existsSync(staleV24Foreground)).toBe(false);
+    expect(fs.existsSync(staleBgVector)).toBe(false);
+
+    const foreground = fs.readFileSync(
+      path.join(resDir, "drawable/ic_launcher_foreground.xml"),
+      "utf8",
+    );
+    const bgColor = fs.readFileSync(
+      path.join(resDir, "values/ic_launcher_background.xml"),
+      "utf8",
+    );
+    const adaptive = fs.readFileSync(
+      path.join(resDir, "mipmap-anydpi-v26/ic_launcher.xml"),
+      "utf8",
+    );
+    const adaptiveRound = fs.readFileSync(
+      path.join(resDir, "mipmap-anydpi-v26/ic_launcher_round.xml"),
+      "utf8",
+    );
+
+    expect(foreground).toContain("#B93C22");
+    expect(foreground).not.toContain("M66.94,46.02");
+    expect(bgColor).toContain("#12284A");
+    expect(adaptive).toContain("@color/ic_launcher_background");
+    expect(adaptive).toContain("@drawable/ic_launcher_foreground");
+    expect(adaptiveRound).toContain("@color/ic_launcher_background");
+    expect(adaptiveRound).toContain("@drawable/ic_launcher_foreground");
+  });
+
   it("disables WebView debugging in release builds and keeps capacitor.config local-only", () => {
     const mainActivity = fs.readFileSync(
       path.join(ROOT, "android/app/src/main/java/app/goraku/mobile/MainActivity.java"),
