@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Icon, Button } from "../ui";
 import CaptchaWidget from "../components/CaptchaWidget";
@@ -11,7 +11,15 @@ import {
   sanitizeInternalRedirect,
 } from "../lib/supabase";
 
-type AuthMode = "login" | "register" | "forgot";
+export type AuthMode = "login" | "register" | "forgot";
+
+export function resolveAuthModeFromSearch(search: string): AuthMode {
+  const params = new URLSearchParams(search);
+  const raw = params.get("mode")?.trim().toLowerCase();
+  if (raw === "register" || raw === "signup") return "register";
+  if (raw === "forgot") return "forgot";
+  return "login";
+}
 
 export default function LoginPage() {
   const user = useAuthStore((s) => s.user);
@@ -32,7 +40,10 @@ export default function LoginPage() {
     "/beranda",
   );
 
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(() =>
+    resolveAuthModeFromSearch(location.search),
+  );
+  const prevSearchRef = useRef(location.search);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -48,6 +59,13 @@ export default function LoginPage() {
   const [captchaResetTick, setCaptchaResetTick] = useState(0);
 
   useEffect(() => {
+    if (prevSearchRef.current !== location.search) {
+      prevSearchRef.current = location.search;
+      setMode(resolveAuthModeFromSearch(location.search));
+      setError("");
+      setNotice("");
+      setPendingConfirmationEmail("");
+    }
     const urlError = extractSafeUrlAuthError(location.search, location.hash);
     if (urlError) {
       setError(urlError);

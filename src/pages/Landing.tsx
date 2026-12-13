@@ -1,12 +1,56 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon, Button, type IconName } from "../ui";
 import { speakJapanese } from "../lib/tts";
-import { useAppStore } from "../store/useAppStore";
+import { useAuthStore, type AuthStatus } from "../store/useAuthStore";
 import { platform } from "../platform";
 import { DyeTile } from "../ui";
 import { jlptDyeStep } from "../lib/dye";
+import MobileLanding from "../components/MobileLanding";
+
+const MOBILE_LANDING_QUERY = "(max-width: 720px)";
+
+export type LandingRouteAction =
+  | { action: "loading" }
+  | { action: "redirect"; to: "/beranda" | "/atur-ulang-sandi" }
+  | { action: "render" };
+
+export function resolveLandingRouteAction(
+  status: AuthStatus,
+  user: unknown,
+  recoveryMode: boolean,
+): LandingRouteAction {
+  if (recoveryMode) {
+    return { action: "redirect", to: "/atur-ulang-sandi" };
+  }
+  if (status === "loading") {
+    return { action: "loading" };
+  }
+  if (status === "signedIn" && Boolean(user)) {
+    return { action: "redirect", to: "/beranda" };
+  }
+  return { action: "render" };
+}
+
+function useIsMobileLanding(): boolean {
+  const [matchesMobile, setMatchesMobile] = useState<boolean>(() => {
+    if (platform.kind === "native") return true;
+    return platform.lifecycle.matchMedia(MOBILE_LANDING_QUERY).matches;
+  });
+
+  useEffect(() => {
+    if (platform.kind === "native") {
+      setMatchesMobile(true);
+      return;
+    }
+    const handle = platform.lifecycle.matchMedia(MOBILE_LANDING_QUERY);
+    setMatchesMobile(handle.matches);
+    return handle.subscribe((next) => setMatchesMobile(next));
+  }, []);
+
+  return platform.kind === "native" || matchesMobile;
+}
 
 interface DemoToken {
   id: string;
@@ -428,8 +472,39 @@ function LandingNav({ loggedIn }: { loggedIn: boolean }) {
 }
 
 export default function LandingPage() {
+  const authStatus = useAuthStore((s) => s.status);
+  const authUser = useAuthStore((s) => s.user);
+  const recoveryMode = useAuthStore((s) => s.recoveryMode);
+  const isMobileLanding = useIsMobileLanding();
+
+  const decision = resolveLandingRouteAction(authStatus, authUser, recoveryMode);
+
+  if (decision.action === "loading") {
+    return (
+      <div
+        className="app-shell grid place-items-center min-h-dvh px-4 text-sm text-[var(--tinta-2)]"
+        role="status"
+        aria-live="polite"
+      >
+        Memeriksa sesi akun…
+      </div>
+    );
+  }
+
+  if (decision.action === "redirect") {
+    return <Navigate to={decision.to} replace />;
+  }
+
+  if (isMobileLanding) {
+    return <MobileLanding />;
+  }
+
+  return <DesktopLanding />;
+}
+
+function DesktopLanding() {
   const navigate = useNavigate();
-  const user = useAppStore((s) => s.user);
+  const user = useAuthStore((s) => s.user);
 
   // State untuk Simulator Pembaca & Sentence Mining di Hero
   const [selectedTokenId, setSelectedTokenId] = useState<string>("tabesaserarenakatta");
@@ -488,7 +563,7 @@ export default function LandingPage() {
 
               <div className="landing-cta flex items-center gap-5 flex-wrap mt-6">
                 <Link
-                  to={user ? "/beranda" : "/login"}
+                  to={user ? "/beranda" : "/login?mode=register"}
                   className="primary-light no-underline"
                   style={{ padding: "var(--sp-3) var(--sp-5)", fontSize: "var(--fs-16)" }}
                 >

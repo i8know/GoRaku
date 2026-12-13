@@ -231,8 +231,25 @@ try {
     const page = await mobileCtx.newPage();
     const guards = await attachGuards(page);
 
+    // 0. Compact mobile landing screen at 390x844 (signed out)
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+    await page.locator(".mobile-landing").waitFor({ state: "visible" });
+    assert.equal(await page.locator(".landing-nav").count(), 0, "Desktop .landing-nav must not render on mobile");
+    await assertNoHorizontalOverflow(page, "390x844 / (mobile landing)");
+    await maybeShot(page, "390x844-landing");
+
+    // Primary CTA -> Sign up mode (/login?mode=register)
+    await page.locator(".mobile-landing-btn-primary").click();
+    await page.waitForURL((u) => u.pathname === "/login" && u.searchParams.get("mode") === "register", { timeout: 10_000 });
+    await page.getByRole("heading", { name: "Buat akun" }).waitFor({ state: "visible" });
+
+    // Back to landing -> Secondary CTA -> Login mode (/login)
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.locator(".mobile-landing-btn-secondary").click();
+    await page.waitForURL((u) => u.pathname === "/login" && !u.searchParams.has("mode"), { timeout: 10_000 });
+    await page.getByRole("heading", { name: "Masuk" }).waitFor({ state: "visible" });
+
     // 1. Sign-in screen at 390x844
-    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
     await page.locator('input[type="email"]').waitFor({ state: "visible" });
     await assertNoHorizontalOverflow(page, "390x844 /login");
 
@@ -250,6 +267,11 @@ try {
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((u) => u.pathname.startsWith("/beranda"), { timeout: 15_000 });
     await waitForPresetDeckSeed(page);
+
+    // Signed-in user visiting "/" on mobile goes directly to Dashboard (/beranda)
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForURL((u) => u.pathname === "/beranda", { timeout: 15_000 });
+    assert.equal(await page.locator(".mobile-landing").count(), 0, "Signed-in user must not see mobile landing");
 
     // Verify MobileTabBar (5 items) visible & DesktopSidebar hidden
     await page.locator(".mobile-tabbar").waitFor({ state: "visible" });
@@ -361,7 +383,7 @@ try {
   // Test C: Multi-viewport zero-overflow check (+ audit screenshots if enabled)
   // -------------------------------------------------------------------------
   const matrix = [
-    { name: "360x640", width: 360, height: 640, isMobile: true, hasTouch: true, routes: ["/login", "/beranda", "/deck", "/deck/ps-n1/review", "/library", "/settings"] },
+    { name: "360x640", width: 360, height: 640, isMobile: true, hasTouch: true, routes: ["/", "/login", "/beranda", "/deck", "/deck/ps-n1/review", "/library", "/settings"] },
     { name: "412x915", width: 412, height: 915, isMobile: true, hasTouch: true, routes: ["/beranda", "/deck", "/deck/ps-n1/review", "/settings"] },
     { name: "768x1024", width: 768, height: 1024, isMobile: false, hasTouch: true, routes: ["/beranda", "/deck", "/library", "/settings"] },
     { name: "844x390", width: 844, height: 390, isMobile: true, hasTouch: true, routes: ["/beranda", "/deck", "/deck/ps-n1/review"] },
@@ -378,6 +400,13 @@ try {
     const page = await ctx.newPage();
     const guards = await attachGuards(page);
 
+    if (vp.routes.includes("/")) {
+      await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+      await page.locator(".mobile-landing").waitFor({ state: "visible" });
+      await assertNoHorizontalOverflow(page, `${vp.name} /`);
+      await maybeShot(page, `${vp.name}-landing`);
+    }
+
     if (vp.routes.includes("/login")) {
       await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
       await page.locator('input[type="email"]').waitFor({ state: "visible" });
@@ -388,7 +417,7 @@ try {
     await signInViaUi(page);
     await waitForPresetDeckSeed(page);
 
-    for (const route of vp.routes.filter((r) => r !== "/login")) {
+    for (const route of vp.routes.filter((r) => r !== "/" && r !== "/login")) {
       await page.goto(`${BASE_URL}${route}`, { waitUntil: "domcontentloaded" });
       if (route.endsWith("/review")) {
         await page.locator(".review-card-front").waitFor({ state: "visible", timeout: 15_000 });
