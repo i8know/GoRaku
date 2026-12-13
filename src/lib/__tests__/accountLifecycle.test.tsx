@@ -136,11 +136,19 @@ describe("Task 5 — Profil, Privasi/Syarat, Persetujuan, Ekspor Data & Hapus Ak
     expect(termsHtml).toContain("Nama Pengelola:");
     expect(termsHtml).not.toContain("[ISI OLEH PEMILIK]");
 
-    const landingHtml = renderToString(
-      <MemoryRouter initialEntries={["/"]}>
-        <LandingPage />
-      </MemoryRouter>,
-    );
+    const authInit = useAuthStore.getInitialState();
+    const prevAuthStatus = authInit.status;
+    let landingHtml = "";
+    try {
+      authInit.status = "signedOut";
+      landingHtml = renderToString(
+        <MemoryRouter initialEntries={["/"]}>
+          <LandingPage />
+        </MemoryRouter>,
+      );
+    } finally {
+      authInit.status = prevAuthStatus;
+    }
     expect(landingHtml).toContain('href="/privasi"');
     expect(landingHtml).toContain('href="/syarat"');
   });

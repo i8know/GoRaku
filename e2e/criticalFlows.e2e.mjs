@@ -181,6 +181,10 @@ const tests = [
       await signInViaUi(page);
       await page.locator("main").waitFor({ state: "visible" });
 
+      // Pengguna yang sudah masuk dan membuka "/" harus langsung diarahkan ke /beranda tanpa mampir ke landing
+      await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+      await page.waitForURL((u) => u.pathname === "/beranda", { timeout: 15_000 });
+
       // Deep link & refresh pada /deck
       await page.goto(`${BASE_URL}/deck`, { waitUntil: "domcontentloaded" });
       await page.getByText("Philia Space").first().waitFor({ state: "visible", timeout: 15_000 });
