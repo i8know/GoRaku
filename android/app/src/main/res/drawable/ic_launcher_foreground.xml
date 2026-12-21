@@ -1,37 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Original GoRaku vermilion hanko seal (語) scaled from public/favicon.svg into Android's 66dp adaptive safe zone -->
+<!-- GoRaku Bunko Fuda (文庫札) adaptive foreground icon centered inside Android's 66dp safe zone -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Vermilion (Shu) hanko seal rounded square (28..80, rx=11.4 -> max corner radius 32.05dp < 33dp safe zone) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+
+    <!-- Layered flashcard sheet behind the Bunkobon page (rotated gently, translucent Mizu) -->
+    <group
+        android:pivotX="29.95"
+        android:pivotY="28.27"
+        android:rotation="7">
+        <path
+            android:fillColor="#4793BBD0"
+            android:pathData="M35.86,28.27 L67.07,28.27 A5.91,5.91 0 0,1 72.98,34.18 L72.98,75.52 A5.91,5.91 0 0,1 67.07,81.43 L35.86,81.43 A5.91,5.91 0 0,1 29.95,75.52 L29.95,34.18 A5.91,5.91 0 0,1 35.86,28.27 Z" />
+    </group>
+
+    <!-- Front Washi Bunkobon / flashcard sheet (32.91..77.63 x 26.58..81.42, max radius 32.24dp < 33dp safe zone) -->
+    <path
+        android:fillColor="#F8FAFB"
+        android:pathData="M38.82,26.58 L71.72,26.58 A5.91,5.91 0 0,1 77.63,32.49 L77.63,75.51 A5.91,5.91 0 0,1 71.72,81.42 L38.82,81.42 A5.91,5.91 0 0,1 32.91,75.51 L32.91,32.49 A5.91,5.91 0 0,1 38.82,26.58 Z" />
+
+    <!-- Subtle book spine line -->
+    <path
+        android:fillColor="#D4E2EA"
+        android:pathData="M38.39,31.64 A0.42,0.42 0 0,1 38.81,32.06 L38.81,75.94 A0.42,0.42 0 0,1 38.39,76.36 A0.42,0.42 0 0,1 37.97,75.94 L37.97,32.06 A0.42,0.42 0 0,1 38.39,31.64 Z" />
+
+    <!-- Subtle flashcard divider bar -->
+    <path
+        android:fillColor="#DCE8F0"
+        android:pathData="M43.24,72.56 L70.67,72.56 A0.63,0.63 0 0,1 71.30,73.19 A0.63,0.63 0 0,1 70.67,73.83 L43.24,73.83 A0.63,0.63 0 0,1 42.61,73.19 A0.63,0.63 0 0,1 43.24,72.56 Z" />
+
+    <!-- Single vermilion (Shu) shiori bookmark ribbon -->
     <path
         android:fillColor="#B93C22"
-        android:pathData="M39.4,28 L68.6,28 A11.4,11.4 0 0,1 80,39.4 L80,68.6 A11.4,11.4 0 0,1 68.6,80 L39.4,80 A11.4,11.4 0 0,1 28,68.6 L28,39.4 A11.4,11.4 0 0,1 39.4,28 Z" />
+        android:pathData="M62.44,26.58 L70.45,26.58 L70.45,40.08 L66.45,36.91 L62.44,40.08 Z" />
 
-    <!-- Subtle inner white seal frame (matches public/favicon.svg) -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#7AFFFFFF"
-        android:strokeWidth="1.6"
-        android:pathData="M39.4,30.4 L68.6,30.4 A9,9 0 0,1 77.6,39.4 L77.6,68.6 A9,9 0 0,1 68.6,77.6 L39.4,77.6 A9,9 0 0,1 30.4,68.6 L30.4,39.4 A9,9 0 0,1 39.4,30.4 Z" />
-
-    <!-- Stylized 語 kanji strokes (exact 0.8125x transform of public/favicon.svg) -->
+    <!-- Deep Kon indigo 語 kanji strokes (optically centered to the right of the spine) -->
     <!-- Radical 言 (left) -->
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.7"
+        android:strokeColor="#12284A"
+        android:strokeWidth="2.45"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M42.3,39.2 L45.1,42.6 M37.6,46.4 L49.8,46.4 M39.7,51.4 L48.2,51.4 M39.7,56.4 L48.2,56.4 M39.9,61.5 L48.0,61.5 L48.0,68.6 L39.9,68.6 Z" />
+        android:pathData="M49.63,44.53 L51.55,46.91 M46.34,49.51 L54.84,49.51 M47.82,53.03 L53.73,53.03 M47.82,56.55 L53.73,56.55 M47.88,60.12 L53.58,60.12 L53.58,65.18 L47.88,65.18 Z" />
 
     <!-- Component 吾 (right) -->
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.7"
+        android:strokeColor="#12284A"
+        android:strokeWidth="2.45"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M54.0,40.7 L69.0,40.7 M61.5,40.7 L58.7,56.0 M55.0,48.2 L67.8,48.2 L67.8,56.0 M52.4,56.0 L70.6,56.0 M55.1,61.5 L68.3,61.5 L68.3,68.6 L55.1,68.6 Z" />
+        android:pathData="M57.80,45.54 L68.24,45.54 M63.01,45.54 L61.09,56.21 M58.47,50.77 L67.44,50.77 L67.44,56.21 M56.66,56.21 L69.36,56.21 M58.64,60.12 L67.92,60.12 L67.92,65.18 L58.64,65.18 Z" />
+    </group>
 </vector>
