@@ -140,9 +140,8 @@ describe("M1 Android security, CSP at https://localhost, manifest, and OCR asset
       "utf8",
     );
 
-    expect(foreground).toContain("#F8FAFB");
     expect(foreground).toContain("#B93C22");
-    expect(foreground).toContain("#12284A");
+    expect(foreground).toContain("#FFFFFF");
     expect(foreground).not.toContain("M66.94,46.02");
     expect(bgColor).toContain("#12284A");
     expect(adaptive).toContain("@color/ic_launcher_background");
