@@ -220,7 +220,19 @@ export default function LibraryPage({
   const [reviewLogCount, setReviewLogCount] = useState(0);
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
+  const [pendingDeleteBook, setPendingDeleteBook] = useState<BookRecord | null>(null);
   const [managingBook, setManagingBook] = useState<BookRecord | null>(null);
+
+  useEffect(() => {
+    if (!pendingDeleteBook) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !deletingBookId) {
+        setPendingDeleteBook(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pendingDeleteBook, deletingBookId]);
 
   const minedQueue = useAppStore((s) => s.minedQueue);
   const activity = useReviewStore((s) => s.activity);
@@ -429,6 +441,7 @@ export default function LibraryPage({
     try {
       await deleteNovel(book.id);
       notify(`"${book.title}" dihapus dari Perpustakaan`);
+      setPendingDeleteBook(null);
       await refreshBooks();
     } catch (err) {
       setErrorMsg(
@@ -489,7 +502,7 @@ export default function LibraryPage({
             <Icon name="upload" size={16} /> Pilih Folder Manga
           </Button>
           <Button
-            className="pg-primary"
+            className={heroBook ? "btn-kon" : "pg-primary"}
             disabled={uploading}
             onClick={() => void pickLibraryFiles()}
           >
@@ -572,7 +585,7 @@ export default function LibraryPage({
               <button
                 type="button"
                 onClick={() => setManagingBook(heroBook)}
-                className="p-1.5 min-w-[28px] min-h-[28px] max-sm:min-w-[36px] max-sm:min-h-[36px] inline-flex items-center justify-center rounded-lg opacity-80 hover:opacity-100 transition-opacity"
+                className="p-1.5 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-lg opacity-80 hover:opacity-100 transition-opacity"
                 title="Edit judul atau urutan halaman"
                 aria-label={`Edit ${heroBook.title}`}
               >
@@ -743,7 +756,7 @@ export default function LibraryPage({
           </p>
           <p
             className="text-[length:var(--fs-14)] mt-1.5 max-w-lg mx-auto"
-            style={{ color: "#5A6C80" }}
+            style={{ color: "var(--teks-redup)" }}
           >
             {books.length === 0
               ? "Seret dan lepas berkas novel (.epub/.txt) atau manga (.cbz/.zip/folder) ke area ini, klik Tambah Novel / Manga di atas, atau muat buku contoh di bawah."
@@ -756,14 +769,14 @@ export default function LibraryPage({
                 disabled={uploading}
                 onClick={() => void handleAddSampleManga()}
               >
-                <Icon name="sparkle" size={16} /> Coba Manga Contoh
+                <Icon name="cards" size={16} /> Coba Manga Contoh
               </Button>
               <Button
                 className="outline-button"
                 disabled={uploading}
                 onClick={() => void handleAddSampleNovel()}
               >
-                <Icon name="sparkle" size={16} /> Coba Novel Contoh
+                <Icon name="book" size={16} /> Coba Novel Contoh
               </Button>
             </div>
           )}
@@ -776,38 +789,19 @@ export default function LibraryPage({
               <article className="lb-card" key={book.id}>
                 <BookCover book={book} index={idx}>
                   <em>{formatBadgeLabel(book)}</em>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      className="lb-save"
-                      style={{ right: "2.65rem" }}
-                      aria-label={`Edit ${book.title}`}
-                      title={
-                        isManga
-                          ? "Edit judul & urutan halaman manga"
-                          : "Edit judul novel"
-                      }
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setManagingBook(book);
-                      }}
-                    >
-                      <Icon name="edit" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="lb-save"
-                      aria-label={`Hapus ${book.title}`}
-                      title="Hapus dari perpustakaan"
-                      disabled={deletingBookId === book.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleDeleteBook(book);
-                      }}
-                    >
-                      <Icon name="trash" size={15} />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="lb-save max-sm:min-w-[44px] max-sm:min-h-[44px]"
+                    aria-label={`Hapus ${book.title}`}
+                    title="Hapus dari perpustakaan"
+                    disabled={deletingBookId === book.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPendingDeleteBook(book);
+                    }}
+                  >
+                    <Icon name="trash" size={15} />
+                  </button>
                 </BookCover>
 
                 <div className="flex items-center justify-between gap-1">
@@ -817,7 +811,7 @@ export default function LibraryPage({
                   <button
                     type="button"
                     onClick={() => setManagingBook(book)}
-                    className="p-1 min-w-[28px] min-h-[28px] max-sm:min-w-[36px] max-sm:min-h-[36px] inline-flex items-center justify-center rounded opacity-60 hover:opacity-100 shrink-0"
+                    className="p-1.5 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded opacity-75 hover:opacity-100 shrink-0"
                     title={
                       isManga
                         ? "Edit judul & urutan halaman"
@@ -825,7 +819,7 @@ export default function LibraryPage({
                     }
                     aria-label={`Ubah judul ${book.title}`}
                   >
-                    <Icon name="edit" size={13} />
+                    <Icon name="edit" size={14} />
                   </button>
                 </div>
 
@@ -866,6 +860,55 @@ export default function LibraryPage({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {pendingDeleteBook && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lib-delete-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deletingBookId) {
+              setPendingDeleteBook(null);
+            }
+          }}
+        >
+          <div className="modal" style={{ maxWidth: 420 }}>
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="lib-delete-title">Hapus dari Perpustakaan?</h2>
+              <button
+                type="button"
+                className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] rounded-lg inline-flex items-center justify-center text-[var(--teks-redup)] hover:bg-[var(--mizu-soft)] cursor-pointer shrink-0"
+                aria-label="Tutup dialog"
+                disabled={deletingBookId === pendingDeleteBook.id}
+                onClick={() => setPendingDeleteBook(null)}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <p className="text-[length:var(--fs-14)] text-[var(--tinta-2)] my-3 leading-relaxed">
+              <strong>{pendingDeleteBook.title}</strong> beserta data bacaan lokalnya akan dihapus dari perangkat ini. Kartu yang sudah ditambang ke deck tetap aman.
+            </p>
+            <div className="flex items-center justify-end gap-2 mt-4">
+              <Button
+                className="outline-button"
+                disabled={deletingBookId === pendingDeleteBook.id}
+                onClick={() => setPendingDeleteBook(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                className="pg-primary"
+                disabled={deletingBookId === pendingDeleteBook.id}
+                onClick={() => void handleDeleteBook(pendingDeleteBook)}
+              >
+                <Icon name="trash" size={15} />{" "}
+                {deletingBookId === pendingDeleteBook.id ? "Menghapus..." : "Hapus Bacaan"}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </>

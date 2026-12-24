@@ -100,8 +100,8 @@ button { cursor: pointer; }
   position: sticky; top: 0; z-index: 10;
 }
 .searchbox {
-  width: min(390px, 42vw); min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 13px;
-  border: 1px solid var(--garis); border-radius: 9px; background: var(--panel); color: var(--tinta-2);
+  width: min(390px, 42vw); min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 13px;
+  border: 1px solid var(--garis-kontrol); border-radius: var(--r-box); background: var(--panel); color: var(--tinta-2);
 }
 .searchbox input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--tinta); font-size: 13px; }
 .searchbox input::placeholder { color: var(--tinta-2); }
@@ -118,7 +118,7 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
 .profile small { margin-top: 2px; color: var(--tinta-2); font-size: 9px; }
 .mobile-brand { display: none; white-space: nowrap; flex-shrink: 0; }
 
-.content { max-width: 1260px; margin: auto; padding: 36px 40px 80px; }
+.content { max-width: 1360px; margin: auto; padding: 32px 36px 80px; }
 .welcome { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
 .eyebrow { margin: 0 0 8px; color: var(--ai); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
 .welcome h1 { margin: 0; font: 700 32px/1.25 var(--font-serif); letter-spacing: -.02em; color: var(--kon); }
@@ -131,12 +131,12 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
 /* Beranda Aizome Header Bokashi & Segel Review (復) */
 .beranda-hero {
   position: relative;
-  border-radius: 20px;
+  border-radius: var(--r-box);
   padding: 28px 32px 32px;
-  margin-bottom: 40px;
+  margin-bottom: 32px;
   background: var(--bokashi);
   color: #fff;
-  box-shadow: inset 0 1px 0 rgba(220, 232, 240, 0.16), 0 14px 34px rgba(18, 40, 74, 0.16);
+  box-shadow: inset 0 1px 0 rgba(220, 232, 240, 0.16), 0 8px 24px rgba(18, 40, 74, 0.12);
 }
 .beranda-hero-top {
   display: flex;
@@ -213,14 +213,14 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
   font: 700 18px/1 var(--font-serif);
 }
 @media (min-width: 721px) {
-  .beranda-hero { margin-bottom: 44px; padding-bottom: 38px; }
+  .beranda-hero { margin-bottom: 32px; padding-bottom: 28px; }
   .beranda-seal-cta { position: absolute; right: 28px; bottom: -24px; margin-top: 0; }
 }
 
 /* Beranda Deck List Berbaris (Aizome) */
 .beranda-deck-rows {
   border: 1px solid var(--garis);
-  border-radius: 16px;
+  border-radius: var(--r-box);
   background: var(--panel);
   overflow: hidden;
 }
@@ -310,7 +310,7 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
 }
 .text-button:hover { color: var(--kon); }
 .deck-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.deck-card { align-self: start; height: auto; overflow: hidden; border: 1px solid var(--garis); border-radius: 14px; background: var(--panel); transition: transform .2s ease, box-shadow .2s ease; }
+.deck-card { align-self: start; height: auto; overflow: hidden; border: 1px solid var(--garis); border-radius: var(--r-box); background: var(--panel); transition: transform .2s ease, box-shadow .2s ease; }
 @media (hover: hover) and (pointer: fine) {
   .deck-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(18, 40, 74, .08); }
 }
@@ -330,10 +330,10 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
 .deck-open { border: 0; padding: 0; min-height: 28px; display: inline-flex; align-items: center; gap: 7px; background: transparent; color: var(--ai); font-size: 12px; font-weight: 700; }
 .deck-open:hover { color: var(--kon); }
 
-.mining-section { padding-top: 31px; border-top: 1px solid var(--garis); }
-.outline-button { border: 1px solid var(--ai); border-radius: 8px; padding: 8px 13px; color: var(--kon); background: var(--panel); white-space: nowrap; }
+.mining-section { padding-top: 24px; border-top: 1px solid var(--garis); }
+.outline-button { border: 1px solid var(--ai); border-radius: var(--r-box); padding: 8px 13px; color: var(--kon); background: var(--panel); white-space: nowrap; }
 .outline-button:hover { background: var(--tsuki); border-color: var(--kon); color: var(--kon); }
-.source-list { display: flex; flex-direction: column; border: 1px solid var(--garis); border-radius: 14px; overflow: hidden; background: var(--panel); }
+.source-list { display: flex; flex-direction: column; border: 1px solid var(--garis); border-radius: var(--r-box); overflow: hidden; background: var(--panel); }
 .source-row { min-height: 92px; display: grid; grid-template-columns: 78px 1.05fr 1.5fr 34px; align-items: center; gap: 18px; padding: 14px 17px; border-bottom: 1px solid var(--garis); }
 .source-row:last-child { border-bottom: 0; }
 .source-art { width: 78px; height: 62px; display: grid; place-items: center; border: 0; padding: 0; border-radius: 8px; overflow: hidden; color: white; cursor: pointer; }
@@ -353,22 +353,22 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
 
 .mobile-nav { display: none; }
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(18, 40, 74, .58); backdrop-filter: blur(5px); }
-.modal { width: min(430px, 100%); position: relative; border-radius: 18px; padding: 31px; background: var(--panel); box-shadow: 0 24px 80px rgba(18, 40, 74, .25); animation: modal-in .22s ease; }
+.modal { width: min(430px, 100%); position: relative; border-radius: var(--r-box); padding: 31px; background: var(--panel); box-shadow: 0 24px 80px rgba(18, 40, 74, .25); animation: modal-in .22s ease; }
 @keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 .modal-close { position: absolute; right: 18px; top: 18px; border: 0; background: transparent; color: var(--tinta-2); }
 .modal-kanji { position: absolute; right: 36px; top: 40px; color: var(--garis); opacity: .6; font: 700 62px var(--font-serif); }
 .modal h2 { position: relative; margin: 0; font: 700 23px var(--font-serif); color: var(--kon); }
 .modal-copy { position: relative; margin: 9px 0 24px; color: var(--tinta-2); font-size: 12px; }
 .field { display: flex; flex-direction: column; gap: 7px; margin: 13px 0; color: var(--tinta-2); font-size: 11px; font-weight: 700; }
-.field input, .field select { border: 1px solid var(--garis); outline: 0; border-radius: 8px; padding: 11px 12px; background: var(--tsuki); color: var(--tinta); font-size: 13px; }
-.field input:focus, .field select:focus { border-color: var(--ai); }
-.modal-submit { width: 100%; margin-top: 10px; border: 0; border-radius: 8px; padding: 12px; display: flex; justify-content: center; align-items: center; gap: 8px; background: var(--shu); color: white; font-size: 13px; font-weight: 700; }
+.field input, .field select, .field textarea { border: 1px solid var(--garis-kontrol); border-radius: var(--r-box); padding: 11px 12px; background: var(--tsuki); color: var(--tinta); font-size: 13px; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { border-color: var(--ai); outline: 2px solid var(--ai); outline-offset: 2px; }
+.modal-submit { width: 100%; margin-top: 10px; border: 0; border-radius: var(--r-box); padding: 12px; display: flex; justify-content: center; align-items: center; gap: 8px; background: var(--shu); color: white; font-size: 13px; font-weight: 700; }
 .modal-submit:hover { filter: brightness(1.08); }
 .source-options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.source-options button { border: 1px solid var(--garis); border-radius: 9px; padding: 13px; display: flex; align-items: center; gap: 9px; background: var(--tsuki); color: var(--tinta); font-size: 11px; text-align: left; }
+.source-options button { border: 1px solid var(--garis-kontrol); border-radius: var(--r-box); padding: 13px; display: flex; align-items: center; gap: 9px; background: var(--tsuki); color: var(--tinta); font-size: 11px; text-align: left; }
 .source-options button svg:last-child { margin-left: auto; }
 .source-options button:hover { border-color: var(--ai); color: var(--kon); }
-.toast { position: fixed; z-index: 110; right: 25px; bottom: 25px; display: flex; align-items: center; gap: 9px; border-radius: 9px; padding: 12px 17px; background: var(--kon); color: white; box-shadow: 0 10px 30px rgba(18, 40, 74, .24); font-size: 12px; animation: modal-in .2s ease; }
+.toast { position: fixed; z-index: 110; right: 25px; bottom: 25px; display: flex; align-items: center; gap: 9px; border-radius: var(--r-box); padding: 12px 17px; background: var(--kon); color: white; box-shadow: 0 10px 30px rgba(18, 40, 74, .24); font-size: 12px; animation: modal-in .2s ease; }
 
 @media (max-width: 980px) {
   .sidebar { width: 96px; padding: max(20px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)); overflow-x: visible; }
@@ -454,9 +454,8 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
     height: calc(64px + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     display: grid; grid-template-columns: repeat(6, 1fr);
-    background: rgba(248, 250, 251, .96);
+    background: var(--panel);
     border-top: 1px solid var(--garis);
-    backdrop-filter: blur(12px);
   }
   .mobile-nav a {
     border: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -496,7 +495,7 @@ kbd { border: 1px solid var(--garis); border-radius: 5px; padding: 2px 6px; back
   .review-stats { gap: 17px; }
   .review-stats strong { font-size: 21px; }
   .section-heading h2 { font-size: 18px; }
-  .text-button { font-size: 9px; }
+  .text-button { font-size: 12px; }
   .source-options { grid-template-columns: 1fr; }
 }
 

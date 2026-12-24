@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Icon, Button, PageHead, Tabs } from "../ui";
 import { useAppStore } from "../store/useAppStore";
 import { addCards, addMinedCardToDeck } from "../lib/deckCards";
+import { listNovels } from "../lib/bookStorage";
+import { isMangaBook } from "../lib/bookUtils";
 import DictionaryManagerModal from "../components/DictionaryManagerModal";
-import { listDictionaries, type DictionaryRecord } from "../lib/lexiconDb";
+import { listDictionaries, type BookRecord, type DictionaryRecord } from "../lib/lexiconDb";
 import { lookup, type LookupResultItem } from "../lib/dictionaryLookup";
 import { extractSentenceAround } from "../lib/sentenceExtractor";
 import { speakJapanese } from "../lib/tts";
@@ -17,7 +20,7 @@ type SrcKey = (typeof sources)[number];
 
 const data: Record<PresetKey, Src> = {
   Novel: {
-    title: "コンビニ人間", where: "Halaman 42", tone: "novel", frac: 0.34, pos: "Kalimat 8 dari 24",
+    title: "コンビニ人間", where: "Cuplikan contoh novel", tone: "novel", frac: 0.34, pos: "Contoh kalimat",
     tr: "Hidup menjadi diri sendiri lebih sulit dari yang dibayangkan.",
     tokens: [
       { t: "自分らしく", r: "じぶんらしく", m: "menjadi diri sendiri", lv: "N3" }, { t: "生きること", r: "いきること", m: "menjalani hidup", lv: "N4" }, { t: "は" }, { t: "、" },
@@ -25,7 +28,7 @@ const data: Record<PresetKey, Src> = {
     ],
   },
   Manga: {
-    title: "ブルーピリオド", where: "Bab 12 • Hal. 18", tone: "manga", frac: 0.5, pos: "Balon 5 dari 11",
+    title: "ブルーピリオド", where: "Cuplikan contoh manga", tone: "manga", frac: 0.5, pos: "Contoh dialog",
     tr: "Kalau tidak menyerah, pasti akan tersampaikan.",
     tokens: [
       { t: "諦めなければ", r: "あきらめなければ", m: "jika tidak menyerah", lv: "N2" }, { t: "、" }, { t: "きっと", r: "きっと", m: "pasti", lv: "N3" }, { t: "届く", r: "とどく", m: "sampai; tersampaikan", lv: "N3" }, { t: "。" },
@@ -37,6 +40,7 @@ const DEFAULT_CUSTOM_TEXT =
   "「今日はとても美味しかったよ！」と先生は笑いながら言った。しかし昨日は野菜を食べさせられなかったので、少し困っていたようだった。日本語学校に通う学生たちは毎日熱心に勉強している。";
 
 export default function MiningPage({ notify }: { notify: (m: string) => void }) {
+  const navigate = useNavigate();
   const decks = useAppStore((s) => s.decks);
   const queue = useAppStore((s) => s.minedQueue);
   const addMinedCard = useAppStore((s) => s.addMinedCard);
@@ -50,6 +54,7 @@ export default function MiningPage({ notify }: { notify: (m: string) => void }) 
   const [furigana, setFurigana] = useState(true);
   const [dictModalOpen, setDictModalOpen] = useState(false);
   const [dictionaries, setDictionaries] = useState<DictionaryRecord[]>([]);
+  const [userBooks, setUserBooks] = useState<BookRecord[]>([]);
 
   // State khusus mode "Teks Bebas"
   const [customText, setCustomText] = useState(DEFAULT_CUSTOM_TEXT);
@@ -70,6 +75,7 @@ export default function MiningPage({ notify }: { notify: (m: string) => void }) 
 
   useEffect(() => {
     void listDictionaries().then(setDictionaries).catch(() => {});
+    void listNovels().then(setUserBooks).catch(() => {});
   }, []);
 
   const activeDictCount = dictionaries.filter((d) => d.enabled).length;
@@ -215,11 +221,38 @@ export default function MiningPage({ notify }: { notify: (m: string) => void }) 
         onDictionariesChanged={setDictionaries}
       />
 
+      {userBooks.length > 0 && (
+        <section
+          aria-label="Koleksi bacaan milikmu"
+          className="mb-5 rounded-md border border-[var(--garis)] bg-[var(--panel)] px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
+        >
+          <div className="text-xs text-[var(--tinta-2)]">
+            <strong className="text-[var(--kon)]">Tambang langsung dari bacaanmu:</strong>{" "}
+            klik judul untuk membuka pembaca dengan kamus Yomitan.
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {userBooks.slice(0, 3).map((b) => {
+              const isManga = isMangaBook(b);
+              return (
+                <Button
+                  key={b.id}
+                  className="outline-button"
+                  onClick={() => navigate(isManga ? `/manga/${b.id}` : `/library/${b.id}`)}
+                >
+                  <Icon name={isManga ? "cards" : "book"} size={14} />
+                  <span lang="ja" className="max-w-[180px] truncate">{b.title}</span>
+                </Button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="mn-grid">
         {!isCustomMode ? (
           <section className={`mn-stage ${cur.tone}`}>
             <div className="mn-stage-top">
-              <div><span className="mn-badge">{src}</span><h2>{cur.title}</h2><small>{cur.where}</small></div>
+              <div><span className="mn-badge">CONTOH • {src.toUpperCase()}</span><h2>{cur.title}</h2><small>{cur.where}</small></div>
               <label className="mn-furi"><input type="checkbox" checked={furigana} onChange={(e) => setFurigana(e.target.checked)} /> Furigana</label>
             </div>
 
@@ -295,7 +328,8 @@ export default function MiningPage({ notify }: { notify: (m: string) => void }) 
                   onChange={(e) => setCustomText(e.target.value)}
                   rows={5}
                   placeholder="Tempel kalimat atau paragraf bahasa Jepang di sini..."
-                  className="w-full flex-1 rounded-xl border border-white/25 bg-black/25 p-3.5 text-base leading-relaxed text-white placeholder-white/50 focus:outline-none focus:border-[var(--mizu)]"
+                  aria-label="Teks Jepang untuk ditambang"
+                  className="w-full flex-1 rounded-xl border border-white/30 bg-black/25 p-3.5 text-base leading-relaxed text-white placeholder-white/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mizu)] focus:border-[var(--mizu)]"
                   lang="ja"
                 />
                 <div className="flex items-center justify-between gap-2 text-xs text-white/75">
@@ -410,7 +444,7 @@ export default function MiningPage({ notify }: { notify: (m: string) => void }) 
                       className={`rounded-lg border px-2.5 py-1 min-h-[28px] inline-flex items-center text-xs font-semibold shrink-0 ${
                         customWord === item.expression
                           ? "border-[var(--ai)] bg-[var(--ai)] text-white"
-                          : "border-[var(--garis)] bg-white text-[var(--tinta-2)]"
+                          : "border-[var(--garis-kontrol)] bg-[var(--panel)] text-[var(--tinta-2)]"
                       }`}
                     >
                       {item.expression}
@@ -520,7 +554,26 @@ export default function MiningPage({ notify }: { notify: (m: string) => void }) 
           <div><p className="eyebrow">HASIL TAMBANGAN</p><h2>Antrean hari ini <small className="mn-count">{queue.length}</small></h2></div>
           <Button className="outline-button" onClick={() => void saveAllToDeck()} disabled={queue.length === 0}><Icon name="upload" size={16} /> Simpan semua ke deck</Button>
         </div>
-        {queue.length === 0 ? <p className="pg-empty">Antrean kosong — klik kata pada kalimat untuk mulai menambang.</p> : (
+        {queue.length === 0 ? (
+          <div className="rounded-md border border-[var(--garis)] bg-[var(--panel)] px-6 py-8 text-center">
+            <p className="text-sm font-semibold text-[var(--kon)] m-0">
+              Belum ada kartu di antrean tambang
+            </p>
+            <p className="text-xs text-[var(--tinta-2)] mt-1 mb-4">
+              Pilih kata bergaris putus di atas, tempel kalimat Jepang di tab Teks Bebas, atau buka novel dan manga dari Perpustakaan.
+            </p>
+            <div className="flex items-center justify-center gap-2.5 flex-wrap">
+              {!isCustomMode && (
+                <Button className="outline-button" onClick={() => setSrc("Teks Bebas")}>
+                  <Icon name="edit" size={15} /> Tempel Teks Bebas
+                </Button>
+              )}
+              <Button className="outline-button" onClick={() => navigate("/library")}>
+                <Icon name="book" size={15} /> Buka Perpustakaan
+              </Button>
+            </div>
+          </div>
+        ) : (
           <div className="source-list">
             {queue.map((m) => (
               <article className="mn-row" key={m.id}>

@@ -1112,7 +1112,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--mizu-soft)] text-[var(--kon)]">
                 {`全${currentExamTest.totalQuestions}問 • ${currentExamTest.totalDurationMinutes}分 • 180点満点`}
               </span>
-              <span className="text-xs text-[#5A6C80]">
+              <span className="text-xs text-[var(--teks-redup)]">
                 Format Latihan Standar (文字・語彙 / 文法・読解 / 聴解)
               </span>
             </div>
@@ -1122,8 +1122,8 @@ export default function ExamPage({ notify }: ExamPageProps) {
             <p className="text-sm text-[var(--tinta-2)]">
               Simulasi 3 bagian berpenghitung waktu dengan skala nilai 0–180.
             </p>
-            <p className="text-xs text-[#5A6C80] pt-1">
-              Materi simulasi orisinal berbasis data terbuka — bukan soal resmi The Japan Foundation / JEES.{" "}
+            <p className="text-xs text-[var(--teks-redup)] pt-1">
+              Materi simulasi orisinal berbasis data terbuka, bukan soal resmi The Japan Foundation / JEES.{" "}
               <Link
                 to="/license"
                 className="inline-flex items-center min-h-[28px] py-0.5 font-semibold text-[var(--ai)] hover:underline"
@@ -1191,11 +1191,9 @@ export default function ExamPage({ notify }: ExamPageProps) {
                 isSelected
                   ? {
                       borderColor: selectedBorder,
-                      boxShadow: `inset 5px 0 0 var(--celup-${step}), 0 4px 16px rgba(18, 40, 74, 0.08)`,
+                      boxShadow: "0 4px 16px rgba(18, 40, 74, 0.08)",
                     }
-                  : {
-                      boxShadow: `inset 3px 0 0 var(--celup-${step})`,
-                    }
+                  : undefined
               }
               className={`p-5 rounded-md border text-left transition-colors flex items-center justify-between gap-4 ${
                 isSelected
@@ -1208,14 +1206,14 @@ export default function ExamPage({ notify }: ExamPageProps) {
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold dye-${step}`}>
                     {`JLPT ${lvl}`}
                   </span>
-                  <span className="text-xs font-semibold text-[#5A6C80]">
+                  <span className="text-xs font-semibold text-[var(--teks-redup)]">
                     {statusLabel}
                   </span>
                 </div>
                 <div className="font-bold text-base [font-family:var(--font-serif)] text-[var(--tinta)]">
                   {meta.title}
                 </div>
-                <p className="text-xs text-[#5A6C80] m-0">
+                <p className="text-xs text-[var(--teks-redup)] m-0">
                   {meta.facts}
                 </p>
               </div>
@@ -1291,7 +1289,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
                 ? `${currentExamSummary.scaled.langReadingScaled} / 120点`
                 : "ー / 120点"}
             </div>
-            <p className="text-xs text-[#5A6C80]">
+            <p className="text-xs text-[var(--teks-redup)]">
               Gabungan Bagian 1 ({currentExamSummary.vocabTotal} soal) + Bagian 2 ({currentExamSummary.grTotal} soal) ={" "}
               <strong className="text-[var(--tinta)]">
                 {currentExamSummary.vocabCorrect + currentExamSummary.grCorrect} /{" "}
@@ -1316,7 +1314,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
                 ? `${currentExamSummary.scaled.listeningScaled} / 60点`
                 : "ー / 60点"}
             </div>
-            <p className="text-xs text-[#5A6C80]">
+            <p className="text-xs text-[var(--teks-redup)]">
               Bagian 3 Mendengarkan ({currentExamSummary.listenTotal} soal) ={" "}
               <strong className="text-[var(--tinta)]">
                 {currentExamSummary.listenCorrect} / {currentExamSummary.listenTotal}
@@ -1340,7 +1338,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
                 ? `${currentExamSummary.scaled.totalScaled} / 180点`
                 : "ー / 180点"}
             </div>
-            <p className="text-xs text-[#5A6C80]">
+            <p className="text-xs text-[var(--teks-redup)]">
               Total jawaban benar:{" "}
               <strong className="text-[var(--tinta)]">
                 {currentExamSummary.rawCorrect} / {currentExamTest.totalQuestions} soal
@@ -1358,7 +1356,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
             <h2 className="text-lg sm:text-xl font-extrabold text-[var(--tinta)] [font-family:var(--font-serif)]">
               Bagian Ujian &amp; Rincian Mondai {currentExamTest.levelLabel} (全3部 • {currentExamTest.totalQuestions}問)
             </h2>
-            <p className="text-xs text-[#5A6C80]">
+            <p className="text-xs text-[var(--teks-redup)]">
               Pilih <strong>Mulai Bagian</strong> untuk simulasi penuh per seksi, atau klik salah satu baris <strong>もんだい</strong> untuk langsung berlatih pada nomor soal tersebut.
             </p>
           </div>
@@ -1418,7 +1416,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2 mt-1">
-                            <span className="text-xs text-[#5A6C80]">
+                            <span className="text-xs text-[var(--teks-redup)]">
                               {m.titleId}
                             </span>
                             {m.badge && (
@@ -1436,7 +1434,7 @@ export default function ExamPage({ notify }: ExamPageProps) {
                 {/* Status Skor & Tombol Aksi */}
                 <div className="p-5 pt-3 border-t border-[var(--garis)] bg-[var(--tsuki)] space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#5A6C80]">Status Pengerjaan:</span>
+                    <span className="text-[var(--teks-redup)]">Status Pengerjaan:</span>
                     <span className="font-bold text-[var(--tinta)]">
                       {sess
                         ? `${sess.correctCount} / ${sec.mock_questions_count} Benar (${sess.percentageScore}%)`

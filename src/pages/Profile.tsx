@@ -215,7 +215,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHead eyebrow="PROFIL PENGGUNA" title="Akun Saya" accent="プロフィール" copy="Kelola identitas, preferensi, dan data pembelajaran Anda.">
-        <Button className="pg-primary" onClick={() => navigate("/settings")}><Icon name="settings" size={17} /> Pengaturan</Button>
+        <Button className="outline-button" onClick={() => navigate("/settings")}><Icon name="settings" size={17} /> Pengaturan</Button>
       </PageHead>
 
       <div className="prof-container">
@@ -370,13 +370,13 @@ export default function ProfilePage() {
                 <Icon name="play" size={18} />
                 <div><strong>Mulai Review</strong><small>Kartu yang jatuh tempo</small></div>
               </Button>
-              <Button className="prof-action-btn primary-light" onClick={() => navigate("/mining")}>
+              <Button className="prof-action-btn outline-button" onClick={() => navigate("/mining")}>
                 <Icon name="mine" size={18} />
                 <div><strong>Sentence Mining</strong><small>Tambah kata dari sumber</small></div>
               </Button>
-              <Button className="prof-action-btn primary-light" onClick={() => navigate("/library")}>
+              <Button className="prof-action-btn outline-button" onClick={() => navigate("/library")}>
                 <Icon name="book" size={18} />
-                <div><strong>Jelajahi Perpustakaan</strong><small>Temukan sumber baru</small></div>
+                <div><strong>Buka Rak Novel &amp; Manga</strong><small>Baca dan tambang kalimat baru</small></div>
               </Button>
             </div>
           </section>
@@ -411,7 +411,7 @@ export default function ProfilePage() {
                 <form
                   onSubmit={(e) => void handleChangePassword(e)}
                   noValidate
-                  className="rounded-xl border border-[var(--garis)] bg-[var(--bg)] p-4 grid gap-3"
+                  className="rounded-xl border border-[var(--garis-kontrol)] bg-[var(--tsuki)] p-4 grid gap-3"
                 >
                   <label className="grid gap-1 text-xs font-semibold">
                     <span>Kata sandi saat ini</span>

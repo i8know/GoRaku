@@ -265,7 +265,7 @@ describe("Task 5 — Pengaturan Penyimpanan Media, Kebijakan Privasi, Persetujua
           <PrivacyPolicyPage />
         </MemoryRouter>,
       );
-      expect(privacyHtml).toContain("Draf — perlu ditinjau.");
+      expect(privacyHtml).toContain("Draf (perlu ditinjau).");
       expect(privacyHtml).toContain("2026-12-02-b4");
       expect(privacyHtml).toContain("card-media");
       expect(privacyHtml).toContain("50 MB");

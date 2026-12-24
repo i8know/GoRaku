@@ -129,7 +129,7 @@ describe("B4 Task 3 — Perlindungan Anti-Bot CAPTCHA (Feature Flag), CSP Ketat 
       </MemoryRouter>,
     );
     expect(CURRENT_CONSENT_VERSION).toBe("2026-12-02-b4");
-    expect(privHtml).toContain("Draf — perlu ditinjau.");
+    expect(privHtml).toContain("Draf (perlu ditinjau).");
     expect(privHtml).toContain("2026-12-02-b4");
     expect(privHtml).toContain("Cloudflare Turnstile");
     expect(privHtml).toContain("challenges.cloudflare.com");

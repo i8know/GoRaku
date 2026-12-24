@@ -39,9 +39,9 @@ const DictionaryManagerModal = lazy(() => import("./components/DictionaryManager
 const defaultSources = [
   {
     id: "sample-novel",
-    type: "Novel",
+    type: "Contoh • Novel",
     title: "コンビニ人間",
-    detail: "Halaman 42 • 8 kalimat",
+    detail: "Cuplikan contoh bawaan",
     art: "novel",
     kanji: "人間",
     sentence: "「自分らしく生きることは、思ったより難しい。」",
@@ -50,9 +50,9 @@ const defaultSources = [
   },
   {
     id: "sample-manga",
-    type: "Manga",
+    type: "Contoh • Manga",
     title: "よつばと！",
-    detail: "Volume 01 • Balon dialog",
+    detail: "Cuplikan contoh bawaan",
     art: "novel",
     kanji: "日常",
     sentence: "「いつでも今日が、いちばん楽しい日。」",
@@ -61,9 +61,9 @@ const defaultSources = [
   },
   {
     id: "sample-custom",
-    type: "Teks Bebas",
-    title: "Catatan Harian",
-    detail: "Studio Teks & Kamus",
+    type: "Contoh • Teks Bebas",
+    title: "Studio Teks & Kamus",
+    detail: "Tempel kalimat Jepang sendiri",
     art: "novel",
     kanji: "言葉",
     sentence: "「新しい言葉を覚えるのはとても楽しい。」",
@@ -317,8 +317,9 @@ export default function App() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-10">
-        {/* KOLOM KIRI: DAFTAR DECK BERBORDER */}
-        <section className="lg:col-span-8 beranda-deck-section">
+        {/* KOLOM KIRI: DAFTAR DECK BERBORDER + IMMERSION */}
+        <div className="lg:col-span-8 space-y-8 min-w-0">
+        <section className="beranda-deck-section">
           <div className="section-heading">
             <div>
               <h2>Deck belajarmu</h2>
@@ -334,7 +335,25 @@ export default function App() {
           </div>
 
           <div className="beranda-deck-rows beranda-deck-table">
-            {rootDecks.map((deck) => {
+            {rootDecks.length === 0 ? (
+              <div className="px-6 py-10 text-center">
+                <h3 className="text-base font-serif font-bold text-[var(--kon)] m-0">
+                  Belum ada deck belajar
+                </h3>
+                <p className="text-xs text-[var(--tinta-2)] mt-1.5 mb-4 max-w-md mx-auto">
+                  Buat deck baru untuk menyimpan kosakata hasil mining, atau impor paket Anki (.apkg) lengkap dengan jadwal dan audionya.
+                </p>
+                <div className="flex items-center justify-center gap-2.5 flex-wrap">
+                  <Button className="outline-button" onClick={() => setModal("import")}>
+                    <Icon name="upload" size={16} /> Impor .apkg
+                  </Button>
+                  <Button className="btn-kon" onClick={() => setModal("deck")}>
+                    <Icon name="plus" size={16} /> Buat deck baru
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              rootDecks.map((deck) => {
               const s = st(deck);
               const imported = deck.source === "apkg";
               const sortedSubdecks = getSortedDisplaySubdecks(deck.id, decks);
@@ -451,9 +470,83 @@ export default function App() {
                   )}
                 </div>
               );
-            })}
+            }))}
           </div>
         </section>
+
+      <section className="mining-section">
+        <div className="section-heading">
+          <div>
+            <h2>Immersion &amp; Sentence Mining</h2>
+            {books.length === 0 && (
+              <p className="text-xs text-[var(--tinta-2)] m-0 mt-1">
+                Menampilkan cuplikan contoh karena perpustakaanmu masih kosong. Unggah EPUB, TXT, atau manga CBZ di Perpustakaan untuk membaca koleksimu sendiri.
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button className="outline-button" onClick={() => navigate("/library")}>
+              <Icon name="book" size={16} /> Buka Perpustakaan ({books.length})
+            </Button>
+            <Button className="outline-button" onClick={() => setModal("mining")}>
+              <Icon name="mine" size={17} /> Mulai mining
+            </Button>
+          </div>
+        </div>
+        <div className="source-list">
+          {displaySources.map((source) => (
+            <article className="source-row" key={source.id}>
+              <button
+                type="button"
+                className={`source-art ${source.art}`}
+                aria-label={`Buka ${source.title}`}
+                onClick={() => navigate(source.targetPath)}
+              >
+                {source.art === "video" && <Icon name="play" size={22} />}
+                {source.art !== "video" && <span>{source.kanji}</span>}
+              </button>
+              <div className="source-copy">
+                <span>{source.type}</span>
+                <h3>
+                  <button
+                    type="button"
+                    className="text-left bg-transparent border-0 p-0 py-0.5 min-h-[28px] inline-flex items-center cursor-pointer hover:text-[var(--ai)] transition-colors"
+                    onClick={() => navigate(source.targetPath)}
+                  >
+                    {source.title}
+                  </button>
+                </h3>
+                <p>{source.detail}</p>
+              </div>
+              <div className="source-sentence">
+                <div className="flex items-center gap-2">
+                  <p lang="ja" className="mb-1">
+                    {source.sentence}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => speakJapanese(source.sentence)}
+                    title="Dengarkan pengucapan kalimat"
+                    aria-label="Dengarkan pengucapan kalimat"
+                    className="rounded-md p-1.5 min-w-[28px] min-h-[28px] max-sm:min-w-[36px] max-sm:min-h-[36px] inline-flex items-center justify-center text-[var(--tinta-2)] hover:text-[var(--ai)] transition-colors shrink-0"
+                  >
+                    <Icon name="volume" size={14} />
+                  </button>
+                </div>
+                <small>{source.translation}</small>
+              </div>
+              <Button
+                className="round-arrow"
+                ariaLabel={`Buka ${source.title}`}
+                onClick={() => navigate(source.targetPath)}
+              >
+                <Icon name="arrow" size={17} />
+              </Button>
+            </article>
+          ))}
+        </div>
+      </section>
+        </div>
 
         {/* KOLOM KANAN: ONBOARDING + TUJUH HARI KE DEPAN & KUOTA HARI INI */}
         <aside className="lg:col-span-4 space-y-5">
@@ -562,75 +655,6 @@ export default function App() {
           </article>
         </aside>
       </div>
-
-      <section className="mining-section">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">DARI DUNIA NYATA</p>
-            <h2>Immersion &amp; Sentence Mining</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button className="outline-button" onClick={() => navigate("/library")}>
-              <Icon name="book" size={16} /> Buka Perpustakaan ({books.length})
-            </Button>
-            <Button className="outline-button" onClick={() => setModal("mining")}>
-              <Icon name="mine" size={17} /> Mulai mining
-            </Button>
-          </div>
-        </div>
-        <div className="source-list">
-          {displaySources.map((source) => (
-            <article className="source-row" key={source.id}>
-              <button
-                type="button"
-                className={`source-art ${source.art}`}
-                aria-label={`Buka ${source.title}`}
-                onClick={() => navigate(source.targetPath)}
-              >
-                {source.art === "video" && <Icon name="play" size={22} />}
-                {source.art !== "video" && <span>{source.kanji}</span>}
-              </button>
-              <div className="source-copy">
-                <span>{source.type}</span>
-                <h3>
-                  <button
-                    type="button"
-                    className="text-left bg-transparent border-0 p-0 py-0.5 min-h-[28px] inline-flex items-center cursor-pointer hover:text-[var(--ai)] transition-colors"
-                    onClick={() => navigate(source.targetPath)}
-                  >
-                    {source.title}
-                  </button>
-                </h3>
-                <p>{source.detail}</p>
-              </div>
-              <div className="source-sentence">
-                <div className="flex items-center gap-2">
-                  <p lang="ja" className="mb-1">
-                    {source.sentence}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => speakJapanese(source.sentence)}
-                    title="Dengarkan pengucapan kalimat"
-                    aria-label="Dengarkan pengucapan kalimat"
-                    className="rounded-md p-1.5 min-w-[28px] min-h-[28px] max-sm:min-w-[36px] max-sm:min-h-[36px] inline-flex items-center justify-center text-[var(--tinta-2)] hover:text-[var(--ai)] transition-colors shrink-0"
-                  >
-                    <Icon name="volume" size={14} />
-                  </button>
-                </div>
-                <small>{source.translation}</small>
-              </div>
-              <Button
-                className="round-arrow"
-                ariaLabel={`Buka ${source.title}`}
-                onClick={() => navigate(source.targetPath)}
-              >
-                <Icon name="arrow" size={17} />
-              </Button>
-            </article>
-          ))}
-        </div>
-      </section>
 
       {modal === "import" && (
         <Suspense fallback={null}>

@@ -152,7 +152,7 @@ describe("Task 7 — Status Sinkronisasi UI, Gerbang Persetujuan B2, Privasi, Ek
         <PrivacyPolicyPage />
       </MemoryRouter>,
     );
-    expect(privHtml).toContain("Draf — perlu ditinjau.");
+    expect(privHtml).toContain("Draf (perlu ditinjau).");
     expect(privHtml).toContain(CURRENT_CONSENT_VERSION);
     expect(privHtml).toContain("srs_cards");
     expect(privHtml).toContain("review_logs");

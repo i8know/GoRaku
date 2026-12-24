@@ -106,6 +106,7 @@ export default function ReviewPage() {
   const navigate = useNavigate();
   const deck = useAppStore((s) => s.decks.find((d) => d.id === deckId));
   const settings = useAppStore((s) => s.settings);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const deckLimits = useAppStore((s) => s.deckLimits);
   const reviewCardAction = useReviewStore((s) => s.reviewCardAction);
   const restoreCardState = useReviewStore((s) => s.restoreCardState);
@@ -425,7 +426,7 @@ export default function ReviewPage() {
             <div className="review-complete-v2__seigaiha motif-seigaiha" aria-hidden="true" />
             <div className="relative z-10">
               <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-[var(--mizu)] m-0 mb-1">
-                {nothingToDo ? "本日の学習完了 • REISTIRAHAT" : "復習完了 • SESI TUNTAS"}
+                {nothingToDo ? "本日の学習完了 • BERISTIRAHAT" : "復習完了 • SESI TUNTAS"}
               </p>
               <h2 className="text-xl sm:text-2xl font-serif font-bold text-white m-0">
                 {nothingToDo ? "Tidak ada kartu hari ini" : "Sesi selesai! お疲れ様でした！"}
@@ -447,7 +448,7 @@ export default function ReviewPage() {
             <p className="text-sm text-[var(--tinta-2)] max-w-md mb-6">
               {nothingToDo
                 ? `Semua kartu di "${deck.title}" sudah kamu kerjakan. Kembali lagi besok, ya.`
-                : `Kamu telah menyelesaikan ${uniqueReviewed} kartu pada deck "${deck.title}" hari ini dengan penuh konsistensi.`}
+                : `Kamu telah menyelesaikan ${uniqueReviewed} kartu pada deck "${deck.title}" hari ini.`}
             </p>
 
             {remainingUnlearned.length > 0 && (
@@ -485,6 +486,10 @@ export default function ReviewPage() {
   const base = srsCard ?? initCard(card.id);
   const isNewCard = !srsCard;
   const sessionProgress = computeSessionProgress(queue, pos);
+  const progressPct =
+    sessionProgress.totalBase > 0
+      ? Math.min(100, Math.round((sessionProgress.currentStep / sessionProgress.totalBase) * 100))
+      : 0;
   const intervals = previewIntervals(base, Date.now(), {
     desiredRetention: settings.desiredRetention,
   });
@@ -502,6 +507,65 @@ export default function ReviewPage() {
 
   return (
     <div className="review-container">
+      <header className="review-hud" aria-label="Status sesi ulasan">
+        <div className="review-hud-row">
+          <div className="review-hud-left">
+            <button
+              type="button"
+              className="review-hud-btn"
+              onClick={() => navigate(`/deck/${deck.id}`)}
+              aria-label="Kembali ke detail deck"
+            >
+              <Icon name="arrow-left" size={14} />
+              <span>Keluar</span>
+            </button>
+            <span className="review-hud-title" title={deck.title}>
+              {deck.title}
+            </span>
+          </div>
+          <div className="review-hud-actions">
+            <button
+              type="button"
+              className={`review-hud-btn ${settings.furi ? "is-on" : ""}`}
+              aria-pressed={settings.furi}
+              onClick={() => updateSettings({ furi: !settings.furi })}
+              title="Tampilkan atau sembunyikan furigana"
+            >
+              <span lang="ja">ふりがな</span>
+              <span>{settings.furi ? "Aktif" : "Mati"}</span>
+            </button>
+            <button
+              type="button"
+              className="review-hud-btn"
+              disabled={history.length === 0}
+              onClick={handleUndo}
+              aria-label="Batalkan kartu terakhir"
+              title="Batalkan kartu terakhir (Ctrl+Z)"
+            >
+              <Icon name="refresh" size={14} />
+              <span>Batal</span>
+            </button>
+          </div>
+        </div>
+        <div className="review-hud-meta">
+          <span>
+            Kartu {sessionProgress.currentStep} / {sessionProgress.totalBase}
+            {sessionProgress.remainingDrills > 0 && ` (+${sessionProgress.remainingDrills} ulangan)`}
+          </span>
+          <span>{progressPct}%</span>
+        </div>
+        <div
+          className="review-hud-bar"
+          role="progressbar"
+          aria-label="Progres sesi ulasan"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <i style={{ width: `${progressPct}%` }} />
+        </div>
+      </header>
+
       <div
         className="review-stage"
         data-review-step={sessionProgress.currentStep}

@@ -330,23 +330,6 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
     navigate(`/deck/${id}?add=1`);
   };
 
-  // Combined select value for sort + statusFilter
-  const combinedSelectValue =
-    statusFilter === "Semua" ? `sort:${sort}` : `status:${statusFilter}`;
-
-  const handleCombinedSelectChange = (val: string) => {
-    if (val.startsWith("sort:")) {
-      const nextSort = val.replace("sort:", "") as (typeof sorts)[number];
-      setSort(nextSort);
-      setStatusFilter("Semua");
-    } else if (val.startsWith("status:")) {
-      const nextStatus = val.replace("status:", "") as (typeof statusFilters)[number];
-      setStatusFilter(nextStatus);
-    } else if ((sorts as readonly string[]).includes(val)) {
-      setSort(val as (typeof sorts)[number]);
-    }
-  };
-
   const renderDeckRow = (deck: DeckItem): ReactNode => {
     const s = st(deck);
     const imported = deck.source === "apkg";
@@ -634,7 +617,7 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
             <p className="eyebrow light">IMPOR DARI ANKI</p>
             <h2 id="dk-hero-title">Bawa deck Anki-mu ke sini.</h2>
             <p>
-              Core 2k/6k, Kaishi 1.5k, atau deck buatanmu sendiri — lengkap dengan audio, gambar, dan jadwal review. Semua tersimpan aman offline di perangkatmu.
+              Core 2k/6k, Kaishi 1.5k, atau deck buatanmu sendiri, lengkap dengan audio, gambar, dan jadwal review. Semua tersimpan aman offline di perangkatmu.
             </p>
             <ul>
               <li>
@@ -713,25 +696,30 @@ export default function DecksPage({ notify }: { onCreate?: () => void; notify: (
             <label className="pg-select">
               <Icon name="filter" size={15} />
               <select
-                id="deck-sort"
-                value={combinedSelectValue}
-                onChange={(e) => handleCombinedSelectChange(e.target.value)}
-                aria-label="Urutkan dan filter status"
+                id="deck-status-filter"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as (typeof statusFilters)[number])}
+                aria-label="Filter status deck"
               >
-                <optgroup label="Urutkan">
-                  {sorts.map((s) => (
-                    <option key={`sort:${s}`} value={`sort:${s}`}>
-                      Urut: {s}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Filter Status">
-                  {statusFilters.map((stOpt) => (
-                    <option key={`status:${stOpt}`} value={`status:${stOpt}`}>
-                      Status: {stOpt}
-                    </option>
-                  ))}
-                </optgroup>
+                {statusFilters.map((stOpt) => (
+                  <option key={stOpt} value={stOpt}>
+                    Status: {stOpt}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="pg-select">
+              <select
+                id="deck-sort"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as (typeof sorts)[number])}
+                aria-label="Urutkan deck"
+              >
+                {sorts.map((s) => (
+                  <option key={s} value={s}>
+                    Urut: {s}
+                  </option>
+                ))}
               </select>
             </label>
             {viewMode === "list" && allParentIds.length > 0 && (

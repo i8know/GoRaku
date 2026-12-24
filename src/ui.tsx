@@ -5,8 +5,8 @@ export type IconName =
   | "home" | "cards" | "mine" | "book" | "chart" | "settings" | "search" | "bell" | "plus"
   | "arrow" | "flame" | "clock" | "play" | "close" | "check" | "filter" | "star" | "volume"
   | "target" | "trash" | "sparkle" | "grid" | "list" | "upload" | "bookmark" | "user" | "calendar"
-  | "edit" | "bolt" | "lock" | "key" | "download" | "refresh" | "alert" | "deck" | "arrow-left" | "eye"
-  | "chevron-down" | "chevron-up" | "logout" | "more" | "offline";
+  | "edit" | "bolt" | "lock" | "key" | "download" | "refresh" | "alert" | "deck" | "arrow-left" | "eye" | "eye-off"
+  | "chevron-down" | "chevron-up" | "logout" | "more" | "offline" | "sun" | "moon";
 
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -47,11 +47,14 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
     deck: <><rect x="3" y="3" width="9" height="9" /><rect x="12" y="3" width="9" height="9" /><rect x="3" y="12" width="9" height="9" /><rect x="12" y="12" width="9" height="9" /></>,
     "arrow-left": <><path d="M19 12H5M12 19l-7-7 7-7" /></>,
     eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" /><circle cx="12" cy="12" r="3" /></>,
+    "eye-off": <><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94" /><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19" /><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" /><path d="M1 1l22 22" /></>,
     "chevron-down": <path d="m6 9 6 6 6-6" />,
     "chevron-up": <path d="m18 15-6-6-6 6" />,
     logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>,
     more: <><circle cx="5" cy="12" r="1.5" fill="currentColor" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><circle cx="19" cy="12" r="1.5" fill="currentColor" /></>,
     offline: <><path d="M2 2 22 22" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.859a10 10 0 0 1 5.17-2.69" /><path d="M19 12.859a10 10 0 0 0-2.007-1.523" /><path d="M2 8.82a15 15 0 0 1 4.177-2.643" /><path d="M22 8.82a15 15 0 0 0-11.288-3.764" /><circle cx="12" cy="20" r="1" fill="currentColor" /></>,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></>,
+    moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -116,6 +119,68 @@ export function Toggle({
     >
       <i />
     </button>
+  );
+}
+
+/**
+ * Ikon merek resmi GoRaku: cap hanko vermilion (`#B93C22`) dengan bingkai putih halus dan glif `語`.
+ * Identik dengan `public/favicon.svg`, ikon PWA, dan ikon peluncur Android GoRaku.
+ */
+export function BrandMark({
+  size = 38,
+  label,
+  className = "",
+  style,
+}: {
+  size?: number;
+  label?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const cleanLabel = label?.trim();
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`goraku-brand-mark ${className}`.trim()}
+      style={{ flexShrink: 0, display: "block", ...style }}
+      role={cleanLabel ? "img" : undefined}
+      aria-label={cleanLabel || undefined}
+      aria-hidden={cleanLabel ? undefined : true}
+    >
+      <rect width="64" height="64" rx="14" fill="#B93C22" />
+      <rect
+        x="3"
+        y="3"
+        width="58"
+        height="58"
+        rx="11"
+        stroke="#FFFFFF"
+        strokeOpacity="0.48"
+        strokeWidth="2"
+      />
+      <g
+        stroke="#FFFFFF"
+        strokeWidth="3.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M17.6 13.8 L21.0 18.0" />
+        <path d="M11.8 22.6 H26.8" />
+        <path d="M14.4 28.8 H24.8" />
+        <path d="M14.4 35.0 H24.8" />
+        <rect x="14.6" y="41.2" width="10.0" height="8.8" rx="0.5" />
+        <path d="M32.0 15.6 H50.4" />
+        <path d="M41.2 15.6 L37.8 34.4" />
+        <path d="M33.2 24.8 H49.0 V34.4" />
+        <path d="M30.0 34.4 H52.4" />
+        <rect x="33.4" y="41.2" width="16.2" height="8.8" rx="0.5" />
+      </g>
+    </svg>
   );
 }
 

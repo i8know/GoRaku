@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Icon } from "../ui";
+import { BrandMark, Icon } from "../ui";
 import { speakJapanese } from "../lib/tts";
 
 type ReaderPaperTheme = "light" | "sepia" | "dark";
@@ -67,9 +67,7 @@ export default function MobileLanding() {
       <header className="mobile-landing-header">
         <div className="mobile-landing-header-inner">
           <div className="mobile-landing-brand">
-            <span className="mobile-landing-hanko" lang="ja" aria-hidden="true">
-              語
-            </span>
+            <BrandMark size={34} />
             <strong className="mobile-landing-brand-name">GoRaku</strong>
             <span className="mobile-landing-brand-jp" lang="ja">
               語楽
@@ -269,6 +267,30 @@ export default function MobileLanding() {
           </div>
         </section>
       </main>
+
+      <footer className="px-4 py-6 mt-4 border-t border-[var(--garis)] text-center text-xs text-[var(--tinta-2)]">
+        <nav aria-label="Tautan hukum dan lisensi" className="flex items-center justify-center gap-2 flex-wrap">
+          <Link
+            to="/privasi"
+            className="inline-flex items-center min-h-[44px] px-3 text-[var(--tinta-2)] hover:text-[var(--ai)] no-underline font-semibold"
+          >
+            Kebijakan Privasi
+          </Link>
+          <Link
+            to="/syarat"
+            className="inline-flex items-center min-h-[44px] px-3 text-[var(--tinta-2)] hover:text-[var(--ai)] no-underline font-semibold"
+          >
+            Syarat Penggunaan
+          </Link>
+          <Link
+            to="/license"
+            className="inline-flex items-center min-h-[44px] px-3 text-[var(--tinta-2)] hover:text-[var(--ai)] no-underline font-semibold"
+          >
+            Atribusi &amp; Lisensi
+          </Link>
+        </nav>
+        <p className="m-0 mt-1 text-[var(--teks-redup)]">© 2026 GoRaku (語楽)</p>
+      </footer>
     </div>
   );
 }

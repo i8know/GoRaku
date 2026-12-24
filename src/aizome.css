@@ -2,16 +2,20 @@
   --kon: #12284A;
   --ai-tua: #17406A;
   --ai: #1F5C85;
+  --ai-teks: #1F5C85;
   --mizu: #BCD6E2;
   --mizu-soft: #DCE8F0;
   --tsuki: #EDF2F5;
   --kertas-2: #EDF2F5;
   --panel: #F8FAFB;
   --garis: #C5D3DB;
+  --garis-kontrol: #708699;
   --tinta: #14202B;
   --tinta-2: #44566A;
   --shu: #B93C22;
+  --shu-teks: #B93C22;
   --ok: #2A6F5B;
+  --ok-teks: #246350;
   --bokashi: linear-gradient(180deg, #0E1F3B 0%, #12284A 38%, #17406A 74%, #1F5C85 100%);
   --font-serif: "Shippori Mincho", "Noto Serif JP", serif;
   --font-sans: "Zen Kaku Gothic New", system-ui, -apple-system, sans-serif;
@@ -70,6 +74,50 @@ input,
 textarea,
 select {
   caret-color: var(--ai);
+}
+
+/* Base layer interactive cursor affordances (R-39) */
+a[href],
+button,
+summary,
+select,
+label[for],
+input[type="checkbox"],
+input[type="radio"],
+[role="button"],
+[role="tab"],
+[role="switch"] {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Keyboard skip link */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: var(--r-box);
+  background: var(--kon);
+  color: #fff;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(18, 40, 74, 0.28);
+}
+
+.skip-link:focus-visible {
+  top: max(12px, env(safe-area-inset-top));
+  outline: 2px solid var(--mizu);
+  outline-offset: 2px;
 }
 
 button:focus-visible,
@@ -357,6 +405,14 @@ progress {
   cursor: not-allowed;
 }
 
+.auth-form .btn-kon {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 18px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
 .landing-v2 .lnav-cta {
   background: var(--kon);
   color: #fff;
@@ -411,7 +467,7 @@ progress {
 .landing-tategaki-lead {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-family: var(--serif-jp);
+  font-family: var(--font-serif);
   font-size: var(--fs-12);
   letter-spacing: 0.22em;
   color: var(--ai-tua);
@@ -461,7 +517,7 @@ progress {
   position: absolute;
   top: 14px;
   right: 20px;
-  font-family: var(--serif-jp);
+  font-family: var(--font-serif);
   font-size: clamp(96px, 12vw, 156px);
   font-weight: 700;
   line-height: 1;
@@ -484,7 +540,7 @@ progress {
   position: absolute;
   top: 18px;
   right: 24px;
-  font-family: var(--serif-jp);
+  font-family: var(--font-serif);
   font-size: clamp(96px, 12vw, 156px);
   font-weight: 700;
   line-height: 1;
@@ -744,7 +800,7 @@ progress {
 .beranda-hero-v2__tategaki {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-family: var(--serif-jp);
+  font-family: var(--font-serif);
   font-size: var(--fs-12);
   letter-spacing: 0.22em;
   color: rgba(255, 255, 255, 0.82);
@@ -970,7 +1026,7 @@ progress {
    ========================================================= */
 
 .dk-head-v2 h1 {
-  font-family: var(--serif-jp);
+  font-family: var(--font-serif);
   font-size: clamp(32px, 4.5vw, var(--fs-48));
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -1596,5 +1652,422 @@ button.frc-step-btn.is-next:hover {
     font-size: var(--fs-24);
   }
 }
+
+/* ============================================================================
+   AIZOME DARK MODE (SUMI-AI / 墨藍) — Terverifikasi WCAG AA (R-21, R-25, R-34)
+   ============================================================================ */
+
+:root[data-theme="dark"] {
+  --kon: #0D1B30;
+  --ai-tua: #16375C;
+  --ai: #236796;
+  --ai-teks: #7CC0E8;
+  --mizu: #BCD6E2;
+  --mizu-soft: #1B314A;
+  --tsuki: #0B1320;
+  --kertas-2: #0F1929;
+  --panel: #122033;
+  --garis: #243852;
+  --garis-kontrol: #647E9C;
+  --tinta: #EDF3F8;
+  --tinta-2: #B7C9DA;
+  --teks-redup: #93ABC2;
+  --shu: #C8462B;
+  --shu-teks: #F28B74;
+  --ok: #2A7D65;
+  --ok-teks: #63C7A6;
+  --celup-0: #1A2C42;
+  --celup-1: #234263;
+  --celup-2: #285680;
+  --celup-3: #2F6A9A;
+  --celup-4: #5C9FD1;
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] .washi,
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] .landing-v2 {
+  background-color: var(--tsuki);
+  background-image: none;
+}
+
+:root[data-theme="dark"] .sidebar {
+  background: #08101C;
+  border-right-color: var(--garis);
+}
+
+:root[data-theme="dark"] .topbar {
+  background: rgba(11, 19, 32, 0.92);
+  border-bottom-color: var(--garis);
+}
+
+:root[data-theme="dark"] .mobile-nav {
+  background: var(--panel);
+  border-top-color: var(--garis);
+}
+
+:root[data-theme="dark"] .dye-0,
+:root[data-theme="dark"] .dye-1,
+:root[data-theme="dark"] .dye-2,
+:root[data-theme="dark"] .dye-3 {
+  color: #EDF3F8;
+}
+
+:root[data-theme="dark"] .dye-4 {
+  color: #0B1320;
+}
+
+:root[data-theme="dark"] .pg-head h1,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .section-heading h3,
+:root[data-theme="dark"] .welcome h1,
+:root[data-theme="dark"] .modal h2,
+:root[data-theme="dark"] .pr-kpis strong,
+:root[data-theme="dark"] .pg-stats strong,
+:root[data-theme="dark"] .prof-stat strong,
+:root[data-theme="dark"] .dye-progress-meta strong,
+:root[data-theme="dark"] .landing-hero.landing-hero-v2 .landing-hero-copy h1,
+:root[data-theme="dark"] .mobile-brand {
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .pg-head h1 span,
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .text-button,
+:root[data-theme="dark"] .deck-open,
+:root[data-theme="dark"] .streak,
+:root[data-theme="dark"] .goal,
+:root[data-theme="dark"] .mobile-nav a.active {
+  color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .outline-button {
+  border-color: var(--garis-kontrol);
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .outline-button:hover {
+  background: var(--mizu-soft);
+  border-color: var(--ai-teks);
+  color: #fff;
+}
+
+:root[data-theme="dark"] .outline-button.warn {
+  border-color: var(--shu-teks);
+  color: var(--shu-teks);
+}
+
+:root[data-theme="dark"] .btn-kon {
+  background: var(--ai);
+  border-color: var(--ai);
+  color: #fff;
+}
+
+:root[data-theme="dark"] .btn-kon:hover:not(:disabled) {
+  background: var(--ai-tua);
+  border-color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .pg-tabs button.on,
+:root[data-theme="dark"] .st-seg button.on {
+  background: var(--mizu-soft);
+  color: var(--tinta);
+  box-shadow: inset 0 -2px var(--ai-teks);
+}
+
+:root[data-theme="dark"] .st-seg button {
+  color: var(--tinta-2);
+}
+
+:root[data-theme="dark"] .beranda-deck-row:hover,
+:root[data-theme="dark"] .dk-list-row:hover {
+  background-color: rgba(124, 192, 232, 0.06);
+}
+
+:root[data-theme="dark"] .text-\[var\(--kon\)\],
+:root[data-theme="dark"] .text-\[var\(--ai\)\] {
+  color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .text-\[var\(--shu\)\] {
+  color: var(--shu-teks);
+}
+
+:root[data-theme="dark"] .pr-line .stroke {
+  stroke: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .pr-line .pr-dot {
+  fill: var(--ai-teks);
+  stroke: var(--panel);
+}
+
+:root[data-theme="dark"] .pr-line .pr-dot.is-active {
+  fill: #fff;
+}
+
+:root[data-theme="dark"] .pr-heat i.l0 { background: #1A2C42; }
+:root[data-theme="dark"] .pr-heat i.l1 { background: #234263; }
+:root[data-theme="dark"] .pr-heat i.l2 { background: #2D5C85; }
+:root[data-theme="dark"] .pr-heat i.l3 { background: #3B79AC; }
+:root[data-theme="dark"] .pr-heat i.l4 { background: #7CC0E8; }
+
+:root[data-theme="dark"] .beranda-hero-v2 {
+  border-color: var(--garis);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] :focus-visible {
+  outline-color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .review-card-front,
+:root[data-theme="dark"] .review-complete-content,
+:root[data-theme="dark"] .dd-subdeck-card,
+:root[data-theme="dark"] .dd-table,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .lb-card {
+  background: var(--panel);
+  border-color: var(--garis);
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .review-show {
+  background: var(--ai);
+  color: #fff;
+}
+
+:root[data-theme="dark"] .review-btn {
+  background: var(--panel);
+  border-color: var(--garis-kontrol);
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .review-btn:hover {
+  background: var(--mizu-soft);
+  border-color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .review-hud {
+  background: var(--panel);
+  border-color: var(--garis);
+}
+
+/* Review session compact top HUD */
+.review-hud {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto 16px;
+  padding: 10px 14px;
+  border-radius: var(--r-box);
+  border: 1px solid var(--garis);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.review-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.review-hud-title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--tinta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.review-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: var(--r-box);
+  border: 1px solid var(--garis-kontrol);
+  background: var(--tsuki);
+  color: var(--tinta);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.review-hud-btn:hover:not(:disabled) {
+  border-color: var(--ai);
+  background: var(--mizu-soft);
+}
+
+.review-hud-btn:disabled {
+  opacity: 0.45;
+}
+
+.review-hud-btn.is-on {
+  border-color: var(--ai);
+  background: var(--mizu-soft);
+  color: var(--kon);
+}
+
+:root[data-theme="dark"] .review-hud-btn.is-on {
+  color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .dk-state.new {
+  background: var(--mizu-soft);
+  color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .dk-state.learn {
+  background: color-mix(in srgb, var(--celup-2) 24%, transparent);
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .dk-state.due {
+  background: color-mix(in srgb, var(--shu) 22%, transparent);
+  color: #FF8E78;
+}
+
+:root[data-theme="dark"] .dk-state.known {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  color: var(--ok);
+}
+
+:root[data-theme="dark"] .modal {
+  border: 1px solid var(--garis);
+}
+
+:root[data-theme="dark"] .modal h2 {
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .imp-modal {
+  border: 1px solid var(--garis);
+}
+
+:root[data-theme="dark"] .imp-head {
+  border-bottom-color: var(--garis);
+}
+
+:root[data-theme="dark"] .imp-head h2 span {
+  color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .imp-drop {
+  border-color: var(--garis-kontrol);
+}
+
+:root[data-theme="dark"] .imp-drop:hover,
+:root[data-theme="dark"] .imp-drop.drag {
+  background: var(--mizu-soft);
+}
+
+:root[data-theme="dark"] .auth {
+  background: linear-gradient(180deg, #0A1322 0%, #0D1726 45%, #122033 100%);
+}
+
+:root[data-theme="dark"] .auth-card .brand-copy strong,
+:root[data-theme="dark"] .auth-card h1,
+:root[data-theme="dark"] .auth-card h2 {
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .auth-toggle button,
+:root[data-theme="dark"] .auth-back:hover {
+  color: var(--ai-teks);
+}
+
+:root[data-theme="dark"] .dk-view-toggle,
+:root[data-theme="dark"] .dk-tree-toggle-all {
+  background: var(--panel);
+  border-color: var(--garis-kontrol);
+  color: var(--tinta);
+}
+
+:root[data-theme="dark"] .dk-view-toggle button.on {
+  background: var(--mizu-soft);
+  color: var(--ai-teks);
+}
+
+/* GoRaku hanko BrandMark crisp framing on dark surfaces & landing scroll */
+.goraku-brand-mark {
+  border-radius: 22%;
+  box-shadow: 0 1px 3px rgba(18, 40, 74, 0.18);
+}
+
+.sidebar .goraku-brand-mark,
+.landing-nav .goraku-brand-mark,
+:root[data-theme="dark"] .goraku-brand-mark {
+  box-shadow: 0 0 0 1px rgba(188, 214, 226, 0.24), 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.lnav-seal-svg {
+  transition: transform 280ms var(--nav-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.landing-nav.is-scrolled .lnav-seal-svg {
+  transform: scale(0.94);
+}
+
+.lnav-brand:active .lnav-seal-svg {
+  transform: scale(0.9);
+}
+
+.review-hud-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-12);
+  color: var(--teks-redup);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-hud-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--garis);
+  overflow: hidden;
+}
+
+.review-hud-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--ai);
+  transition: width 220ms ease;
+}
+
+@media (pointer: coarse) {
+  .review-hud-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+}
+
+
 
 

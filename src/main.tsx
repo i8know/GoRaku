@@ -18,8 +18,10 @@ import { isSupabaseConfigured } from './lib/supabase'
 import { setUnauthenticatedScopeLocked } from './lib/userStorageScope'
 import { useToastStore } from './store/useToastStore'
 import { registerAuthScopeChangeHandler, useAuthStore } from './store/useAuthStore'
+import { initAppTheme } from './lib/theme'
 
 installGlobalErrorHandlers()
+initAppTheme()
 // Kunci ruang penyimpanan tanpa akun secara sinkron sejak awal agar data warisan tidak pernah
 // terbaca sebelum login; modul Dexie/SRS/sinkronisasi baru dimuat lazy saat sesi aktif dimulai.
 setUnauthenticatedScopeLocked(isSupabaseConfigured)

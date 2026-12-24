@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Icon, Button, type IconName } from "../ui";
+import { BrandMark, Icon, Button, DyeTile, type IconName } from "../ui";
 import { speakJapanese } from "../lib/tts";
 import { useAuthStore, type AuthStatus } from "../store/useAuthStore";
 import { platform } from "../platform";
-import { DyeTile } from "../ui";
 import { jlptDyeStep } from "../lib/dye";
 import MobileLanding from "../components/MobileLanding";
 
@@ -167,7 +166,7 @@ const FEATURE_TABS = [
     bullets: [
       "Mengurai konjugasi Ichidan, Godan, Adj-i, Suru, dan Kuru beserta validasi tag aturan (v1/v5/adj-i)",
       "Normalisasi bacaan Katakana ke Hiragana otomatis dengan pengelompokan arti & atribusi CC BY-SA 4.0",
-      "Pencarian global instan kapan saja lewat Command Palette (Ctrl+K / ⌘K)",
+      "Pencarian global langsung kapan saja lewat Command Palette (Ctrl+K / ⌘K)",
     ],
   },
   {
@@ -179,7 +178,7 @@ const FEATURE_TABS = [
     badge: "Ekstraksi Kalimat Cerdas",
     title: "Ubah kalimat novel atau dialog manga menjadi flashcard dalam 1 klik",
     description:
-      "Tidak perlu lagi menyalin dan menempel kalimat secara manual. Klik kata yang belum dikenal di dalam novel, sorot balon dialog manga, atau gunakan Studio Teks — kalimat sumber otomatis diekstrak dan kata target ditandai tebal.",
+      "Tidak perlu lagi menyalin dan menempel kalimat secara manual. Klik kata yang belum dikenal di dalam novel, sorot balon dialog manga, atau gunakan Studio Teks, lalu kalimat sumber otomatis diekstrak dan kata target ditandai tebal.",
     bullets: [
       "Ekstraksi kalimat kontekstual berdasarkan tanda baca (。！？) yang menjaga dialog 「...」 dan 『...』 tetap utuh",
       "Penanda duplikat otomatis jika kata (expression + reading) sudah ada di dalam deck tujuan",
@@ -221,7 +220,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Bagaimana cara kerja pemisahan Sub-Deck otomatis saat mengimpor deck Anki (.apkg)?",
-    a: "Ketika Anda mengimpor paket Anki seperti Philia Space atau Core 10K, sistem secara cerdas membaca hierarki tanda '::' serta tag level JLPT (N5–N1) untuk membangun struktur pohon Sub-Deck. Anda cukup menekan deck induk untuk membuka sub-deck dan bebas memilih ingin belajar level N5 terlebih dahulu atau langsung N1.",
+    a: "Ketika Anda mengimpor paket Anki seperti Philia Space atau Core 10K, sistem membaca hierarki tanda '::' serta tag level JLPT (N5–N1) untuk membangun struktur pohon Sub-Deck. Anda cukup menekan deck induk untuk membuka sub-deck dan bebas memilih ingin belajar level N5 terlebih dahulu atau langsung N1.",
   },
   {
     q: "Dari mana saya bisa mendapatkan berkas kamus format Yomitan?",
@@ -401,7 +400,7 @@ function LandingNav({ loggedIn }: { loggedIn: boolean }) {
           setMenuOpen(false);
         }}
       >
-        <span className="lnav-seal" lang="ja" aria-hidden="true">語</span>
+        <BrandMark size={38} className="lnav-seal-svg" />
         <span className="lnav-brand-copy" aria-hidden="true">
           <strong lang="ja">語楽</strong>
           <small>GoRaku</small>
@@ -539,7 +538,10 @@ function DesktopLanding() {
 
   return (
     <div className="landing landing-v2 washi">
-      {/* NAVIGASI ATAS — Floating Pill (Aizome) */}
+      <a href="#main-content" className="skip-link">
+        Lewati ke konten utama
+      </a>
+      {/* NAVIGASI ATAS - Floating Pill (Aizome) */}
       <LandingNav loggedIn={!!user} />
 
       <main id="main-content">
@@ -567,13 +569,13 @@ function DesktopLanding() {
                   className="primary-light no-underline"
                   style={{ padding: "var(--sp-3) var(--sp-5)", fontSize: "var(--fs-16)" }}
                 >
-                  {user ? "Lanjutkan di Dashboard" : "Mulai Belajar Sekarang"}
+                  {user ? "Lanjutkan di Dashboard" : "Buka Ruang Belajar"}
                 </Link>
                 <a
                   href="#eksplorer"
                   className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--kon)] hover:text-[var(--ai)] underline underline-offset-4 py-2"
                 >
-                  Lihat cara kerjanya <Icon name="arrow" size={16} />
+                  Lihat 4 modul inti <Icon name="arrow" size={16} />
                 </a>
               </div>
             </div>
@@ -618,7 +620,7 @@ function DesktopLanding() {
                   type="button"
                   onClick={() => setHeroFurigana((v) => !v)}
                   aria-pressed={heroFurigana}
-                  className="rounded-md border px-2.5 min-h-[32px] inline-flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+                  className="rounded-md border px-2.5 min-h-[36px] max-md:min-h-[44px] inline-flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
                   style={
                     heroFurigana
                       ? {
@@ -649,7 +651,7 @@ function DesktopLanding() {
                       type="button"
                       onClick={() => setHeroTheme(t.id)}
                       aria-pressed={active}
-                      className="rounded-md border px-2.5 min-h-[32px] inline-flex items-center justify-center text-xs font-serif transition-colors cursor-pointer"
+                      className="rounded-md border px-2.5 min-h-[36px] max-md:min-h-[44px] min-w-[36px] max-md:min-w-[44px] inline-flex items-center justify-center text-xs font-serif transition-colors cursor-pointer"
                       style={
                         active
                           ? {
@@ -810,7 +812,7 @@ function DesktopLanding() {
                       onClick={() => speakJapanese(activeToken.reading)}
                       title="Dengarkan pengucapan kata"
                       aria-label={`Dengarkan pengucapan ${activeToken.dictionaryForm}`}
-                      className="min-w-[32px] min-h-[32px] grid place-items-center rounded-[var(--r-sm)] border border-[var(--garis)] bg-[var(--panel)] p-1.5 text-[var(--ai)] hover:bg-[var(--tsuki)] transition-colors cursor-pointer"
+                      className="min-w-[36px] min-h-[36px] max-md:min-w-[44px] max-md:min-h-[44px] grid place-items-center rounded-[var(--r-sm)] border border-[var(--garis-kontrol)] bg-[var(--panel)] p-1.5 text-[var(--ai)] hover:bg-[var(--tsuki)] transition-colors cursor-pointer"
                     >
                       <Icon name="volume" size={14} />
                     </button>
@@ -838,7 +840,7 @@ function DesktopLanding() {
                   <button
                     type="button"
                     onClick={() => speakJapanese(activeToken.sentencePlain)}
-                    className="min-h-[32px] px-2 -my-1 rounded-[var(--r-sm)] text-xs font-bold text-[var(--ai)] hover:bg-[var(--tsuki)] hover:underline inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 normal-case"
+                    className="min-h-[36px] max-md:min-h-[44px] px-2 -my-1 rounded-[var(--r-sm)] text-xs font-bold text-[var(--ai)] hover:bg-[var(--tsuki)] hover:underline inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 normal-case"
                   >
                     <Icon name="volume" size={12} /> Putar Kalimat
                   </button>
@@ -901,7 +903,7 @@ function DesktopLanding() {
               {(["N5", "N4", "N3", "N2", "N1"] as const).map((lvl) => (
                 <div
                   key={lvl}
-                  className="flex flex-col items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-1.5 backdrop-blur-xs"
+                  className="flex flex-col items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2 py-1.5"
                 >
                   <DyeTile step={jlptDyeStep(lvl)} glyph={lvl} size={32} />
                   <span className="text-xs font-mono font-semibold text-white/90">
@@ -1013,11 +1015,11 @@ function DesktopLanding() {
                 </div>
               ) : (
                 <div id="demo-subdeck-rows" className="px-3.5 py-2.5 text-sm text-[var(--tinta-2)] bg-[var(--panel)] flex items-center justify-between gap-2">
-                  <span>Sub-deck disembunyikan — daftar tetap ringkas.</span>
+                  <span>Sub-deck disembunyikan agar daftar tetap ringkas.</span>
                   <button
                     type="button"
                     onClick={() => setDemoParentOpen(true)}
-                    className="min-h-[32px] px-2 text-xs font-bold text-[var(--ai)] hover:underline inline-flex items-center shrink-0 cursor-pointer"
+                    className="min-h-[36px] max-md:min-h-[44px] px-2 text-xs font-bold text-[var(--ai)] hover:underline inline-flex items-center shrink-0 cursor-pointer"
                   >
                     Buka Sub-deck ▾
                   </button>
@@ -1026,7 +1028,7 @@ function DesktopLanding() {
             </div>
 
             {/* Selected Subdeck Quick Detail */}
-            <div className="mt-3 rounded-[var(--r-box)] border border-[var(--garis)] bg-[var(--tsuki)] p-3 flex items-center justify-between gap-3 flex-wrap">
+            <div className="mt-3 pt-3 border-t border-[var(--garis)] flex items-center justify-between gap-3 flex-wrap">
               <div>
                 <span className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--tinta-2)] block">
                   Sub-Deck Terpilih: {activeSubdeck.title} ({activeSubdeck.total} kartu)
@@ -1061,8 +1063,8 @@ function DesktopLanding() {
               </span>
             </div>
 
-            {/* 3 Section Pills */}
-            <div className="grid grid-cols-3 gap-2 mb-3 text-center">
+            {/* 3 Section Breakdown (flat dividers instead of nested boxes) */}
+            <div className="grid grid-cols-3 divide-x divide-[var(--garis)] mb-3 pb-3 border-b border-[var(--garis)] text-center">
               {[
                 { sec: "Bagian 1", jp: "文字・語彙", sub: "Kosakata & Kanji" },
                 { sec: "Bagian 2", jp: "文法・読解", sub: "Tata Bahasa" },
@@ -1070,7 +1072,7 @@ function DesktopLanding() {
               ].map((part) => (
                 <div
                   key={part.sec}
-                  className="rounded-[var(--r-box)] border border-[var(--garis)] bg-[var(--tsuki)] p-2"
+                  className="px-2 py-1"
                 >
                   <small className="block text-xs font-bold uppercase tracking-[0.04em] text-[var(--tinta-2)]">
                     {part.sec}
@@ -1153,11 +1155,10 @@ function DesktopLanding() {
       <section id="eksplorer" className="landing-section">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">EMPAT MODUL &amp; ARSITEKTUR LOKAL</p>
             <h2>Bagaimana setiap modul 語楽 bekerja untukmu?</h2>
           </div>
           <p className="text-sm text-[var(--tinta-2)] max-w-md m-0">
-            Empat modul terhubung dari membaca teks asli hingga pengulangan berjarak FSRS — seluruhnya berjalan lokal di browser.
+            Empat modul terhubung dari membaca teks asli hingga pengulangan berjarak FSRS, seluruhnya berjalan lokal di browser.
           </p>
         </div>
 
@@ -1444,7 +1445,7 @@ function DesktopLanding() {
               ARSITEKTUR &amp; PRIVASI • PENYIMPANAN LOKAL DI PERANGKAT
             </span>
             <span className="text-xs text-[var(--tinta-2)]">
-              Tanpa backend server — bekerja offline &amp; isolasi data pengguna di browser.
+              Tanpa backend server, bekerja offline dengan isolasi data pengguna di browser.
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1494,7 +1495,7 @@ function DesktopLanding() {
             </h2>
           </div>
           <span lang="ja" className="text-xs font-serif text-white/80">
-            継続は力なり — Konsistensi adalah kekuatan
+            継続は力なり: Konsistensi adalah kekuatan
           </span>
         </div>
 
@@ -1528,7 +1529,6 @@ function DesktopLanding() {
           <div className="lg:col-span-7">
             <div className="section-heading" style={{ marginBottom: 14 }}>
               <div>
-                <p className="eyebrow" style={{ margin: "0 0 4px" }}>PERTANYAAN UMUM</p>
                 <h2>Tanya Jawab Seputar 語楽</h2>
               </div>
             </div>
@@ -1587,7 +1587,7 @@ function DesktopLanding() {
                     borderColor: "rgba(188,214,226,0.35)",
                   }}
                 >
-                  <Icon name="cards" size={16} /> Jelajahi Sub-Deck
+                  <Icon name="cards" size={16} /> Lihat Daftar Sub-Deck N5-N1
                 </Link>
               ) : (
                 <a
@@ -1613,7 +1613,7 @@ function DesktopLanding() {
         <div className="max-w-[1200px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="brand" style={{ padding: 0 }}>
-              <span className="brand-mark text-sm" style={{ background: "var(--kon)" }}>語</span>
+              <BrandMark size={32} />
               <span className="brand-copy">
                 <strong className="text-sm">語楽</strong>
                 <small className="text-xs">GORAKU</small>
@@ -1625,18 +1625,18 @@ function DesktopLanding() {
           </div>
 
           <div className="flex items-center gap-x-2 gap-y-1 flex-wrap justify-center text-xs">
-            <Link to="/beranda" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Dashboard</Link>
-            <Link to="/deck" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Koleksi Deck</Link>
-            <Link to="/library" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Perpustakaan</Link>
-            <Link to="/mining" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Sentence Mining</Link>
-            <Link to="/exam" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Ujian JLPT</Link>
-            <Link to="/license" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Atribusi &amp; Lisensi</Link>
-            <Link to="/privasi" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Kebijakan Privasi</Link>
-            <Link to="/syarat" className="inline-flex items-center min-h-[32px] px-2 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Syarat Penggunaan</Link>
+            <Link to="/beranda" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Dashboard</Link>
+            <Link to="/deck" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Koleksi Deck</Link>
+            <Link to="/library" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Perpustakaan</Link>
+            <Link to="/mining" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Sentence Mining</Link>
+            <Link to="/exam" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Ujian JLPT</Link>
+            <Link to="/license" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Atribusi &amp; Lisensi</Link>
+            <Link to="/privasi" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Kebijakan Privasi</Link>
+            <Link to="/syarat" className="inline-flex items-center min-h-[36px] max-md:min-h-[44px] px-2.5 py-1 rounded-md text-[var(--tinta-2)] hover:text-[var(--ai)] hover:bg-[var(--tsuki)] no-underline transition-colors">Syarat Penggunaan</Link>
           </div>
 
           <p className="m-0 text-sm text-[var(--tinta-2)]">
-            © 2026 語楽 (GORAKU) —千里の道も一歩から。
+            © 2026 語楽 (GORAKU) · 千里の道も一歩から。
           </p>
         </div>
       </footer>

@@ -260,9 +260,8 @@ export default function ReaderPopup({
         left: "0px",
         right: "0px",
         bottom: "0px",
-        maxHeight: "76dvh",
+        maxHeight: "78dvh",
         borderRadius: "18px 18px 0 0",
-        paddingBottom: "env(safe-area-inset-bottom)",
       };
     }
 
@@ -317,14 +316,14 @@ export default function ReaderPopup({
           <span
             className="text-[11px] font-mono px-2 py-0.5 rounded font-semibold"
             style={{
-              background: "rgba(38, 72, 122, 0.12)",
-              color: "var(--ai)",
+              background: "var(--mizu-soft)",
+              color: "var(--ai-teks)",
             }}
           >
             {matchedText}
           </span>
           {rubyHint && (
-            <span className="text-[11px]" style={{ color: "var(--tinta-2)" }}>
+            <span className="text-[11px]" style={{ color: "var(--teks-redup)" }}>
               (furigana teks: {rubyHint})
             </span>
           )}
@@ -333,7 +332,8 @@ export default function ReaderPopup({
         <button
           type="button"
           onClick={onClose}
-          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-black/5 cursor-pointer"
+          aria-label="Tutup popup kamus"
+          className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] rounded-lg flex items-center justify-center hover:bg-[var(--mizu-soft)] cursor-pointer"
           title="Tutup (Esc)"
         >
           <Icon name="close" size={16} />
@@ -382,16 +382,16 @@ export default function ReaderPopup({
                       key={`${item.expression}-${item.reading}-${idx}`}
                       type="button"
                       onClick={() => setSelectedIndex(idx)}
-                      className="px-2.5 py-1 rounded-lg border text-[12px] font-medium shrink-0 flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 min-h-[34px] rounded-lg border text-[12px] font-medium shrink-0 flex items-center gap-1 cursor-pointer"
                       style={{
                         borderColor:
-                          selectedIndex === idx ? "var(--ai)" : "var(--garis)",
+                          selectedIndex === idx ? "var(--ai)" : "var(--garis-kontrol)",
                         background:
                           selectedIndex === idx
-                            ? "rgba(38, 72, 122, 0.12)"
+                            ? "var(--mizu-soft)"
                             : "var(--panel)",
                         color:
-                          selectedIndex === idx ? "var(--kon)" : "var(--tinta)",
+                          selectedIndex === idx ? "var(--ai-teks)" : "var(--tinta)",
                       }}
                     >
                       <span lang="ja">{item.expression}</span>
@@ -418,7 +418,7 @@ export default function ReaderPopup({
                         activeItem.reading !== activeItem.expression && (
                           <div
                             className="text-[12px] font-medium mb-0.5"
-                            style={{ color: "var(--ai)" }}
+                            style={{ color: "var(--ai-teks)" }}
                           >
                             {activeItem.reading}
                           </div>
@@ -437,14 +437,15 @@ export default function ReaderPopup({
                           activeItem.reading || activeItem.expression,
                         )
                       }
+                      aria-label={`Dengarkan pengucapan ${activeItem.expression}`}
                       title="Dengarkan pengucapan kata"
-                      className="w-7 h-7 rounded-lg border flex items-center justify-center hover:bg-black/5 cursor-pointer"
+                      className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] rounded-lg border flex items-center justify-center hover:bg-[var(--mizu-soft)] cursor-pointer"
                       style={{
-                        borderColor: "var(--garis)",
-                        color: "var(--ai)",
+                        borderColor: "var(--garis-kontrol)",
+                        color: "var(--ai-teks)",
                       }}
                     >
-                      <Icon name="volume" size={14} />
+                      <Icon name="volume" size={15} />
                     </button>
                   </div>
 
@@ -453,18 +454,18 @@ export default function ReaderPopup({
                     <span
                       className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
                       style={{
-                        background: "rgba(42, 111, 91, 0.15)",
+                        background: "color-mix(in srgb, var(--ok) 16%, transparent)",
                         color: "var(--ok)",
                       }}
                     >
-                      ✓ Sudah ditambahkan
+                      Sudah ditambahkan
                     </span>
                   ) : isAlreadyInDeck ? (
                     <span
                       className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
                       style={{
-                        background: "rgba(38, 72, 122, 0.12)",
-                        color: "var(--kon)",
+                        background: "var(--mizu-soft)",
+                        color: "var(--ai-teks)",
                       }}
                     >
                       Sudah ada di deck
@@ -478,8 +479,8 @@ export default function ReaderPopup({
                     <span
                       className="px-2 py-0.5 rounded text-[11px] font-medium"
                       style={{
-                        background: "rgba(38, 72, 122, 0.1)",
-                        color: "var(--ai)",
+                        background: "var(--mizu-soft)",
+                        color: "var(--ai-teks)",
                       }}
                     >
                       {matchedText} ← {activeItem.deinflectReasons.join(" ← ")}
@@ -488,10 +489,11 @@ export default function ReaderPopup({
                   {activeItem.tags.slice(0, 6).map((t) => (
                     <span
                       key={t}
-                      className="px-1.5 py-0.5 rounded text-[10.5px] font-mono"
+                      className="px-1.5 py-0.5 rounded text-[10.5px] font-mono border"
                       style={{
-                        background: "rgba(16, 33, 58, 0.06)",
-                        color: "var(--tinta-2)",
+                        background: "var(--tsuki)",
+                        borderColor: "var(--garis)",
+                        color: "var(--teks-redup)",
                       }}
                     >
                       {t}
@@ -555,18 +557,19 @@ export default function ReaderPopup({
                       <button
                         type="button"
                         onClick={() => speakJapanese(customSentenceHtml)}
+                        aria-label="Dengarkan kalimat sumber"
                         title="Dengarkan kalimat sumber"
-                        className="p-1 rounded hover:bg-black/5 cursor-pointer"
-                        style={{ color: "var(--ai)" }}
+                        className="min-w-[32px] min-h-[32px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-lg hover:bg-[var(--mizu-soft)] cursor-pointer"
+                        style={{ color: "var(--ai-teks)" }}
                       >
-                        <Icon name="volume" size={13} />
+                        <Icon name="volume" size={14} />
                       </button>
                     </div>
                     <button
                       type="button"
                       onClick={() => setEditingFields((v) => !v)}
                       className="text-[11.5px] underline font-medium cursor-pointer"
-                      style={{ color: "var(--ai)" }}
+                      style={{ color: "var(--ai-teks)" }}
                     >
                       {editingFields ? "Selesai Edit" : "Edit Kartu"}
                     </button>
@@ -574,10 +577,13 @@ export default function ReaderPopup({
 
                   {/* Pilihan kalimat jika gelembung memuat lebih dari satu kalimat */}
                   {candidateSentences && candidateSentences.length > 1 && (
-                    <div className="space-y-1.5 pt-1 border-t border-black/5">
+                    <div
+                      className="space-y-1.5 pt-1 border-t"
+                      style={{ borderColor: "var(--garis)" }}
+                    >
                       <span
                         className="text-[11px] font-semibold block"
-                        style={{ color: "var(--tinta-2)" }}
+                        style={{ color: "var(--teks-redup)" }}
                       >
                         Pilih Kalimat dari Gelembung Dialog:
                       </span>
@@ -598,12 +604,12 @@ export default function ReaderPopup({
                               style={{
                                 borderColor: isSelected
                                   ? "var(--ai)"
-                                  : "var(--garis)",
+                                  : "var(--garis-kontrol)",
                                 background: isSelected
-                                  ? "rgba(38, 72, 122, 0.12)"
+                                  ? "var(--mizu-soft)"
                                   : "var(--tsuki)",
                                 color: isSelected
-                                  ? "var(--kon)"
+                                  ? "var(--ai-teks)"
                                   : "var(--tinta)",
                                 fontWeight: isSelected ? 600 : 400,
                               }}
@@ -717,7 +723,13 @@ export default function ReaderPopup({
                     </div>
 
                     {includeBubbleImage && (
-                      <div className="max-h-36 overflow-hidden rounded-lg border border-black/10 bg-black/5 flex items-center justify-center p-1.5">
+                      <div
+                        className="max-h-36 overflow-hidden rounded-lg border flex items-center justify-center p-1.5"
+                        style={{
+                          borderColor: "var(--garis)",
+                          background: "var(--tsuki)",
+                        }}
+                      >
                         {bubbleImgError ? (
                           <p
                             className="text-[11px] m-0 py-2 px-3 text-center"
@@ -744,22 +756,25 @@ export default function ReaderPopup({
         )}
       </div>
 
-      {/* Footer: Pemilih Deck & Tombol Tambah ke Deck */}
+      {/* Footer: Pemilih Deck & Tombol Tambah ke Deck (Sticky Bottom Bar) */}
       {activeItem && (
         <div
-          className="px-4 py-2.5 border-t flex items-center justify-between gap-2.5 shrink-0"
+          className="sticky bottom-0 z-10 px-4 py-3 border-t flex items-center justify-between gap-2.5 shrink-0"
           style={{
             background: "var(--tsuki)",
             borderColor: "var(--garis)",
+            paddingBottom: isMobileSheet
+              ? "max(12px, env(safe-area-inset-bottom))"
+              : undefined,
           }}
         >
           <select
             value={selectedDeckId}
             onChange={(e) => setSelectedDeckId(e.target.value)}
             aria-label="Pilih deck tujuan"
-            className="px-2.5 py-1.5 rounded-xl border text-[12px] font-medium max-w-[180px] truncate"
+            className="px-2.5 py-2 min-h-[38px] max-sm:min-h-[44px] rounded-xl border text-[12px] font-medium flex-1 min-w-0 truncate"
             style={{
-              borderColor: "var(--garis)",
+              borderColor: "var(--garis-kontrol)",
               background: "var(--panel)",
               color: "var(--tinta)",
             }}
@@ -775,7 +790,7 @@ export default function ReaderPopup({
             type="button"
             disabled={saving || isJustAdded}
             onClick={() => void handleAddToDeck()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[12.5px] font-semibold text-white transition-opacity disabled:opacity-65 cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] max-sm:min-h-[44px] rounded-xl text-[12.5px] font-semibold text-white transition-opacity disabled:opacity-65 cursor-pointer shrink-0"
             style={{
               background: isJustAdded ? "var(--ok)" : "var(--kon)",
             }}

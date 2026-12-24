@@ -219,7 +219,7 @@ export async function syncNow(options: { manual?: boolean; pushOnly?: boolean } 
           useToastStore
             .getState()
             .notify(
-              "Sesi akun telah berakhir atau dicabut dari perangkat lain. Data lokal tetap aman — silakan masuk kembali.",
+              "Sesi akun telah berakhir atau dicabut dari perangkat lain. Data lokal tetap aman, silakan masuk kembali.",
             );
           await useAuthStore.getState().handleRevokedSession();
         } else if (err.kind === "rls" || err.kind === "fatal") {

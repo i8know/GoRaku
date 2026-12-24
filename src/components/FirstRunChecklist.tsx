@@ -206,8 +206,8 @@ export default function FirstRunChecklist({
                 onClick={step.onAction}
                 aria-label={
                   step.done
-                    ? `${step.title} (Selesai) — ${step.cta}`
-                    : `${step.title} — ${step.cta}`
+                    ? `${step.title} (Selesai): ${step.cta}`
+                    : `${step.title}: ${step.cta}`
                 }
               >
                 {step.cta}

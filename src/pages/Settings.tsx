@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Icon, Button, PageHead, Toggle } from "../ui";
+import { Icon, Button, PageHead, Tabs, Toggle } from "../ui";
 import { platform } from "../platform";
+import { useAppTheme } from "../lib/theme";
 import SignOutButton, { createSignOutFlowHandler } from "../components/SignOutButton";
 import { deriveSyncPresentation } from "../components/SyncStatusBadge";
 import { useOnlineStatus } from "../components/layout/useOnlineStatus";
@@ -69,9 +70,20 @@ function formatSyncTimestamp(ts: number | null): string {
 
 const DictionaryManagerModal = lazy(() => import("../components/DictionaryManagerModal"));
 
+const SETTINGS_CATEGORIES = [
+  "Semua",
+  "Profil & Akun",
+  "Belajar & Tampilan",
+  "Sinkronisasi & Media",
+  "Kamus & Data",
+] as const;
+type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number];
+
 export default function SettingsPage({ notify }: { notify: (m: string) => void }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [activeCategory, setActiveCategory] = useState<SettingsCategory>("Semua");
+  const [appTheme, setAppTheme] = useAppTheme();
   const user = useAppStore((s) => s.user);
   const updateUser = useAppStore((s) => s.updateUser);
   const authUser = useAuthStore((s) => s.user);
@@ -124,6 +136,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
       (location.hash === "#sinkronisasi" || location.hash === "#penyimpanan-media") &&
       typeof document !== "undefined"
     ) {
+      setActiveCategory("Semua");
       document
         .getElementById(location.hash.slice(1))
         ?.scrollIntoView({ behavior: "auto", block: "start" });
@@ -303,15 +316,23 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
     notify("Pengaturan disimpan");
   };
 
+  const showCat = (cat: Exclude<SettingsCategory, "Semua">) =>
+    activeCategory === "Semua" || activeCategory === cat;
+
   return (
     <>
-      <PageHead eyebrow="PREFERENSI" title="Pengaturan" accent="設定" copy="Atur ritme belajar, tampilan kartu, dan pengingat sesuai caramu.">
+      <PageHead eyebrow="PREFERENSI" title="Pengaturan" accent="設定" copy="Atur ritme belajar, tampilan kartu, tema aplikasi, dan sinkronisasi sesuai caramu.">
         <Button className="pg-primary" disabled={saving} onClick={() => void handleSave()}>
           <Icon name="check" size={17} /> {saving ? "Menyimpan…" : "Simpan perubahan"}
         </Button>
       </PageHead>
 
+      <div className="mb-5">
+        <Tabs items={SETTINGS_CATEGORIES} value={activeCategory} onChange={setActiveCategory} />
+      </div>
+
       <div className="st-grid">
+        {showCat("Profil & Akun") && (
         <section className="st-card">
           <div className="st-title"><span><Icon name="user" size={18} /></span><div><h2>Profil</h2><p>Identitas dan target belajarmu</p></div></div>
           <div className="st-profile"><div className="avatar st-avatar">{(name.trim() || "P").charAt(0).toUpperCase()}</div><div><strong>{name.trim() || "Pelajar"}</strong><small>Target {level} • {authUser?.email || user?.email || "Akun GoRaku"}</small></div></div>
@@ -320,7 +341,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <select value={level} onChange={(e) => setLevel(e.target.value)}>{["N5", "N4", "N3", "N2", "N1"].map((l) => <option key={l}>{l}</option>)}</select>
           </label>
         </section>
+        )}
 
+        {showCat("Profil & Akun") && (
         <section className="st-card" aria-labelledby="settings-account-heading">
           <div className="st-title">
             <span><Icon name="lock" size={18} /></span>
@@ -436,7 +459,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             Data belajarmu tetap tersimpan lokal di perangkat ini dan disinkronkan ke akunmu secara otomatis saat terhubung.
           </p>
         </section>
+        )}
 
+        {showCat("Sinkronisasi & Media") && (
         <section className="st-card" id="sinkronisasi" aria-labelledby="settings-sync-heading">
           <div className="st-title">
             <span><Icon name="refresh" size={18} /></span>
@@ -520,7 +545,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
                 <div className="sync-quarantine" aria-label="Daftar perubahan yang perlu ditinjau">
                   <p className="sync-quarantine-head">
                     <Icon name="alert" size={14} />{" "}
-                    <strong>{syncQuarantined.length} perubahan ditolak server</strong> — data lain tetap tersinkron.
+                    <strong>{syncQuarantined.length} perubahan ditolak server</strong>, data lain tetap tersinkron.
                   </p>
                   <ul className="sync-quarantine-list">
                     {syncQuarantined.map((row) => (
@@ -569,7 +594,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             </>
           )}
         </section>
+        )}
 
+        {showCat("Sinkronisasi & Media") && (
         <section className="st-card" id="penyimpanan-media" aria-labelledby="settings-media-storage-heading">
           <div className="st-title">
             <span><Icon name="volume" size={18} /></span>
@@ -835,7 +862,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             </>
           )}
         </section>
+        )}
 
+        {showCat("Kamus & Data") && (
         <section className="st-card" id="penyimpanan-lokal" aria-labelledby="settings-local-storage-heading">
           <div className="st-title">
             <span><Icon name="deck" size={18} /></span>
@@ -903,7 +932,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <span className="st-storage-val">
               {localStorageSummary
                 ? `${localStorageSummary.cardMedia.count.toLocaleString("id-ID")} berkas · ${formatBytes(localStorageSummary.cardMedia.bytes)}`
-                : "—"}
+                : "Belum dimuat"}
             </span>
           </div>
 
@@ -915,7 +944,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <span className="st-storage-val">
               {localStorageSummary
                 ? `${localStorageSummary.novels.count.toLocaleString("id-ID")} buku · ${formatBytes(localStorageSummary.novels.bytes)}`
-                : "—"}
+                : "Belum dimuat"}
             </span>
           </div>
 
@@ -931,7 +960,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <span className="st-storage-val">
               {localStorageSummary
                 ? `${localStorageSummary.manga.pagesCount.toLocaleString("id-ID")} halaman · ${formatBytes(localStorageSummary.manga.bytes)}`
-                : "—"}
+                : "Belum dimuat"}
             </span>
           </div>
 
@@ -947,13 +976,13 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             <span className="st-storage-val">
               {localStorageSummary
                 ? `${localStorageSummary.dictionaries.count.toLocaleString("id-ID")} kamus · ${localStorageSummary.dictionaries.estimated ? "~" : ""}${formatBytes(localStorageSummary.dictionaries.bytes)}`
-                : "—"}
+                : "Belum dimuat"}
             </span>
           </div>
 
           <div className="st-row">
             <p className="st-note" style={{ margin: 0 }}>
-              Buku, manga, dan kamus tidak disinkronkan ke server — impor ulang berkasnya jika kamu berpindah ke perangkat baru.
+              Buku, manga, dan kamus tidak disinkronkan ke server, jadi impor ulang berkasnya jika kamu berpindah ke perangkat baru.
             </p>
             <Button
               className="outline-button"
@@ -964,7 +993,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             </Button>
           </div>
         </section>
+        )}
 
+        {showCat("Belajar & Tampilan") && (
         <section className="st-card">
           <div className="st-title"><span><Icon name="target" size={18} /></span><div><h2>Ritme belajar</h2><p>Batas harian agar tetap konsisten</p></div></div>
           <div className="st-range"><div><span>Kartu baru per hari</span><b>{newCards}</b></div><input type="range" min={1} max={50} step={1} value={newCards} onChange={(e) => setNewCards(+e.target.value)} aria-label="Kartu baru per hari" /></div>
@@ -986,9 +1017,32 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
           <p className="st-note">Target retensi lebih tinggi menjadwalkan review lebih sering agar hafalan lebih kuat.</p>
           <p className="st-note">Estimasi waktu: sekitar <strong>{Math.round((newCards * 1.2 + maxReview * 0.18) / 5) * 5} menit</strong> per hari.</p>
         </section>
+        )}
 
+        {showCat("Belajar & Tampilan") && (
         <section className="st-card">
-          <div className="st-title"><span><Icon name="cards" size={18} /></span><div><h2>Tampilan kartu</h2><p>Bagaimana kartu ditampilkan</p></div></div>
+          <div className="st-title"><span><Icon name="cards" size={18} /></span><div><h2>Tampilan &amp; Tema</h2><p>Tema antarmuka dan tampilan kartu</p></div></div>
+          <div className="st-row"><div><strong>Tema aplikasi</strong><small>Washi terang untuk siang, Sumi-Ai gelap untuk malam</small></div>
+            <div className="st-seg" role="group" aria-label="Tema aplikasi">
+              {([
+                { id: "light", label: "Washi" },
+                { id: "dark", label: "Sumi-Ai" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={appTheme === opt.id}
+                  className={appTheme === opt.id ? "on" : ""}
+                  onClick={() => {
+                    setAppTheme(opt.id);
+                    notify(opt.id === "dark" ? "Tema Sumi-Ai (gelap) diaktifkan" : "Tema Washi (terang) diaktifkan");
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="st-row"><div><strong>Tampilkan furigana</strong><small>Bacaan hiragana di atas kanji</small></div><Toggle on={furi} onChange={setFuri} label="Furigana" /></div>
           <div className="st-row"><div><strong>Putar audio otomatis</strong><small>Saat kartu dibalik</small></div><Toggle on={audio} onChange={setAudio} label="Audio otomatis" /></div>
           <div className="st-row"><div><strong>Tampilkan romaji</strong><small>Untuk pemula</small></div><Toggle on={romaji} onChange={setRomaji} label="Romaji" /></div>
@@ -1000,7 +1054,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             </div>
           </div>
         </section>
+        )}
 
+        {showCat("Belajar & Tampilan") && (
         <section className="st-card" id="pengingat-belajar" aria-labelledby="settings-reminder-heading">
           <div className="st-title">
             <span><Icon name="bell" size={18} /></span>
@@ -1081,7 +1137,9 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
           )}
           <div className="st-row"><div><strong>Ringkasan mingguan</strong><small>Dikirim setiap hari Minggu</small></div><Toggle on={weekly} onChange={setWeekly} label="Ringkasan mingguan" /></div>
         </section>
+        )}
 
+        {showCat("Kamus & Data") && (
         <section className="st-card st-danger">
           <div className="st-title"><span><Icon name="upload" size={18} /></span><div><h2>Data &amp; Kamus</h2><p>Kelola kamus lokal, koleksi deck, dan riwayat belajarmu</p></div></div>
           <p className="st-note">Data belajar disimpan di peramban ini (localStorage &amp; IndexedDB). Ekspor jadwal secara berkala agar progres tidak hilang saat data situs dibersihkan.</p>
@@ -1135,6 +1193,7 @@ export default function SettingsPage({ notify }: { notify: (m: string) => void }
             )}
           </div>
         </section>
+        )}
       </div>
 
       {dictModalOpen && (

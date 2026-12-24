@@ -387,7 +387,7 @@ export function getPasswordStrength(password: string): PasswordStrengthInfo {
   if (criteria >= 2) {
     return { score: 2, label: "Cukup", valid: true };
   }
-  return { score: 1, label: "Lemah — tambahkan angka atau huruf besar", valid: true };
+  return { score: 1, label: "Lemah: tambahkan angka atau huruf besar", valid: true };
 }
 
 export function formatSupabaseAuthError(err: unknown): string {

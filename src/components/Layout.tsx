@@ -2,14 +2,21 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, Link, useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import PageTransition, { FrozenOutlet } from "./PageTransition";
-import { Icon, Button } from "../ui";
+import { BrandMark, Icon, Button } from "../ui";
 import { useAppStore } from "../store/useAppStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useToastStore } from "../store/useToastStore";
 import { platform } from "../platform";
 import { reviewedToday, useReviewStore, useReviewStoreHydrated } from "../store/useReviewStore";
 import { liveDeckStats } from "../lib/deckStats";
+import { deckDexie, type ReviewLogEntry } from "../lib/deckDb";
+import {
+  buildDailyReviewCounts,
+  computeCurrentWeekDays,
+  computeStreaks,
+} from "../core/progressStats";
 import { listDictionaries, type DictionaryRecord } from "../lib/lexiconDb";
+import { useAppTheme } from "../lib/theme";
 import { listNovels } from "../lib/bookStorage";
 import { isMangaBook } from "../lib/bookUtils";
 import { speakJapanese } from "../lib/tts";
@@ -99,6 +106,7 @@ export default function ProtectedLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dictModalOpen, setDictModalOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [appTheme, , toggleTheme] = useAppTheme();
   const [notifRead, setNotifRead] = useState(false);
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [showTranslation, setShowTranslation] = useState(false);
@@ -107,7 +115,9 @@ export default function ProtectedLayout() {
   const [dictionaries, setDictionaries] = useState<DictionaryRecord[]>([]);
   const [booksCount, setBooksCount] = useState(0);
   const [recentBook, setRecentBook] = useState<RecentBookSummary | null>(null);
+  const [reviewLogs, setReviewLogs] = useState<Pick<ReviewLogEntry, "reviewedAt">[]>([]);
   const notifRef = useRef<HTMLDivElement | null>(null);
+  const notifBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const isFocusRoute = useMemo(() => {
     return (
@@ -169,7 +179,19 @@ export default function ProtectedLayout() {
   const dailyGoalTarget = Math.max(1, todayReviewedCount + totalDue);
   const dailyGoalPct = Math.min(100, Math.round((todayReviewedCount / dailyGoalTarget) * 100));
   const todayDayOfWeek = (new Date().getDay() + 6) % 7;
-  const streakDays = Math.max(1, todayReviewedCount > 0 ? 12 : 11);
+  const dailyReviewCounts = useMemo(
+    () => buildDailyReviewCounts(reviewLogs, activity, settings.dayStartHour),
+    [reviewLogs, activity, settings.dayStartHour],
+  );
+  const streakSummary = useMemo(
+    () => computeStreaks(dailyReviewCounts, Date.now(), settings.dayStartHour),
+    [dailyReviewCounts, settings.dayStartHour],
+  );
+  const weekDays = useMemo(
+    () => computeCurrentWeekDays(dailyReviewCounts, Date.now(), settings.dayStartHour),
+    [dailyReviewCounts, settings.dayStartHour],
+  );
+  const streakDays = streakSummary.current;
 
   const handleSpeakQuote = (text: string) => {
     setIsSpeakingQuote(true);
@@ -226,14 +248,47 @@ export default function ProtectedLayout() {
   });
 
   useEffect(() => {
+    let alive = true;
+    const refreshLogs = () => {
+      void deckDexie.reviewLogs
+        .toArray()
+        .then((rows) => {
+          if (alive) setReviewLogs(rows.map((r) => ({ reviewedAt: r.reviewedAt })));
+        })
+        .catch(() => {
+          if (alive) setReviewLogs([]);
+        });
+    };
+    refreshLogs();
+    const unsubLifecycle = platform.lifecycle.subscribe((event) => {
+      if (event.type === "foreground") refreshLogs();
+    });
+    return () => {
+      alive = false;
+      unsubLifecycle();
+    };
+  }, [activity, location.pathname]);
+
+  useEffect(() => {
     if (!notifOpen) return;
     const onOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setNotifOpen(false);
+        notifBtnRef.current?.focus();
+      }
+    };
     window.addEventListener("mousedown", onOutside);
-    return () => window.removeEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [notifOpen]);
 
   const {
@@ -286,12 +341,16 @@ export default function ProtectedLayout() {
 
   return (
     <div className={`app-shell is-rail ${effectiveCollapsed ? "is-collapsed" : ""}`}>
+      <a href="#main-content" className="skip-link">
+        Lewati ke konten utama
+      </a>
       <DesktopSidebar
         navItems={desktopItems}
         active={activeLabel}
         effectiveCollapsed={effectiveCollapsed}
         streakDays={streakDays}
         todayDayOfWeek={todayDayOfWeek}
+        weekDays={weekDays}
         todayReviewedCount={todayReviewedCount}
         dailyGoalTarget={dailyGoalTarget}
         dailyGoalPct={dailyGoalPct}
@@ -320,11 +379,11 @@ export default function ProtectedLayout() {
         onNextQuote={handleNextQuote}
       />
 
-      <main className="main">
+      <main id="main-content" className="main">
         <header className="topbar">
           <div className="mobile-brand">
             <Link to="/beranda" className="flex items-center gap-2 text-inherit no-underline">
-              <span>語</span>
+              <BrandMark size={30} />
               <strong className="whitespace-nowrap">語楽</strong>
             </Link>
           </div>
@@ -344,6 +403,16 @@ export default function ProtectedLayout() {
 
           <div className="top-actions">
             <SyncStatusBadge variant="topbar" />
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => toggleTheme()}
+              aria-label={appTheme === "dark" ? "Ganti ke tema terang (Washi)" : "Ganti ke tema gelap (Sumi-Ai)"}
+              aria-pressed={appTheme === "dark"}
+              title={appTheme === "dark" ? "Tema terang (Washi)" : "Tema gelap (Sumi-Ai)"}
+            >
+              <Icon name={appTheme === "dark" ? "sun" : "moon"} size={18} />
+            </button>
             {totalDue > 0 && (
               <button
                 type="button"
@@ -358,17 +427,26 @@ export default function ProtectedLayout() {
             )}
 
             <div className="relative" ref={notifRef}>
-              <Button
+              <button
+                ref={notifBtnRef}
+                type="button"
                 className="icon-button"
-                ariaLabel="Notifikasi"
+                aria-label="Notifikasi"
+                aria-expanded={notifOpen}
+                aria-controls="topbar-notif-popover"
                 onClick={() => setNotifOpen((v) => !v)}
               >
                 <Icon name="bell" size={19} />
                 {hasUnreadNotif && <i />}
-              </Button>
+              </button>
 
               {notifOpen && (
-                <div className="notif-popover absolute right-0 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--garis)] bg-[var(--panel)] shadow-xl p-4 z-50 animate-[modal-in_0.16s_ease]">
+                <div
+                  id="topbar-notif-popover"
+                  role="region"
+                  aria-label="Notifikasi Belajar"
+                  className="notif-popover absolute right-0 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--garis)] bg-[var(--panel)] shadow-xl p-4 z-50 animate-[modal-in_0.16s_ease]"
+                >
                   <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[var(--garis)]">
                     <strong className="text-xs font-bold text-[var(--tinta)]">
                       Notifikasi Belajar

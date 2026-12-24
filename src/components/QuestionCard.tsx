@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { QuestionItem } from "../core/questionPack";
 import { renderQuestionPrompt } from "./jlpt/furiganaHelper";
 
@@ -19,7 +19,7 @@ export default function QuestionCard({
   showFurigana,
   onToggleFurigana,
   onAnswer,
-  userAnswer: controlledAnswer
+  userAnswer: controlledAnswer,
 }: QuestionCardProps) {
   const [internalAnswer, setInternalAnswer] = useState<number | null>(null);
   const selectedIndex = controlledAnswer !== undefined ? controlledAnswer : internalAnswer;
@@ -32,10 +32,9 @@ export default function QuestionCard({
     onAnswer?.(isCorrect, idx);
   };
 
-  // Render teks prompt dengan dukungan ruby & garis bawah (sudah disanitasi)
   const renderPrompt = () => (
     <div
-      className="text-2xl font-medium tracking-wide leading-relaxed text-zinc-900 dark:text-zinc-100"
+      className="text-2xl font-medium tracking-wide leading-relaxed text-[var(--tinta)] [font-family:var(--font-serif)]"
       dangerouslySetInnerHTML={{ __html: renderQuestionPrompt(question, showFurigana) }}
     />
   );
@@ -44,32 +43,32 @@ export default function QuestionCard({
     G1_KANJI_READING: "Membaca Kanji (G1)",
     G2_KANJI_WRITING: "Penulisan Kanji (G2)",
     G3_PARTICLES: "Partikel Tata Bahasa (G3)",
-    G4_CONTEXT_VOCAB: "Kosakata Konteks (G4)"
+    G4_CONTEXT_VOCAB: "Kosakata Konteks (G4)",
   };
 
   const instructionLabels: Record<string, string> = {
     G1_KANJI_READING: "Pilihlah cara baca yang benar untuk kata yang bergaris bawah:",
     G2_KANJI_WRITING: "Pilihlah bentuk kanji yang tepat untuk kata yang bergaris bawah:",
     G3_PARTICLES: "Pilihlah partikel yang paling tepat untuk melengkapi bagian rumpang:",
-    G4_CONTEXT_VOCAB: "Pilihlah kata yang paling tepat sesuai konteks kalimat:"
+    G4_CONTEXT_VOCAB: "Pilihlah kata yang paling tepat sesuai konteks kalimat:",
   };
 
   const optionLabels = ["1", "2", "3", "4"];
 
   return (
-    <div className="w-full max-w-2xl mx-auto bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-6 md:p-8 transition-all">
+    <div className="w-full max-w-2xl mx-auto bg-[var(--panel)] rounded-[var(--r-box)] border border-[var(--garis)] p-6 md:p-8 transition-colors">
       {/* Header bar */}
-      <div className="flex items-center justify-between pb-4 mb-6 border-b border-zinc-100 dark:border-zinc-800">
+      <div className="flex items-center justify-between pb-4 mb-6 border-b border-[var(--garis)] gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+          <span className="px-2.5 py-1 text-xs font-semibold rounded-[var(--r-pill)] bg-[var(--mizu-soft)] text-[var(--kon)]">
             JLPT {question.level} • {typeLabels[question.type] || question.type}
           </span>
           {question.review.status === "draft" && (
-            <span className="px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800">
+            <span className="px-2 py-0.5 text-xs font-semibold rounded-[var(--r-sm)] bg-[var(--tsuki)] text-[var(--tinta-2)] border border-[var(--garis)]">
               Draf
             </span>
           )}
-          <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+          <span className="text-xs text-[var(--teks-redup)] font-medium">
             {`Soal ${questionNumber} dari ${totalQuestions}`}
           </span>
         </div>
@@ -79,10 +78,11 @@ export default function QuestionCard({
           <button
             type="button"
             onClick={onToggleFurigana}
-            className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-lg transition-colors border ${
+            aria-pressed={showFurigana}
+            className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-[var(--r-box)] transition-colors border ${
               showFurigana
-                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent"
-                : "bg-zinc-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                ? "bg-[var(--kon)] text-white border-[var(--kon)]"
+                : "bg-[var(--tsuki)] text-[var(--tinta)] border-[var(--garis-kontrol)] hover:border-[var(--ai)]"
             }`}
             title="Sembunyikan atau tampilkan furigana pada kalimat"
           >
@@ -93,8 +93,8 @@ export default function QuestionCard({
       </div>
 
       {/* Konten Prompt Kalimat */}
-      <div className="mb-8 p-4 bg-zinc-50/70 dark:bg-zinc-800/40 rounded-xl border border-zinc-100 dark:border-zinc-800/80">
-        <div className="text-xs text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-wider font-semibold">
+      <div className="mb-8 p-4 bg-[var(--tsuki)] rounded-[var(--r-box)] border border-[var(--garis)]">
+        <div className="text-xs text-[var(--tinta-2)] mb-2 font-semibold">
           {instructionLabels[question.type] || "Pilihlah jawaban yang paling tepat:"}
         </div>
         {renderPrompt()}
@@ -104,20 +104,20 @@ export default function QuestionCard({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
         {question.options.map((opt, idx) => {
           let btnStyle =
-            "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-850 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-50/40 dark:hover:bg-amber-950/20";
-          let badgeStyle = "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300";
+            "border-[var(--garis-kontrol)] bg-[var(--panel)] text-[var(--tinta)] hover:border-[var(--ai)] hover:bg-[var(--tsuki)]";
+          let badgeStyle = "bg-[var(--tsuki)] text-[var(--tinta-2)]";
 
           if (hasAnswered) {
             if (idx === question.correctIndex) {
               btnStyle =
-                "border-emerald-500 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 ring-2 ring-emerald-500/30";
-              badgeStyle = "bg-emerald-500 text-white";
+                "border-[var(--ok)] bg-[var(--mizu-soft)] text-[var(--tinta)] ring-2 ring-[var(--ok)]/30";
+              badgeStyle = "bg-[var(--ok)] text-white";
             } else if (idx === selectedIndex) {
               btnStyle =
-                "border-rose-500 dark:border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100";
-              badgeStyle = "bg-rose-500 text-white";
+                "border-[var(--shu)] bg-[rgba(185,60,34,0.08)] text-[var(--tinta)]";
+              badgeStyle = "bg-[var(--shu)] text-white";
             } else {
-              btnStyle = "opacity-40 border-zinc-200 dark:border-zinc-800";
+              btnStyle = "opacity-55 border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta-2)]";
             }
           }
 
@@ -127,19 +127,19 @@ export default function QuestionCard({
               type="button"
               disabled={hasAnswered}
               onClick={() => handleSelectOption(idx)}
-              className={`flex items-center gap-3.5 p-4 rounded-xl border text-left font-medium transition-all cursor-pointer disabled:cursor-default ${btnStyle}`}
+              className={`flex items-center gap-3.5 p-4 rounded-[var(--r-box)] border text-left font-medium transition-colors ${btnStyle}`}
             >
               <span
-                className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs font-bold shrink-0 ${badgeStyle}`}
+                className={`w-7 h-7 flex items-center justify-center rounded-[var(--r-sm)] text-xs font-bold shrink-0 ${badgeStyle}`}
               >
                 {optionLabels[idx]}
               </span>
-              <span className="text-lg tracking-wide">{opt}</span>
+              <span className="text-lg tracking-wide [font-family:var(--font-serif)]">{opt}</span>
               {hasAnswered && idx === question.correctIndex && (
-                <span className="ml-auto text-emerald-600 dark:text-emerald-400 text-sm font-bold">✓</span>
+                <span className="ml-auto text-[var(--ok)] text-sm font-bold">✓</span>
               )}
               {hasAnswered && idx === selectedIndex && idx !== question.correctIndex && (
-                <span className="ml-auto text-rose-600 dark:text-rose-400 text-sm font-bold">✗</span>
+                <span className="ml-auto text-[var(--shu)] text-sm font-bold">✗</span>
               )}
             </button>
           );
@@ -150,56 +150,55 @@ export default function QuestionCard({
       {hasAnswered && (
         <div
           data-testid="explanation-panel"
-          className="mt-6 pt-6 border-t border-zinc-100 dark:border-zinc-800 space-y-3"
+          className="mt-6 pt-6 border-t border-[var(--garis)] space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
+            <span className="text-sm font-bold text-[var(--tinta)]">
               {selectedIndex === question.correctIndex ? (
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                <span className="text-[var(--ok)] font-bold">
                   ✓ Jawaban Anda Benar!
                 </span>
               ) : (
-                <span className="text-rose-600 dark:text-rose-400 font-bold">
+                <span className="text-[var(--shu)] font-bold">
                   ✗ Belum Tepat. Kunci jawaban: {question.options[question.correctIndex]}
                 </span>
               )}
             </span>
           </div>
 
-          <div className="bg-zinc-50 dark:bg-zinc-800/60 p-4 rounded-xl text-sm space-y-2">
+          <div className="bg-[var(--tsuki)] p-4 rounded-[var(--r-box)] border border-[var(--garis)] text-sm space-y-2">
             <div>
-              <span className="text-zinc-500 dark:text-zinc-400 font-medium">Kata Kunci: </span>
-              <span className="font-bold text-zinc-900 dark:text-zinc-100">
+              <span className="text-[var(--tinta-2)] font-medium">Kata Kunci: </span>
+              <span className="font-bold text-[var(--tinta)] [font-family:var(--font-serif)]">
                 {question.explanation.targetWord}
               </span>{" "}
-              <span className="text-zinc-600 dark:text-zinc-400">
+              <span className="text-[var(--tinta-2)]">
                 【{question.explanation.reading}】
               </span>
               {question.explanation.meaningEn && (
-                <span className="text-zinc-500 dark:text-zinc-400">
-                  {" "}
-                  — {question.explanation.meaningEn}
+                <span className="text-[var(--tinta-2)]">
+                  : {question.explanation.meaningEn}
                 </span>
               )}
             </div>
 
             {question.explanation.translationId && (
               <div>
-                <span className="text-zinc-500 dark:text-zinc-400 font-medium">
+                <span className="text-[var(--tinta-2)] font-medium">
                   Terjemahan Kalimat:{" "}
                 </span>
-                <span className="text-zinc-800 dark:text-zinc-200 italic">
+                <span className="text-[var(--tinta)] italic">
                   “{question.explanation.translationId}”
                 </span>
               </div>
             )}
 
             {/* Asal-usul data (Provenance) */}
-            <div className="pt-2 mt-2 border-t border-zinc-200/60 dark:border-zinc-700/60 text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap gap-x-4 gap-y-1">
+            <div className="pt-2 mt-2 border-t border-[var(--garis)] text-xs text-[var(--teks-redup)] flex flex-wrap gap-x-4 gap-y-1">
               <span>{`JMdict ent_seq: ${question.provenance.jmdict_ent_seq}`}</span>
               <span>{`Tatoeba JPN #${question.provenance.tatoeba_jpn_id}`}</span>
               <span>{`Seed: ${question.provenance.seed}`}</span>
-              <span className="text-amber-700 dark:text-amber-400 font-medium">
+              <span className="text-[var(--ai)] font-medium">
                 Bergaya JLPT N5, bukan soal resmi.
               </span>
             </div>

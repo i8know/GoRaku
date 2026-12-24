@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Icon, Button, Tabs } from "../ui";
+import { Icon, Button, Tabs, DyeTile, DyeProgress } from "../ui";
+import { deckTileGlyph, dyeStep } from "../lib/dye";
 import { platform } from "../platform";
 import { useAppStore } from "../store/useAppStore";
 import { reviewedToday, useReviewStore } from "../store/useReviewStore";
@@ -370,12 +371,12 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
               </button>
             </span>
           ))}
-          {ancestorChain.length > 0 && (
-            <span className="dd-breadcrumb-step">
-              <span className="dd-breadcrumb-sep">›</span>
-              <span className="dd-breadcrumb-current">{deck.subdeckName || deck.title}</span>
+          <span className="dd-breadcrumb-step">
+            <span className="dd-breadcrumb-sep" aria-hidden="true">›</span>
+            <span className="dd-breadcrumb-current" aria-current="page">
+              {deck.subdeckName || deck.title}
             </span>
-          )}
+          </span>
         </nav>
         <div className="dd-hero-main">
           <span className="dd-hero-kanji" aria-hidden="true">{deck.kanji}</span>
@@ -449,10 +450,9 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
               </div>
 
               <div className="anki-legend" aria-label="Keterangan urutan angka kartu">
-                <span className="anki-legend-label">Urutan status:</span>
-                <span className="anki-hdr-badge anki-hdr-new">Baru</span>
-                <span className="anki-hdr-badge anki-hdr-learn">Belajar</span>
-                <span className="anki-hdr-badge anki-hdr-due">Ulasan</span>
+                <span className="anki-legend-label">
+                  Keterangan: <strong>新</strong> Baru · <strong>習</strong> Belajar · <strong>復</strong> Ulasan
+                </span>
               </div>
 
               <div className="dd-subdeck-grid">
@@ -477,9 +477,12 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
                       className="dd-subdeck-card"
                     >
                       <div className="dd-subdeck-card-top">
-                        <div className={`dd-subdeck-card-art ${sub.color}`} aria-hidden="true">
-                          <span>{sub.kanji}</span>
-                        </div>
+                        <DyeTile
+                          step={dyeStep(subSt.progress)}
+                          glyph={deckTileGlyph(sub.kanji, sub.title)}
+                          fallbackTitle={sub.title}
+                          size={44}
+                        />
                         <div className="dd-subdeck-card-info">
                           <h3 className="dd-subdeck-card-title">
                             <button
@@ -503,43 +506,37 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
                                 {subChildren.length} Sub-deck
                               </span>
                             )}
-                            <small style={{ color: "var(--tinta-2)" }}>{sub.total.toLocaleString("id-ID")} kartu</small>
+                            <small style={{ color: "var(--teks-redup)" }}>{sub.total.toLocaleString("id-ID")} kartu</small>
                           </div>
                         </div>
                       </div>
 
-                      <div className="dd-subdeck-card-stats">
-                        <div className="anki-stats-group" style={{ fontSize: "11px", padding: "2px 8px" }}>
-                          <span
-                            className={`anki-num anki-num-new ${subSt.newToday > 0 ? "has-cards" : "zero"}`}
-                            title={`${subSt.newToday} kartu baru`}
-                          >
-                            {subSt.newToday}
-                            <span className="sr-only"> baru</span>
+                      <div className="dd-subdeck-card-stats" style={{ flexDirection: "column", alignItems: "stretch", gap: "8px" }}>
+                        <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums text-[var(--teks-redup)]">
+                          <span className="flex items-center gap-2.5">
+                            <span title={`${subSt.newToday} kartu baru`}>
+                              新 <strong className="text-[var(--tinta)]">{subSt.newToday}</strong>
+                              <span className="sr-only"> baru</span>
+                            </span>
+                            <span title={`${subSt.learning} sedang belajar`}>
+                              習 <strong className="text-[var(--tinta)]">{subSt.learning}</strong>
+                              <span className="sr-only"> belajar</span>
+                            </span>
+                            <span title={`${subSt.reviewDue} ulasan jatuh tempo`}>
+                              復 <strong className="text-[var(--tinta)]">{subSt.reviewDue}</strong>
+                              <span className="sr-only"> ulasan</span>
+                            </span>
                           </span>
-                          <span
-                            className={`anki-num anki-num-learn ${subSt.learning > 0 ? "has-cards" : "zero"}`}
-                            title={`${subSt.learning} sedang belajar`}
-                          >
-                            {subSt.learning}
-                            <span className="sr-only"> belajar</span>
-                          </span>
-                          <span
-                            className={`anki-num anki-num-due ${subSt.reviewDue > 0 ? "has-cards" : "zero"}`}
-                            title={`${subSt.reviewDue} ulasan jatuh tempo`}
-                          >
-                            {subSt.reviewDue}
-                            <span className="sr-only"> ulasan</span>
+                          <span style={{ fontWeight: 600, color: subSt.due > 0 ? "var(--ai-teks)" : "var(--teks-redup)" }}>
+                            {subSt.due > 0 ? `${subSt.due} jatuh tempo` : "Tuntas"}
                           </span>
                         </div>
-                        <span style={{ fontSize: "11px", fontWeight: 600, color: subSt.due > 0 ? "var(--shu)" : "var(--tinta-2)" }}>
-                          {subSt.due > 0 ? `${subSt.due} tugas` : "✓ Tuntas"}
-                        </span>
+                        <DyeProgress percent={subSt.progress} showLabel={false} />
                       </div>
 
                       <div className="dd-subdeck-card-actions">
                         <Button
-                          className="primary-light"
+                          className={subSt.due > 0 ? "btn-kon" : "outline-button"}
                           style={{ flex: 1, padding: "6px 12px", fontSize: "12px", justifyContent: "center" }}
                           onClick={() => navigate(subSt.due > 0 ? `/deck/${sub.id}/review` : `/deck/${sub.id}`)}
                         >
@@ -703,6 +700,8 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
               {cards === null && Array.from({ length: 6 }).map((_, i) => <div key={i} className="dd-row skeleton-row"><i /><i /><i /></div>)}
               {pageSlice.map((c) => {
                 const st = cardState(getCardSrs(c));
+                const statusDyeStep =
+                  st.key === "known" ? 4 : st.key === "due" ? 3 : st.key === "learn" ? 2 : 0;
                 return (
                   <div key={c.id} className="dd-row" role="row">
                     <strong lang="ja">
@@ -737,7 +736,13 @@ export default function DeckDetailPage({ notify }: { notify: (m: string) => void
                     </strong>
                     <span className="dk-read" lang="ja">{c.reading}</span>
                     <span className="dk-mean">{getPlainMeaning(c)}{c.tags?.length > 0 && <span className="dd-tags">{c.tags.slice(0, 3).map((t) => <em key={t}>{t}</em>)}</span>}</span>
-                    <em className={`dk-state ${st.key}`}>{st.label}</em>
+                    <em className={`dk-state ${st.key}`}>
+                      <i
+                        className={`inline-block w-2 h-2 rounded-full mr-1.5 align-middle dye-${statusDyeStep}`}
+                        aria-hidden="true"
+                      />
+                      {st.label}
+                    </em>
                     <span className="dd-row-actions">
                       <button type="button" aria-label={`Edit ${c.word}`} title="Edit" onClick={() => setEditor({ mode: "edit", card: c })}><Icon name="edit" size={14} /></button>
                       <button type="button" aria-label={`Reset progres ${c.word}`} title="Reset progres" disabled={!getCardSrs(c)} onClick={() => resetCard(c)}><Icon name="refresh" size={14} /></button>

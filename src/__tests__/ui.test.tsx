@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
-import { DyeTile, Hanko } from "../ui";
+import { BrandMark, DyeTile, Hanko } from "../ui";
 import { deckTileGlyph } from "../lib/dye";
 
 describe("Komponen DyeTile & Hanko (ui.tsx)", () => {
@@ -29,5 +29,20 @@ describe("Komponen DyeTile & Hanko (ui.tsx)", () => {
     expect(labeled).toContain('role="img"');
     expect(labeled).toContain('aria-label="Deck tuntas 100%"');
     expect(labeled).not.toContain('aria-hidden');
+  });
+
+  it("merender BrandMark cap hanko 語 secara dekoratif dan aksesibel", () => {
+    const html = renderToString(
+      <div>
+        <BrandMark size={38} />
+        <BrandMark size={32} label="Logo GoRaku" />
+      </div>,
+    );
+    expect(html).toContain("goraku-brand-mark");
+    expect(html).toContain("#B93C22");
+    expect(html).toContain("#FFFFFF");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('role="img"');
+    expect(html).toContain('aria-label="Logo GoRaku"');
   });
 });

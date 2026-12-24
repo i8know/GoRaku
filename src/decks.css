@@ -103,7 +103,6 @@
   color: #fff;
   cursor: pointer;
   transition: all 0.2s ease;
-  backdrop-filter: blur(4px);
 }
 
 .dk-hero-drop:hover {
@@ -150,8 +149,7 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  background: rgba(16, 33, 58, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(16, 33, 58, 0.86);
   color: #F2F6FA;
   font-size: 8px;
   font-weight: 800;
@@ -226,8 +224,7 @@
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: rgba(16, 33, 58, 0.88);
-  backdrop-filter: blur(8px);
+  background: rgba(16, 33, 58, 0.92);
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -542,7 +539,7 @@
 }
 
 .dd-subdeck-row:hover {
-  background: #fff;
+  background: var(--panel);
   border-color: var(--kon);
   box-shadow: 0 4px 12px rgba(16, 33, 58, 0.08);
 }
@@ -1158,7 +1155,7 @@
   border: 1px solid var(--garis);
   border-radius: 14px;
   padding: 18px;
-  background: #fff;
+  background: var(--panel);
 }
 
 .imp-panel h4 {
@@ -1394,13 +1391,12 @@
 }
 
 .imp-map-row select {
-  border: 1px solid var(--garis);
+  border: 1px solid var(--garis-kontrol);
   border-radius: 6px;
   padding: 5px 8px;
   font-size: 10px;
-  background: #fff;
+  background: var(--panel);
   color: var(--tinta);
-  outline: 0;
 }
 
 .imp-snippet {
@@ -1434,14 +1430,14 @@
   height: 22px;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: var(--panel);
   color: var(--tinta);
 }
 
 .imp-card {
   border: 1px solid var(--garis);
   border-radius: 14px;
-  background: #fff;
+  background: var(--panel);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
@@ -1491,7 +1487,7 @@
   height: 30px;
   border-radius: 50%;
   border: 1px solid var(--garis);
-  background: #fff;
+  background: var(--panel);
   color: var(--shu);
   display: grid;
   place-items: center;
@@ -1594,7 +1590,6 @@
   color: #fff;
   display: grid;
   place-items: center;
-  backdrop-filter: blur(4px);
   z-index: 2;
   cursor: pointer;
 }
@@ -1713,7 +1708,7 @@
 }
 
 .dk-chips span {
-  background: #fff;
+  background: var(--panel);
   border: 1px solid var(--garis);
   padding: 2px 8px;
   border-radius: 10px;
@@ -1745,7 +1740,7 @@
   flex-direction: column;
   border: 1px solid var(--garis);
   border-radius: 12px;
-  background: #fff;
+  background: var(--panel);
   max-height: 240px;
   overflow-y: auto;
 }
@@ -1895,7 +1890,7 @@
   border-radius: 50%;
   width: 28px;
   height: 28px;
-  background: #fff;
+  background: var(--panel);
   color: var(--ai);
   display: grid;
   place-items: center;
@@ -2205,7 +2200,7 @@
   min-height: 28px;
   border-radius: 6px;
   border: 1px solid var(--garis);
-  background: #fff;
+  background: var(--panel);
   color: var(--tinta);
   display: grid;
   place-items: center;
@@ -2245,7 +2240,6 @@
   gap: 6px;
   cursor: pointer;
   margin-bottom: 16px;
-  backdrop-filter: blur(4px);
   transition: background 0.15s ease;
 }
 
@@ -2328,7 +2322,6 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  backdrop-filter: blur(4px);
   transition: background-color 0.15s ease;
 }
 
@@ -2747,7 +2740,7 @@
   min-height: 28px;
   border-radius: 5px;
   border: 1px solid var(--garis);
-  background: #fff;
+  background: var(--panel);
   color: var(--tinta-2);
   display: grid;
   place-items: center;
@@ -2900,8 +2893,7 @@
 }
 
 .ce-form textarea {
-  border: 1px solid var(--garis);
-  outline: 0;
+  border: 1px solid var(--garis-kontrol);
   border-radius: 8px;
   padding: 8px 10px;
   background: var(--tsuki);
@@ -2913,7 +2905,7 @@
 
 .ce-form textarea:focus {
   border-color: var(--ai);
-  background: #fff;
+  background: var(--panel);
 }
 
 .ce-req {
@@ -3080,7 +3072,7 @@
   font-size: 11px;
   font-weight: 600;
   border: 1px solid var(--garis);
-  background: #fff;
+  background: var(--panel);
   color: var(--tinta);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -3352,7 +3344,7 @@
 }
 
 .dd-subdeck-view-btn.active {
-  background: #fff;
+  background: var(--panel);
   color: var(--kon);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
