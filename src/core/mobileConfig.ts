@@ -38,4 +38,5 @@ export const SUPPORTED_INCOMING_IMPORT_EXTENSIONS = [
 
 /** Aizome brand colors mirrored for native StatusBar / SplashScreen / Notification accent. */
 export const AIZOME_KON_HEX = "#12284A" as const;
+export const AIZOME_SUMI_HEX = "#0B1320" as const;
 export const AIZOME_SHU_HEX = "#B93C22" as const;

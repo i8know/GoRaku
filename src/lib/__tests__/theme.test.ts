@@ -20,4 +20,23 @@ describe("theme (Aizome Washi / Sumi-Ai)", () => {
     expect(getAppTheme()).toBe("light");
     expect(platform.storage.getItem("goraku.ui.theme")).toBe("light");
   });
+
+  it("updates <meta name='theme-color'> when document is present", () => {
+    if (typeof document === "undefined") return;
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const created = !meta;
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    try {
+      setAppTheme("dark");
+      expect(meta.content).toBe("#0B1320");
+      setAppTheme("light");
+      expect(meta.content).toBe("#12284A");
+    } finally {
+      if (created) meta.remove();
+    }
+  });
 });

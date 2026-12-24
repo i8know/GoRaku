@@ -1,6 +1,6 @@
 import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
-import { AIZOME_KON_HEX } from "../../core/mobileConfig";
+import { AIZOME_KON_HEX, AIZOME_SUMI_HEX } from "../../core/mobileConfig";
 import { createWebClipboardPort } from "../web/clipboard";
 import { createWebOcrPort } from "../web/ocr";
 import type { PlatformAdapter } from "../ports";
@@ -17,16 +17,26 @@ export { createNativeNotificationPort } from "./notifications";
 export { createNativeSecureStoragePort, createNativeStoragePort } from "./storage";
 
 /**
- * Configures native Android Aizome status bar styling and hides the splash screen
- * once the React tree is mounted. Safe no-op outside native runtime.
+ * Updates the native Android status bar background to match Washi (light) or Sumi-Ai (dark) mode.
+ * Safe no-op outside native runtime or on Android 15+ edge-to-edge bars.
  */
-export async function initNativeShell(): Promise<void> {
+export async function setNativeStatusBarTheme(theme: "light" | "dark"): Promise<void> {
   try {
     await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: AIZOME_KON_HEX });
+    await StatusBar.setBackgroundColor({
+      color: theme === "dark" ? AIZOME_SUMI_HEX : AIZOME_KON_HEX,
+    });
   } catch {
     // Ignore on Android 15+ where edge-to-edge handles bar background automatically or outside native
   }
+}
+
+/**
+ * Configures native Android Aizome status bar styling and hides the splash screen
+ * once the React tree is mounted. Safe no-op outside native runtime.
+ */
+export async function initNativeShell(theme: "light" | "dark" = "light"): Promise<void> {
+  await setNativeStatusBarTheme(theme);
   try {
     await SplashScreen.hide();
   } catch {

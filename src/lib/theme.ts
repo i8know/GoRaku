@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { platform } from "../platform";
+import { AIZOME_KON_HEX, AIZOME_SUMI_HEX } from "../core/mobileConfig";
+import { platform, syncPlatformStatusBar } from "../platform";
 
 export type AppTheme = "light" | "dark";
 
@@ -19,9 +20,15 @@ function readStoredTheme(): AppTheme {
 }
 
 function applyThemeToDocument(theme: AppTheme): void {
-  if (typeof document === "undefined") return;
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.content = theme === "dark" ? AIZOME_SUMI_HEX : AIZOME_KON_HEX;
+    }
+  }
+  syncPlatformStatusBar(theme);
 }
 
 export function initAppTheme(): AppTheme {

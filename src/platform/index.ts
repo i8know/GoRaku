@@ -9,7 +9,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import type { PlatformAdapter } from "./ports";
-import { createNativePlatformAdapter, initNativeShell } from "./native";
+import { createNativePlatformAdapter, initNativeShell, setNativeStatusBarTheme } from "./native";
 import { createWebPlatformAdapter } from "./web";
 
 export * from "./ports";
@@ -37,7 +37,20 @@ export function getPlatform(): PlatformAdapter {
  */
 export async function initPlatformShell(): Promise<void> {
   if (activeAdapter.kind !== "native") return;
-  await initNativeShell();
+  const theme =
+    typeof document !== "undefined" && document.documentElement.dataset.theme === "dark"
+      ? "dark"
+      : "light";
+  await initNativeShell(theme);
+}
+
+/**
+ * Syncs the native Android StatusBar color when the user toggles Washi/Sumi-Ai theme.
+ * Strict no-op on web.
+ */
+export function syncPlatformStatusBar(theme: "light" | "dark"): void {
+  if (activeAdapter.kind !== "native") return;
+  void setNativeStatusBarTheme(theme);
 }
 
 /**
