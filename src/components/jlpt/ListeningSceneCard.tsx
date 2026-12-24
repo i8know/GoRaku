@@ -1,4 +1,4 @@
-import React from "react";
+import { Icon } from "../../ui";
 
 interface ListeningSceneCardProps {
   sceneKey?: string;
@@ -12,7 +12,10 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
       return (
         <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs text-[var(--tinta-2)]">
-            <span className="font-bold text-[var(--tinta)]">🗺️ 地図イラスト（もんだい1・1番）</span>
+            <span className="font-bold text-[var(--tinta)] inline-flex items-center gap-1.5">
+              <Icon name="target" size={14} />
+              <span>地図イラスト（もんだい1・1番）</span>
+            </span>
             <span>「きっさてん みどり」は 1〜4 のどれですか</span>
           </div>
           <svg
@@ -49,7 +52,7 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
             {/* Posisi Pembicara (Bawah) */}
             <circle cx="202" cy="182" r="10" fill="var(--shu)" />
             <text x="202" y="186" textAnchor="middle" className="text-[10px] font-bold fill-white">▲</text>
-            <text x="248" y="186" className="text-[11px] font-bold fill-[var(--tinta-2)]">現在地（ここ）</text>
+            <text x="248" y="186" textAnchor="middle" className="text-[11px] font-bold fill-[var(--tinta-2)]">現在地（ここ）</text>
           </svg>
         </div>
       );
@@ -57,20 +60,25 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
     case "MAGAZINE_TOKEI_7":
       return (
         <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-sm space-y-2">
-          <div className="text-xs font-bold text-[var(--tinta)]">📚 雑誌のイラスト（もんだい1・2番）</div>
+          <div className="text-xs font-bold text-[var(--tinta)] inline-flex items-center gap-1.5">
+            <Icon name="book" size={14} />
+            <span>雑誌のイラスト（もんだい1・2番）</span>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { no: 1, title: "時計", month: "7月号", icon: "⌚" },
-              { no: 2, title: "時計", month: "8月号", icon: "⌚" },
-              { no: 3, title: "車", month: "7月号", icon: "🚗" },
-              { no: 4, title: "車", month: "8月号", icon: "🚗" }
+              { no: 1, title: "時計", month: "7月号", glyph: "時" },
+              { no: 2, title: "時計", month: "8月号", glyph: "時" },
+              { no: 3, title: "車", month: "7月号", glyph: "車" },
+              { no: 4, title: "車", month: "8月号", glyph: "車" }
             ].map((m) => (
               <div
                 key={m.no}
-                className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] text-center space-y-1 [font-family:var(--font-serif)]"
+                className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] text-center space-y-1.5 [font-family:var(--font-serif)]"
               >
                 <div className="text-xs font-bold text-[var(--tinta-2)]">選択肢 {m.no}</div>
-                <div className="text-2xl">{m.icon}</div>
+                <div className="w-10 h-10 mx-auto rounded bg-[var(--mizu-soft)] text-[var(--kon)] grid place-items-center text-lg font-bold">
+                  {m.glyph}
+                </div>
                 <div className="font-bold text-base text-[var(--tinta)]">{m.title}</div>
                 <div className="inline-block px-2 py-0.5 rounded bg-[var(--kon)] text-white text-xs font-bold">
                   {m.month}
@@ -84,7 +92,10 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
     case "CALENDAR_LIBRARY_10":
       return (
         <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-sm space-y-2">
-          <div className="text-xs font-bold text-[var(--tinta)]">📅 図書館カレンダー（もんだい1・3番）</div>
+          <div className="text-xs font-bold text-[var(--tinta)] inline-flex items-center gap-1.5">
+            <Icon name="calendar" size={14} />
+            <span>図書館カレンダー（もんだい1・3番）</span>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-center text-xs border-collapse [font-family:var(--font-serif)]">
               <thead>
@@ -122,31 +133,34 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
     case "SHOPPING_EGGS3_MILK1_FISH":
       return (
         <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-sm space-y-2">
-          <div className="text-xs font-bold text-[var(--tinta)]">🛒 買い物メモのイラスト（もんだい1・4番）</div>
+          <div className="text-xs font-bold text-[var(--tinta)] inline-flex items-center gap-1.5">
+            <Icon name="list" size={14} />
+            <span>買い物メモのイラスト（もんだい1・4番）</span>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs [font-family:var(--font-serif)]">
             <div className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] text-center space-y-1">
               <div className="font-bold text-[var(--ai)]">1</div>
-              <div>🥚 たまご × 1</div>
-              <div>🥛 ぎゅうにゅう × 1</div>
-              <div>🐟 さかな</div>
+              <div>たまご × 1</div>
+              <div>ぎゅうにゅう × 1</div>
+              <div>さかな</div>
             </div>
             <div className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] text-center space-y-1">
               <div className="font-bold text-[var(--ai)]">2</div>
-              <div>🥚🥚🥚 たまご × 3</div>
-              <div>🥛 ぎゅうにゅう × 1</div>
-              <div>🐟 さかな</div>
+              <div>たまご × 3</div>
+              <div>ぎゅうにゅう × 1</div>
+              <div>さかな</div>
             </div>
             <div className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] text-center space-y-1">
               <div className="font-bold text-[var(--ai)]">3</div>
-              <div>🥚 たまご × 1</div>
-              <div>🥛 ぎゅうにゅう × 1</div>
-              <div>🥩 にく</div>
+              <div>たまご × 1</div>
+              <div>ぎゅうにゅう × 1</div>
+              <div>にく</div>
             </div>
             <div className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] text-center space-y-1">
               <div className="font-bold text-[var(--ai)]">4</div>
-              <div>🥚🥚🥚 たまご × 3</div>
-              <div>🥛 ぎゅうにゅう × 1</div>
-              <div>🥩 にく</div>
+              <div>たまご × 3</div>
+              <div>ぎゅうにゅう × 1</div>
+              <div>にく</div>
             </div>
           </div>
         </div>
@@ -155,7 +169,10 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
     case "CLASSROOM_2F_ROOM4":
       return (
         <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-sm space-y-2">
-          <div className="text-xs font-bold text-[var(--tinta)]">🏫 校舎の案内図（もんだい1・6番）</div>
+          <div className="text-xs font-bold text-[var(--tinta)] inline-flex items-center gap-1.5">
+            <Icon name="grid" size={14} />
+            <span>校舎の案内図（もんだい1・6番）</span>
+          </div>
           <div className="space-y-2 [font-family:var(--font-serif)] text-xs">
             <div className="grid grid-cols-5 gap-1.5 items-center">
               <span className="font-bold text-[var(--kon)]">2かい</span>
@@ -178,15 +195,18 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
     case "FLOOR_DIRECTORY_PIZZA":
       return (
         <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-sm space-y-2">
-          <div className="text-xs font-bold text-[var(--tinta)]">🍽️ レストラン案内板（もんだい2・6番）</div>
+          <div className="text-xs font-bold text-[var(--tinta)] inline-flex items-center gap-1.5">
+            <Icon name="list" size={14} />
+            <span>レストラン案内板（もんだい2・6番）</span>
+          </div>
           <div className="grid grid-cols-2 gap-3 text-xs [font-family:var(--font-serif)]">
             <div className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)]">
               <div className="font-bold text-[var(--kon)] mb-1">4かい（4F）</div>
-              <div>🍜 1. そば　／　🍣 3. すし</div>
+              <div>1. そば ／ 3. すし</div>
             </div>
             <div className="p-3 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)]">
               <div className="font-bold text-[var(--ai)] mb-1">3かい（3F）</div>
-              <div>🍕 2. ピザ　／　🍛 4. カレー</div>
+              <div>2. ピザ ／ 4. カレー</div>
             </div>
           </div>
         </div>
@@ -200,28 +220,28 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
       const sceneDescriptions: Record<string, { title: string; speakerRole: string; visual: string }> = {
         SCENE_TIRED_FRIEND: {
           title: "場面 1：歩いている友だちが汗をかいて疲れています",
-          speakerRole: "あなた（➡）が友だちに声をかけます",
-          visual: "😓💦 友だち　⬅　🗣️【あなた ➡】"
+          speakerRole: "あなた（→）が友だちに声をかけます",
+          visual: "友だち（疲れている） ← 【あなた →】"
         },
         SCENE_OFFER_CHOCOLATE: {
           title: "場面 2：箱に入ったチョコレートを友だちに勧めています",
-          speakerRole: "あなた（➡）がチョコレートを差し出しています",
-          visual: "【あなた ➡】🍫✨　➡　🙂 友だち"
+          speakerRole: "あなた（→）がチョコレートを差し出しています",
+          visual: "【あなた →】（チョコレート） → 友だち"
         },
         SCENE_ELEVATOR_BOARDING: {
           title: "場面 3：エレベーターのドアが閉まりそうで、急いで乗ろうとしています",
-          speakerRole: "走ってきた人（➡）が中の人に言います",
-          visual: "🛗 [エレベーターの中の人]　⬅　🏃‍♀️💨【乗る人 ➡】"
+          speakerRole: "走ってきた人（→）が中の人に言います",
+          visual: "［エレベーターの中の人］ ← 【走ってきた人 →】"
         },
         SCENE_WALLET_FALLING: {
           title: "場面 4：前を歩く人の後ろポケットから財布が落ちそうです",
-          speakerRole: "後ろを歩く人（➡）が前の人に注意します",
-          visual: "🚶‍♂️👛💦（ポケットから落ちそう）　⬅　😮【後ろの人 ➡】"
+          speakerRole: "後ろを歩く人（→）が前の人に注意します",
+          visual: "前の人（財布が落ちそう） ← 【後ろの人 →】"
         },
         SCENE_CAFE_WAITING_COFFEE: {
           title: "場面 5：テーブルにサンドイッチだけあり、注文したコーヒーがまだ来ません",
-          speakerRole: "客（➡）が店の人に尋ねます",
-          visual: "🥪☕❓【客 ➡】　➡　🧑‍🍳 店の人"
+          speakerRole: "客（→）が店の人に尋ねます",
+          visual: "【客 →】（コーヒー待ち） → 店の人"
         }
       };
       const info = sceneDescriptions[sceneKey];
@@ -240,4 +260,3 @@ export default function ListeningSceneCard({ sceneKey }: ListeningSceneCardProps
       return null;
   }
 }
-

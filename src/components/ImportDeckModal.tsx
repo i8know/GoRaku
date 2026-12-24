@@ -798,7 +798,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                 </div>
                 <h3>Tarik &amp; lepas file deck ke sini</h3>
                 <p>
-                  atau <u>pilih file dari perangkat</u> — semua diproses di Web Worker tanpa kirim ke server
+                  atau <u>pilih file dari perangkat</u>, semua diproses di Web Worker tanpa kirim ke server
                 </p>
                 <div className="imp-chips">
                   <span>.apkg (Anki v2 / v3 .anki21b)</span>
@@ -1058,10 +1058,10 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                   <section className="imp-panel" style={{ background: "var(--tsuki)", border: "1px solid var(--garis)" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "8px" }}>
                       <div>
-                        <h4 style={{ margin: 0, fontSize: "13px", color: "var(--kon)", display: "flex", alignItems: "center", gap: "6px" }}>
-                          <Icon name="cards" size={15} /> Struktur Sub-deck (Revolusi Anki)
+                        <h4 style={{ margin: 0, fontSize: "13px", color: "var(--tinta)", display: "flex", alignItems: "center", gap: "6px" }}>
+                          <Icon name="cards" size={15} /> Struktur Sub-deck (Hirarki Anki)
                         </h4>
-                        <small style={{ color: "var(--tinta-2)", fontSize: "11px", display: "block", marginTop: "2px" }}>
+                        <small style={{ color: "var(--teks-redup)", fontSize: "11px", display: "block", marginTop: "2px" }}>
                           {parsed.hierarchy.strategy === "anki-subdecks"
                             ? `Ditemukan ${parsed.hierarchy.groups.length} sub-deck di dalam paket Anki ini.`
                             : `Ditemukan ${parsed.hierarchy.groups.length} tingkatan level JLPT (N5–N1) dari tag kartu.`}
@@ -1076,7 +1076,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
 
                     {splitIntoSubdecks ? (
                       <div style={{ marginTop: "10px" }}>
-                        <p style={{ fontSize: "11px", color: "var(--tinta-2)", margin: "0 0 8px 0" }}>
+                        <p style={{ fontSize: "11px", color: "var(--teks-redup)", margin: "0 0 8px 0" }}>
                           Kartu otomatis dipisah ke sub-deck masing-masing (mis. <b>N5 hanya di sub-deck N5</b>, <b>N4 di sub-deck N4</b>):
                         </p>
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -1104,7 +1104,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                                     placeItems: "center",
                                     fontWeight: 700,
                                     fontSize: "11px",
-                                    color: "#fff",
+                                    color: "#FFFFFF",
                                   }}
                                 >
                                   {g.kanji}
@@ -1114,17 +1114,17 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                 <span
                                   style={{
-                                    fontSize: "9px",
+                                    fontSize: "10px",
                                     fontWeight: 700,
                                     padding: "2px 6px",
                                     borderRadius: "4px",
-                                    background: "rgba(180, 201, 219, 0.28)",
-                                    color: "var(--kon)",
+                                    background: "var(--mizu-soft)",
+                                    color: "var(--ai-teks)",
                                   }}
                                 >
                                   {g.levelCode}
                                 </span>
-                                <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--tinta-2)" }}>
+                                <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--teks-redup)" }}>
                                   {g.noteCount.toLocaleString("id-ID")} kartu
                                 </span>
                               </div>
@@ -1133,7 +1133,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                         </div>
                       </div>
                     ) : (
-                      <p style={{ fontSize: "11px", color: "var(--tinta-2)", margin: "6px 0 0" }}>
+                      <p style={{ fontSize: "11px", color: "var(--teks-redup)", margin: "6px 0 0" }}>
                         Mode gabung: Semua {selectedNotesCount.toLocaleString("id-ID")} kartu akan digabung menjadi satu deck tunggal tanpa sub-deck.
                       </p>
                     )}
@@ -1313,7 +1313,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                               onChange={(e) => setRole(role, Number(e.target.value))}
                               aria-label={ROLE_LABELS[role].label}
                             >
-                              <option value={-1}>— Tidak dipakai —</option>
+                              <option value={-1}>(Tidak dipakai)</option>
                               {activeNoteType.fields.map((f, i) => (
                                 <option key={i} value={i}>
                                   {f}
@@ -1321,7 +1321,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                               ))}
                             </select>
                             <span className="imp-snippet" title={snippet}>
-                              {snippet || "—"}
+                              {snippet || "-"}
                             </span>
                           </div>
                         );
@@ -1431,14 +1431,21 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                     ? "Menyelesaikan sinkronisasi…"
                     : "Menyimpan kartu ke IndexedDB (per kelompok 500)…"}
               </h3>
-              <div className="imp-bar">
+              <div
+                className="imp-bar"
+                role="progressbar"
+                aria-label="Progres impor deck"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
                 <i style={{ width: `${pct}%` }} />
               </div>
               <p className="imp-bar-meta">
                 {progress.done.toLocaleString("id-ID")} / {progress.total.toLocaleString("id-ID")} • {pct}%
               </p>
               <small className="imp-note">
-                Berjalan di latar belakang (Web Worker) — UI tetap responsif.
+                Berjalan di latar belakang (Web Worker) sehingga UI tetap responsif.
               </small>
               <div style={{ marginTop: "16px" }}>
                 <Button className="outline-button warn" onClick={() => void cancelActiveImport()}>
@@ -1490,11 +1497,21 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
               )}
 
               {result.subdecksCreated && result.subdecksCreated.length > 0 && (
-                <div style={{ marginTop: "14px", padding: "10px 14px", background: "var(--tsuki)", border: "1px solid var(--garis)", borderRadius: "10px", fontSize: "12px", color: "var(--kon)", textAlign: "left" }}>
+                <div style={{ marginTop: "14px", padding: "10px 14px", background: "var(--tsuki)", border: "1px solid var(--garis)", borderRadius: "10px", fontSize: "12px", color: "var(--tinta)", textAlign: "left" }}>
                   <strong>Terbagi ke dalam {result.subdecksCreated.length} sub-deck:</strong>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
                     {result.subdecksCreated.map((s) => (
-                      <span key={s.id} style={{ background: "rgba(180, 201, 219, 0.28)", padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 600 }}>
+                      <span
+                        key={s.id}
+                        style={{
+                          background: "var(--mizu-soft)",
+                          color: "var(--ai-teks)",
+                          padding: "3px 8px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                        }}
+                      >
                         {s.subdeckName} ({s.total.toLocaleString("id-ID")} kartu)
                       </span>
                     ))}
@@ -1542,7 +1559,7 @@ export default function ImportDeckModal({ initialFile, onClose, onImported, onSt
                 Batal
               </Button>
               <Button
-                className="pg-primary"
+                className="btn-kon"
                 disabled={!canImport}
                 onClick={commit}
               >

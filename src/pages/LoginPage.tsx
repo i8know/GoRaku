@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Icon, Button } from "../ui";
+import { BrandMark, Icon, Button } from "../ui";
 import CaptchaWidget from "../components/CaptchaWidget";
 import { useOnlineStatus } from "../components/layout/useOnlineStatus";
 import { useAuthStore } from "../store/useAuthStore";
@@ -48,6 +48,8 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedPrivacy, setAgreedPrivacy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -77,7 +79,7 @@ export default function LoginPage() {
       <main className="auth">
         <div className="auth-card">
           <div className="brand">
-            <span className="brand-mark">語</span>
+            <BrandMark size={40} />
             <span className="brand-copy">
               <strong>語楽</strong>
               <small>GORAKU</small>
@@ -287,7 +289,7 @@ export default function LoginPage() {
 
   const subtitleText =
     pendingConfirmationEmail
-      ? "Satu langkah lagi sebelum mulai belajar — konfirmasi alamat email Anda melalui tautan yang kami kirimkan."
+      ? "Satu langkah lagi sebelum mulai belajar: konfirmasi alamat email Anda melalui tautan yang kami kirimkan."
       : mode === "register"
         ? "Buat akun GoRaku agar ruang belajar Anda terpisah aman di perangkat ini."
         : mode === "forgot"
@@ -298,7 +300,7 @@ export default function LoginPage() {
     <main className="auth">
       <div className="auth-card">
         <div className="brand">
-          <span className="brand-mark">語</span>
+          <BrandMark size={40} />
           <span className="brand-copy">
             <strong>語楽</strong>
             <small>GORAKU</small>
@@ -313,7 +315,7 @@ export default function LoginPage() {
           <div
             role="status"
             aria-live="polite"
-            className="mt-4 rounded-xl border border-[var(--garis)] bg-[var(--mizu-soft)] px-3.5 py-2.5 text-xs text-[var(--kon)] flex items-start gap-2"
+            className="mt-4 rounded-xl border border-[var(--garis)] bg-[var(--mizu-soft)] px-3.5 py-2.5 text-xs text-[var(--ai-teks)] flex items-start gap-2"
           >
             <Icon name="offline" size={15} className="shrink-0 mt-0.5" />
             <span>
@@ -325,9 +327,13 @@ export default function LoginPage() {
         {!isConfigured && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-[rgba(185,60,34,0.3)] bg-[rgba(185,60,34,0.08)] px-3.5 py-2.5 text-xs text-[var(--tinta)]"
+            className="mt-4 rounded-xl border px-3.5 py-2.5 text-xs text-[var(--tinta)]"
+            style={{
+              borderColor: "color-mix(in srgb, var(--shu) 38%, transparent)",
+              background: "color-mix(in srgb, var(--shu) 10%, transparent)",
+            }}
           >
-            <strong className="block font-semibold text-[var(--shu)] mb-0.5">
+            <strong className="block font-semibold text-[var(--shu-teks)] mb-0.5">
               Autentikasi Belum Dikonfigurasi
             </strong>
             <span>
@@ -340,7 +346,11 @@ export default function LoginPage() {
         {error && (
           <p
             role="alert"
-            className="mt-4 rounded-lg border border-[rgba(185,60,34,0.3)] bg-[rgba(185,60,34,0.08)] px-3 py-2 text-xs font-medium text-[var(--shu)]"
+            className="mt-4 rounded-lg border px-3 py-2 text-xs font-medium text-[var(--shu-teks)]"
+            style={{
+              borderColor: "color-mix(in srgb, var(--shu) 38%, transparent)",
+              background: "color-mix(in srgb, var(--shu) 10%, transparent)",
+            }}
           >
             {error}
           </p>
@@ -350,7 +360,7 @@ export default function LoginPage() {
           <p
             role="status"
             aria-live="polite"
-            className="mt-4 rounded-lg border border-[var(--garis)] bg-[var(--mizu-soft)] px-3 py-2 text-xs font-medium text-[var(--kon)]"
+            className="mt-4 rounded-lg border border-[var(--garis)] bg-[var(--mizu-soft)] px-3 py-2 text-xs font-medium text-[var(--ai-teks)]"
           >
             {notice}
           </p>
@@ -413,17 +423,30 @@ export default function LoginPage() {
             {mode !== "forgot" && (
               <label className="field">
                 <span>Kata sandi</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder={mode === "register" ? "Minimal 8 karakter" : "Kata sandi Anda"}
-                  autoComplete={mode === "register" ? "new-password" : "current-password"}
-                  required
-                />
+                <div className="relative flex items-center">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError("");
+                    }}
+                    placeholder={mode === "register" ? "Minimal 8 karakter" : "Kata sandi Anda"}
+                    autoComplete={mode === "register" ? "new-password" : "current-password"}
+                    required
+                    className="w-full !pr-11"
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    title={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-1 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-md border-0 bg-transparent text-[var(--teks-redup)] hover:text-[var(--tinta)] cursor-pointer"
+                  >
+                    <Icon name={showPassword ? "eye-off" : "eye"} size={16} />
+                  </button>
+                </div>
               </label>
             )}
 
@@ -449,24 +472,45 @@ export default function LoginPage() {
                       />
                     ))}
                   </div>
-                  <p className="text-[11px] text-[var(--tinta-2)]">
-                    Kekuatan sandi: <strong className="text-[var(--kon)]">{strength.label}</strong>
+                  <p className="text-[11px] text-[var(--teks-redup)]">
+                    Kekuatan sandi: <strong className="text-[var(--tinta)]">{strength.label}</strong>
                   </p>
                 </div>
 
                 <label className="field">
                   <span>Konfirmasi kata sandi</span>
-                  <input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      if (error) setError("");
-                    }}
-                    placeholder="Ulangi kata sandi"
-                    autoComplete="new-password"
-                    required
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      type={showConfirmPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (error) setError("");
+                      }}
+                      placeholder="Ulangi kata sandi"
+                      autoComplete="new-password"
+                      required
+                      className="w-full !pr-11"
+                    />
+                    <button
+                      type="button"
+                      aria-pressed={showConfirmPassword}
+                      aria-label={
+                        showConfirmPassword
+                          ? "Sembunyikan konfirmasi kata sandi"
+                          : "Tampilkan konfirmasi kata sandi"
+                      }
+                      title={
+                        showConfirmPassword
+                          ? "Sembunyikan konfirmasi kata sandi"
+                          : "Tampilkan konfirmasi kata sandi"
+                      }
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      className="absolute right-1 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-md border-0 bg-transparent text-[var(--teks-redup)] hover:text-[var(--tinta)] cursor-pointer"
+                    >
+                      <Icon name={showConfirmPassword ? "eye-off" : "eye"} size={16} />
+                    </button>
+                  </div>
                 </label>
 
                 <label className="flex items-start gap-2.5 mb-4 text-xs text-[var(--tinta)] cursor-pointer select-none">
@@ -477,15 +521,15 @@ export default function LoginPage() {
                       setAgreedPrivacy(e.target.checked);
                       if (error) setError("");
                     }}
-                    className="mt-0.5 shrink-0"
+                    className="mt-0.5 shrink-0 accent-[var(--ai)]"
                   />
                   <span>
                     Saya telah membaca dan menyetujui{" "}
-                    <Link to="/privasi" className="text-[var(--ai)] font-semibold underline">
+                    <Link to="/privasi" className="text-[var(--ai-teks)] font-semibold underline">
                       Kebijakan Privasi
                     </Link>{" "}
                     dan{" "}
-                    <Link to="/syarat" className="text-[var(--ai)] font-semibold underline">
+                    <Link to="/syarat" className="text-[var(--ai-teks)] font-semibold underline">
                       Syarat Penggunaan
                     </Link>
                     .
@@ -499,7 +543,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => switchMode("forgot")}
-                  className="text-xs font-semibold text-[var(--ai)] hover:underline bg-transparent border-0 p-1 min-h-[28px]"
+                  className="text-xs font-semibold text-[var(--ai-teks)] hover:underline bg-transparent border-0 px-1.5 py-1 min-h-[36px] max-sm:min-h-[44px] cursor-pointer"
                 >
                   Lupa kata sandi?
                 </button>
@@ -514,7 +558,7 @@ export default function LoginPage() {
             )}
 
             <Button
-              className="primary-light"
+              className="btn-kon"
               type="submit"
               disabled={
                 submitting ||

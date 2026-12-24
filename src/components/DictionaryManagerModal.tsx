@@ -26,15 +26,16 @@ function Badge({
   const styles: Record<string, React.CSSProperties> = {
     accent: {
       background: "var(--mizu-soft)",
-      color: "var(--ai)",
+      color: "var(--ai-teks)",
     },
     sage: {
-      background: "rgba(31, 122, 92, 0.14)",
+      background: "color-mix(in srgb, var(--ok) 16%, transparent)",
       color: "var(--ok)",
     },
     neutral: {
-      background: "rgba(16, 33, 58, 0.06)",
-      color: "var(--tinta-2)",
+      background: "var(--tsuki)",
+      color: "var(--teks-redup)",
+      border: "1px solid var(--garis)",
     },
   };
   return (
@@ -63,22 +64,24 @@ function Btn({
   onClick?: () => void;
 }) {
   const sizeClass =
-    size === "sm" ? "px-3 py-1.5 text-[12px]" : "px-4 py-2 text-[13px]";
+    size === "sm"
+      ? "px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px]"
+      : "px-4 py-2 min-h-[40px] max-sm:min-h-[44px] text-[13px]";
   const variantStyles: Record<string, React.CSSProperties> = {
     primary: {
       background: "var(--kon)",
-      color: "#fff",
+      color: "#FFFFFF",
       borderColor: "transparent",
     },
     secondary: {
       background: "var(--tsuki)",
       color: "var(--tinta)",
-      borderColor: "var(--garis)",
+      borderColor: "var(--garis-kontrol)",
     },
     danger: {
-      background: "rgba(185, 60, 34, 0.1)",
-      color: "var(--shu)",
-      borderColor: "rgba(185, 60, 34, 0.25)",
+      background: "color-mix(in srgb, var(--shu) 14%, transparent)",
+      color: "var(--shu-teks)",
+      borderColor: "color-mix(in srgb, var(--shu) 42%, transparent)",
     },
   };
   return (
@@ -342,7 +345,12 @@ export default function DictionaryManagerModal({
   return (
     <div
       className="dict-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: "rgba(18, 17, 15, 0.58)", backdropFilter: "blur(4px)" }}
+      style={{ background: "rgba(10, 18, 31, 0.62)", backdropFilter: "blur(4px)" }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !importing) {
+          onClose();
+        }
+      }}
     >
       <div
         role="dialog"
@@ -357,24 +365,24 @@ export default function DictionaryManagerModal({
       >
         {/* Header */}
         <div
-          className="px-6 py-4 border-b flex items-center justify-between"
+          className="px-6 py-4 border-b flex items-center justify-between gap-3"
           style={{ borderColor: "var(--garis)", background: "var(--tsuki)" }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
                 background: "var(--mizu-soft)",
-                color: "var(--ai)",
+                color: "var(--ai-teks)",
               }}
             >
               <Icon name="book" size={18} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 id="dict-modal-title" className="text-[17px] font-semibold leading-tight" style={{ fontFamily: "var(--font-serif)" }}>
                 Kelola Kamus Yomitan
               </h2>
-              <p className="text-[12px]" style={{ color: "var(--tinta-2)" }}>
+              <p className="text-[12px]" style={{ color: "var(--teks-redup)" }}>
                 Impor kamus ZIP berformat Yomitan (JMdict / Jitendex) untuk fitur
                 pembaca novel &amp; sentence mining
               </p>
@@ -385,9 +393,9 @@ export default function DictionaryManagerModal({
             type="button"
             onClick={importing ? undefined : onClose}
             disabled={importing}
-            className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40"
-            style={{ color: "var(--tinta-2)" }}
-            title="Tutup"
+            className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--mizu-soft)] disabled:opacity-40 cursor-pointer shrink-0"
+            style={{ color: "var(--teks-redup)" }}
+            title="Tutup (Esc)"
             aria-label="Tutup dialog kamus"
           >
             <Icon name="close" size={18} />
@@ -402,7 +410,7 @@ export default function DictionaryManagerModal({
             style={{
               background: "var(--tsuki)",
               borderColor: "var(--garis)",
-              color: "var(--tinta-2)",
+              color: "var(--teks-redup)",
             }}
           >
             <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -412,40 +420,47 @@ export default function DictionaryManagerModal({
               <Badge tone="accent">100% Lokal di Browser</Badge>
             </div>
             <p className="mt-1.5">
-               Aplikasi ini tidak membundel data kamus secara bawaan. Unduh arsip{" "}
-              <code className="px-1.5 py-0.5 rounded bg-black/5 text-[11.5px]">
+              Aplikasi ini tidak membundel data kamus secara bawaan. Unduh arsip{" "}
+              <code
+                className="px-1.5 py-0.5 rounded border text-[11.5px]"
+                style={{
+                  background: "var(--panel)",
+                  borderColor: "var(--garis)",
+                  color: "var(--tinta)",
+                }}
+              >
                 .zip
               </code>{" "}
               kamus berformat Yomitan (jangan diekstrak), lalu unggah di bawah ini:
             </p>
             <ul className="mt-2 space-y-1 list-disc list-inside text-[12px]">
               <li>
-                <strong>JMdict (Bahasa Inggris / Indonesia)</strong>:{" "}
+                <strong style={{ color: "var(--tinta)" }}>JMdict (Bahasa Inggris / Indonesia)</strong>:{" "}
                 <a
                   href="https://yomitan.wiki/dictionaries/"
                   target="_blank"
                   rel="noreferrer"
                   className="underline font-medium"
-                  style={{ color: "var(--ai)" }}
+                  style={{ color: "var(--ai-teks)" }}
                 >
                   yomitan.wiki/dictionaries
                 </a>{" "}
                 (pilih <code>JMdict_english.zip</code>)
               </li>
               <li>
-                <strong>Jitendex (JMdict yang diperkaya contoh)</strong>:{" "}
+                <strong style={{ color: "var(--tinta)" }}>Jitendex (JMdict yang diperkaya contoh)</strong>:{" "}
                 <a
                   href="https://jitendex.org"
                   target="_blank"
                   rel="noreferrer"
                   className="underline font-medium"
-                  style={{ color: "var(--ai)" }}
+                  style={{ color: "var(--ai-teks)" }}
                 >
                   jitendex.org
                 </a>
               </li>
             </ul>
-            <p className="mt-2 text-[11px]" style={{ color: "var(--tinta-2)" }}>
+            <p className="mt-2 text-[11px]" style={{ color: "var(--teks-redup)" }}>
               Lisensi data: Kamus berbasis JMdict merupakan hak cipta{" "}
               <strong>
                 Electronic Dictionary Research and Development Group (EDRDG)
@@ -537,6 +552,11 @@ export default function DictionaryManagerModal({
                 {/* Progress bar */}
                 <div
                   className="w-full h-2.5 rounded-full overflow-hidden"
+                  role="progressbar"
+                  aria-label="Progres impor kamus Yomitan"
+                  aria-valuenow={progress?.percent ?? 0}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
                   style={{ background: "var(--garis)" }}
                 >
                   <div
@@ -576,18 +596,19 @@ export default function DictionaryManagerModal({
           {/* Pesan Error / Sukses */}
           {errorMsg && (
             <div
+              role="alert"
               className="rounded-xl px-4 py-3 border text-[13px] flex items-start justify-between gap-3"
               style={{
-                background: "rgba(185, 60, 34, 0.08)",
-                borderColor: "rgba(185, 60, 34, 0.3)",
-                color: "var(--shu)",
+                background: "color-mix(in srgb, var(--shu) 12%, transparent)",
+                borderColor: "color-mix(in srgb, var(--shu) 38%, transparent)",
+                color: "var(--shu-teks)",
               }}
             >
               <span>{errorMsg}</span>
               <button
                 type="button"
                 onClick={() => setErrorMsg(null)}
-                className="text-xs underline shrink-0"
+                className="text-xs underline shrink-0 cursor-pointer"
               >
                 Tutup
               </button>
@@ -596,10 +617,12 @@ export default function DictionaryManagerModal({
 
           {successMsg && (
             <div
+              role="status"
+              aria-live="polite"
               className="rounded-xl px-4 py-3 border text-[13px] flex items-start justify-between gap-3"
               style={{
-                background: "rgba(31, 122, 92, 0.1)",
-                borderColor: "rgba(31, 122, 92, 0.3)",
+                background: "color-mix(in srgb, var(--ok) 14%, transparent)",
+                borderColor: "color-mix(in srgb, var(--ok) 38%, transparent)",
                 color: "var(--ok)",
               }}
             >
@@ -607,7 +630,7 @@ export default function DictionaryManagerModal({
               <button
                 type="button"
                 onClick={() => setSuccessMsg(null)}
-                className="text-xs underline shrink-0"
+                className="text-xs underline shrink-0 cursor-pointer"
               >
                 Tutup
               </button>
@@ -681,7 +704,8 @@ export default function DictionaryManagerModal({
                             checked={dict.enabled}
                             onChange={() => void handleToggleEnabled(dict)}
                             disabled={importing || isDeleting}
-                            className="mt-1 w-4 h-4 rounded cursor-pointer"
+                            aria-label={`${dict.enabled ? "Nonaktifkan" : "Aktifkan"} kamus ${dict.title}`}
+                            className="mt-1 w-4 h-4 rounded accent-[var(--ai)] cursor-pointer"
                             title={
                               dict.enabled ? "Nonaktifkan kamus" : "Aktifkan kamus"
                             }
@@ -755,8 +779,8 @@ export default function DictionaryManagerModal({
                                     showAttr ? null : (dict.id ?? null),
                                   )
                                 }
-                                className="underline font-medium"
-                                style={{ color: "var(--ai)" }}
+                                className="underline font-medium cursor-pointer"
+                                style={{ color: "var(--ai-teks)" }}
                               >
                                 {showAttr
                                   ? "Sembunyikan Atribusi & Metadata"
@@ -808,10 +832,12 @@ export default function DictionaryManagerModal({
                             type="button"
                             onClick={() => void handleMovePriority(idx, -1)}
                             disabled={idx === 0 || importing || isDeleting}
-                            className="px-2.5 py-1.5 rounded-lg border text-[12px] font-medium disabled:opacity-35"
+                            aria-label={`Naikkan prioritas ${dict.title}`}
+                            className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] rounded-lg border text-[13px] font-medium disabled:opacity-35 cursor-pointer"
                             style={{
-                              borderColor: "var(--garis)",
+                              borderColor: "var(--garis-kontrol)",
                               background: "var(--panel)",
+                              color: "var(--tinta)",
                             }}
                             title="Naikkan prioritas"
                           >
@@ -825,10 +851,12 @@ export default function DictionaryManagerModal({
                               importing ||
                               isDeleting
                             }
-                            className="px-2.5 py-1.5 rounded-lg border text-[12px] font-medium disabled:opacity-35"
+                            aria-label={`Turunkan prioritas ${dict.title}`}
+                            className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] rounded-lg border text-[13px] font-medium disabled:opacity-35 cursor-pointer"
                             style={{
-                              borderColor: "var(--garis)",
+                              borderColor: "var(--garis-kontrol)",
                               background: "var(--panel)",
+                              color: "var(--tinta)",
                             }}
                             title="Turunkan prioritas"
                           >

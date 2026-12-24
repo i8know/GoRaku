@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { MockTest, MockSection, SectionSessionResult } from "./types";
 import { calculateOfficialJLPTScore } from "./jlptScoring";
 import { Icon } from "../../ui";
@@ -22,6 +22,15 @@ export default function TestDetailsModal({
   onRetakeSection,
   sessions
 }: TestDetailsModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !test) return null;
 
   // Hitung total skor dari sesi yang telah selesai
@@ -85,6 +94,10 @@ export default function TestDetailsModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="test-details-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
     >
       <div className="w-full max-w-2xl bg-[var(--panel)] rounded-2xl border border-[var(--garis)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-[var(--tinta)]">
@@ -92,17 +105,17 @@ export default function TestDetailsModal({
         <div className="flex items-center justify-between p-5 border-b border-[var(--garis)] bg-[var(--tsuki)] shrink-0">
           <div className="space-y-1">
             <div className="flex items-center flex-wrap gap-2">
-              <h2 className="text-xl font-bold text-[var(--tinta)] [font-family:var(--font-serif)]">
+              <h2 id="test-details-title" className="text-xl font-bold text-[var(--tinta)] [font-family:var(--font-serif)]">
                 {test.title}
               </h2>
               <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--mizu-soft)] text-[var(--kon)]">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--mizu-soft)] text-[var(--ai-teks)]">
                   {test.levelLabel}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--panel)] border border-[var(--garis)] text-[var(--tinta-2)]">
                   {`${test.totalDurationMinutes}mnt`}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--mizu-soft)] text-[var(--ai)]">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--mizu-soft)] text-[var(--ai-teks)]">
                   {test.difficultyLabel}
                 </span>
               </div>
@@ -114,7 +127,8 @@ export default function TestDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--tinta-2)] hover:text-[var(--tinta)] hover:bg-[var(--mizu-soft)] transition-colors"
+            aria-label="Tutup detail ujian"
+            className="p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-lg text-[var(--tinta-2)] hover:text-[var(--tinta)] hover:bg-[var(--mizu-soft)] transition-colors"
             title="Tutup menu"
           >
             <Icon name="close" size={18} />
@@ -127,7 +141,7 @@ export default function TestDetailsModal({
           <div className="p-4 rounded-xl border border-[var(--garis)] bg-[var(--tsuki)] space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--ai)]">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[var(--ai-teks)]">
                   Total Nilai
                 </span>
                 <div className="text-2xl font-bold text-[var(--tinta)] mt-0.5 [font-family:var(--font-serif)]">
@@ -142,8 +156,8 @@ export default function TestDetailsModal({
                   <div
                     className={`text-2xl font-extrabold ${
                       officialScore.overallPassed
-                        ? "text-[var(--ok)]"
-                        : "text-[var(--shu)]"
+                        ? "text-[var(--ok-teks)]"
+                        : "text-[var(--shu-teks)]"
                     }`}
                   >
                     {officialScore.totalScaled} / 180点 ({overallPercentage}%)
@@ -159,7 +173,7 @@ export default function TestDetailsModal({
                   <span className="text-xs text-[var(--tinta-2)]">
                     Belum ada bagian yang dikerjakan
                   </span>
-                  <p className="text-xs font-semibold text-[var(--ai)]">
+                  <p className="text-xs font-semibold text-[var(--ai-teks)]">
                     頑張ってください！
                   </p>
                 </div>
@@ -188,7 +202,7 @@ export default function TestDetailsModal({
                 <span className="text-[10px] text-[var(--tinta-2)] block">
                   総合得点 (0〜180)
                 </span>
-                <span className="font-bold text-[var(--ai)]">
+                <span className="font-bold text-[var(--ai-teks)]">
                   合格点: {officialScore.passThresholdTotal}点
                 </span>
               </div>
@@ -197,7 +211,7 @@ export default function TestDetailsModal({
 
           {/* List of Sections */}
           <div className="space-y-4">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[var(--ai)]">
+            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[var(--ai-teks)]">
               Bagian Ujian ({test.mock_sections.length} Seksi)
             </h3>
 
@@ -214,7 +228,7 @@ export default function TestDetailsModal({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[var(--mizu-soft)] text-[var(--kon)] text-xs font-bold flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-full bg-[var(--mizu-soft)] text-[var(--ai-teks)] text-xs font-bold flex items-center justify-center">
                           {idx + 1}
                         </span>
                         <h4 className="font-bold text-sm text-[var(--tinta)] [font-family:var(--font-serif)]">
@@ -233,14 +247,14 @@ export default function TestDetailsModal({
                           <button
                             type="button"
                             onClick={() => onReviewSection(test, sec)}
-                            className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--kon)] hover:bg-[var(--ai-tua)] text-white shadow-sm transition-colors"
+                            className="btn-kon !rounded-lg !px-3.5 !py-1.5 !text-xs min-h-[40px] sm:min-h-0 shadow-sm"
                           >
                             Buka
                           </button>
                           <button
                             type="button"
                             onClick={() => onRetakeSection(test, sec)}
-                            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--garis)] text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--ai)] bg-[var(--panel)] transition-colors"
+                            className="px-3 py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg border border-[var(--garis-kontrol)] text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--ai-teks)] bg-[var(--panel)] transition-colors"
                           >
                             Ulangi
                           </button>
@@ -249,7 +263,7 @@ export default function TestDetailsModal({
                         <button
                           type="button"
                           onClick={() => onStartSection(test, sec)}
-                          className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[var(--shu)] hover:bg-[#9E321B] text-white shadow-[0_2px_8px_rgba(185,60,34,0.22)] transition-colors flex items-center gap-1.5"
+                          className="btn-kon !rounded-lg !px-4 !py-1.5 !text-xs min-h-[40px] sm:min-h-0 shadow-sm"
                         >
                           <Icon name="play" size={14} />
                           <span>Mulai</span>
@@ -279,8 +293,8 @@ export default function TestDetailsModal({
                             className={`font-semibold ${
                               sess.durationTakenSeconds <=
                               sec.duration_minutes * 60
-                                ? "text-[var(--ok)]"
-                                : "text-[var(--shu)]"
+                                ? "text-[var(--ok-teks)]"
+                                : "text-[var(--shu-teks)]"
                             }`}
                           >
                             {`${Math.floor(sess.durationTakenSeconds / 60)}m ${
@@ -321,7 +335,7 @@ export default function TestDetailsModal({
             <button
               type="button"
               onClick={() => onStartSection(test, nextPendingSection)}
-              className="px-4 py-2 text-xs font-bold rounded-xl bg-[var(--kon)] hover:bg-[var(--ai-tua)] text-white transition-colors flex items-center gap-1.5"
+              className="btn-kon !rounded-xl !px-4 !py-2 !text-xs !font-bold min-h-[44px] sm:min-h-0"
             >
               <Icon name="play" size={14} />
               <span>Kerjakan {nextPendingSection.titleId} Sekarang</span>
@@ -330,7 +344,7 @@ export default function TestDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--mizu-soft)] hover:bg-[var(--garis)] text-[var(--tinta)] transition-colors ml-auto"
+            className="px-4 py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-xl bg-[var(--mizu-soft)] hover:brightness-95 text-[var(--tinta)] transition-colors ml-auto"
           >
             Tutup
           </button>

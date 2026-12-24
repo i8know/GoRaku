@@ -17,23 +17,23 @@ interface Raw2022N3VocabItem {
 const N3_VOCAB_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5, { ja: string; id: string }> = {
   1: {
     ja: "問題 1：＿＿＿の言葉の読み方として最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 1 — Bacaan Kanji N3 (Soal 1–8)"
+    id: "Mondai 1: Bacaan Kanji N3 (Soal 1–8)"
   },
   2: {
     ja: "問題 2：＿＿＿のことばを漢字で書くとき、最もよいものを、1・2・3・4から一つえらびなさい。",
-    id: "Mondai 2 — Penulisan Kanji N3 (Soal 9–14)"
+    id: "Mondai 2: Penulisan Kanji N3 (Soal 9–14)"
   },
   3: {
     ja: "問題 3：（　）に入れるのに最もよいものを、1・2・3・4から一つえらびなさい。",
-    id: "Mondai 3 — Kosakata Kontekstual N3 (Soal 15–25)"
+    id: "Mondai 3: Kosakata Kontekstual N3 (Soal 15–25)"
   },
   4: {
     ja: "問題 4：＿＿＿に意味が最も近いものを、1・2・3・4から一つえらびなさい。",
-    id: "Mondai 4 — Sinonim & Persamaan Makna N3 (Soal 26–30)"
+    id: "Mondai 4: Sinonim & Persamaan Makna N3 (Soal 26–30)"
   },
   5: {
     ja: "問題 5：つぎのことばの使い方として最もよいものを、1・2・3・4から一つえらびなさい。",
-    id: "Mondai 5 — Penggunaan Kata dalam Kalimat / 用法 N3 (Soal 31–35)"
+    id: "Mondai 5: Penggunaan Kata dalam Kalimat / 用法 N3 (Soal 31–35)"
   }
 };
 
@@ -513,31 +513,31 @@ interface Raw2022N3GrammarReadingItem {
 const N3_GRAMMAR_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, { ja: string; id: string }> = {
   1: {
     ja: "問題 1：つぎの文の（　）に入れるのに最もよいものを、1・2・3・4から一つえらびなさい。",
-    id: "Mondai 1 — Tata Bahasa & Ungkapan Kalimat N3 (Soal 1–13)"
+    id: "Mondai 1: Tata Bahasa & Ungkapan Kalimat N3 (Soal 1–13)"
   },
   2: {
     ja: "問題 2：次の文の ★ に入る最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 2 — Menyusun Kalimat Bintang ★ N3 (Soal 14–18)"
+    id: "Mondai 2: Menyusun Kalimat Bintang ★ N3 (Soal 14–18)"
   },
   3: {
     ja: "問題 3：つぎの文章を読んで、文章全体の内容を考えて、(19)から(22)の中に入る最もよいものを、1・2・3・4から一つえらびなさい。",
-    id: "Mondai 3 — Tata Bahasa Wacana / グエン テイ ラン「京都旅行」 (Soal 19–22)"
+    id: "Mondai 3: Tata Bahasa Wacana / グエン テイ ラン「京都旅行」 (Soal 19–22)"
   },
   4: {
     ja: "問題 4：つぎの(1)から(4)の文章を読んで、質問に答えなさい。",
-    id: "Mondai 4 — Pemahaman Bacaan Pendek / 短文読解 4題 (Soal 23–26)"
+    id: "Mondai 4: Pemahaman Bacaan Pendek / 短文読解 4題 (Soal 23–26)"
   },
   5: {
     ja: "問題 5：つぎの(1)と(2)の文章を読んで、質問に答えなさい。",
-    id: "Mondai 5 — Pemahaman Bacaan Menengah / 中文読解 2題 (Soal 27–32)"
+    id: "Mondai 5: Pemahaman Bacaan Menengah / 中文読解 2題 (Soal 27–32)"
   },
   6: {
     ja: "問題 6：つぎの文章を読んで、質問に答えなさい。",
-    id: "Mondai 6 — Pemahaman Bacaan Panjang / 長文読解「眠りと体の中心の温度」 (Soal 33–36)"
+    id: "Mondai 6: Pemahaman Bacaan Panjang / 長文読解「眠りと体の中心の温度」 (Soal 33–36)"
   },
   7: {
     ja: "問題 7：右のページの案内を読んで、下の質問に答えなさい。",
-    id: "Mondai 7 — Pencarian Informasi / 情報検索「秋の日帰りバス旅行のご案内」 (Soal 37–38)"
+    id: "Mondai 7: Pencarian Informasi / 情報検索「秋の日帰りバス旅行のご案内」 (Soal 37–38)"
   }
 };
 
@@ -1364,23 +1364,23 @@ interface Raw2022N3ListeningItem {
 const N3_LISTENING_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5, { ja: string; id: string }> = {
   1: {
     ja: "聴解 問題 1：まず質問を聞いてください。それから話を聞いて、問題用紙の1から4の中から、最もよいものを一つえらんでください。",
-    id: "Choukai Mondai 1 — Pemahaman Tugas / 課題理解 N3 (6 Soal)"
+    id: "Choukai Mondai 1: Pemahaman Tugas / 課題理解 N3 (6 Soal)"
   },
   2: {
     ja: "聴解 問題 2：まず質問を聞いてください。そのあと、問題用紙を見てください。話を聞いて、1から4の中から、最もよいものを一つえらんでください。",
-    id: "Choukai Mondai 2 — Pemahaman Poin Kunci / ポイント理解 N3 (6 Soal)"
+    id: "Choukai Mondai 2: Pemahaman Poin Kunci / ポイント理解 N3 (6 Soal)"
   },
   3: {
     ja: "聴解 問題 3：問題用紙に何も印刷されていません。全体としてどんな内容かを聞く問題です。1から4の中から、最もよいものを一つえらんでください。",
-    id: "Choukai Mondai 3 — Pemahaman Gambaran Umum / 概要理解 N3 (3 Soal)"
+    id: "Choukai Mondai 3: Pemahaman Gambaran Umum / 概要理解 N3 (3 Soal)"
   },
   4: {
     ja: "聴解 問題 4：絵を見ながら質問を聞いてください。やじるし（➡）の人は何と言いますか。1から3の中から、最もよいものを一つえらんでください。",
-    id: "Choukai Mondai 4 — Ungkapan Situasional / 発話表現 N3 (4 Soal • 3 Pilihan)"
+    id: "Choukai Mondai 4: Ungkapan Situasional / 発話表現 N3 (4 Soal • 3 Pilihan)"
   },
   5: {
     ja: "聴解 問題 5：問題用紙に何も印刷されていません。まず文を聞いてください。それから、そのへんじを聞いて、1から3の中から、最もよいものを一つえらんでください。",
-    id: "Choukai Mondai 5 — Respons Cepat / 即時応答 N3 (9 Soal • 3 Pilihan)"
+    id: "Choukai Mondai 5: Respons Cepat / 即時応答 N3 (9 Soal • 3 Pilihan)"
   }
 };
 

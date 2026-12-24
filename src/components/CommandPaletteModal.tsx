@@ -256,28 +256,30 @@ export default function CommandPaletteModal({
         className="cmd-modal-dialog w-full max-w-2xl rounded-2xl border border-[var(--garis)] bg-[var(--panel)] shadow-2xl overflow-hidden animate-[modal-in_0.18s_ease]"
       >
         {/* Input bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--garis)] bg-[var(--tsuki)]">
-          <span className="text-[var(--ai)]">
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--garis)] bg-[var(--tsuki)] focus-within:outline-2 focus-within:outline-[var(--ai)] focus-within:-outline-offset-2">
+          <span className="text-[var(--ai-teks)]">
             <Icon name="search" size={19} />
           </span>
           <input
             ref={inputRef}
             type="text"
+            aria-label="Cari kosakata kamus, deck, novel, atau menu"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ketik kata Jepang (mis. 食べました), nama deck, novel, atau menu..."
-            className="w-full border-0 bg-transparent text-sm text-[var(--tinta)] placeholder-[var(--tinta-2)] focus:outline-none"
+            className="w-full border-0 bg-transparent text-sm text-[var(--tinta)] placeholder-[var(--teks-redup)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="text-xs text-[var(--tinta-2)] hover:text-[var(--tinta)] px-1.5 py-0.5"
+              aria-label="Hapus kata pencarian"
+              className="text-xs text-[var(--teks-redup)] hover:text-[var(--tinta)] px-2 py-1 min-h-[36px] max-sm:min-h-[44px] cursor-pointer"
             >
               Hapus
             </button>
           )}
-          <kbd className="rounded border border-[var(--garis)] bg-[var(--panel)] px-2 py-0.5 text-[10px] font-semibold text-[var(--tinta-2)]">
+          <kbd className="rounded border border-[var(--garis-kontrol)] bg-[var(--panel)] px-2 py-0.5 text-[10px] font-semibold text-[var(--teks-redup)]">
             ESC
           </kbd>
         </div>
@@ -287,11 +289,11 @@ export default function CommandPaletteModal({
           {query.trim().length > 0 && (
             <div>
               <div className="flex items-center justify-between px-2 mb-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ai)]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ai-teks)]">
                   Kamus Jepang Offline (Yomitan + Deinflection)
                 </span>
                 {dictSearching && (
-                  <span className="text-[10px] text-[var(--tinta-2)]">Mencari...</span>
+                  <span className="text-[10px] text-[var(--teks-redup)]">Mencari...</span>
                 )}
               </div>
 
@@ -317,19 +319,19 @@ export default function CommandPaletteModal({
                               entry.reading !== entry.expression && (
                                 <span
                                   lang="ja"
-                                  className="text-xs font-medium text-[var(--ai)]"
+                                  className="text-xs font-medium text-[var(--ai-teks)]"
                                 >
                                   【{entry.reading}】
                                 </span>
                               )}
                             {entry.deinflectReasons.length > 0 && (
-                              <span className="rounded-md bg-[var(--mizu-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ai)]">
+                              <span className="rounded-md bg-[var(--mizu-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ai-teks)]">
                                 {entry.matchedText} → {entry.expression} (
                                 {entry.deinflectReasons.join(" ← ")})
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-xs text-[var(--tinta-2)] line-clamp-2">
+                          <p className="mt-1 text-xs text-[var(--teks-redup)] line-clamp-2">
                             {firstGlossary}
                           </p>
                         </div>
@@ -339,8 +341,9 @@ export default function CommandPaletteModal({
                             onClick={() =>
                               speakJapanese(entry.reading || entry.expression)
                             }
+                            aria-label={`Dengarkan pengucapan ${entry.expression}`}
                             title="Dengarkan pengucapan bahasa Jepang"
-                            className="rounded-lg border border-[var(--garis)] bg-[var(--panel)] p-1.5 text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--ai)] transition-colors"
+                            className="rounded-lg border border-[var(--garis-kontrol)] bg-[var(--panel)] min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center text-[var(--teks-redup)] hover:border-[var(--ai)] hover:text-[var(--ai-teks)] transition-colors cursor-pointer"
                           >
                             <Icon name="volume" size={15} />
                           </button>
@@ -379,9 +382,10 @@ export default function CommandPaletteModal({
                     <button
                       key={item.id}
                       type="button"
+                      aria-current={isActive ? "true" : undefined}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={item.onSelect}
-                      className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                      className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 min-h-[44px] text-left transition-colors cursor-pointer ${
                         isActive
                           ? "bg-[var(--kon)] text-white"
                           : "hover:bg-[var(--mizu-soft)] text-[var(--tinta)]"
@@ -391,8 +395,8 @@ export default function CommandPaletteModal({
                         <span
                           className={`w-8 h-8 rounded-lg grid place-items-center shrink-0 ${
                             isActive
-                              ? "bg-white/15 text-white"
-                              : "bg-[var(--mizu-soft)] text-[var(--ai)]"
+                              ? "bg-white/20 text-white"
+                              : "bg-[var(--mizu-soft)] text-[var(--ai-teks)]"
                           }`}
                         >
                           <Icon name={item.icon} size={16} />
@@ -405,8 +409,8 @@ export default function CommandPaletteModal({
                             <span
                               className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                                 isActive
-                                  ? "bg-white/15 text-white/90"
-                                  : "bg-[var(--garis)] text-[var(--tinta-2)]"
+                                  ? "bg-white/20 text-white"
+                                  : "bg-[var(--tsuki)] border border-[var(--garis)] text-[var(--teks-redup)]"
                               }`}
                             >
                               {item.group}
@@ -414,7 +418,7 @@ export default function CommandPaletteModal({
                           </div>
                           <p
                             className={`text-[11px] truncate ${
-                              isActive ? "text-white/75" : "text-[var(--tinta-2)]"
+                              isActive ? "text-white/90" : "text-[var(--teks-redup)]"
                             }`}
                           >
                             {item.subtitle}
@@ -426,7 +430,7 @@ export default function CommandPaletteModal({
                           className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                             isActive
                               ? "bg-[var(--shu)] text-white"
-                              : "bg-[var(--mizu-soft)] text-[var(--ai)]"
+                              : "bg-[var(--mizu-soft)] text-[var(--ai-teks)]"
                           }`}
                         >
                           {item.badge}

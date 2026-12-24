@@ -134,8 +134,8 @@ export default function LegacyAdoptionModal({
 
           <div
             style={{
-              background: "var(--bg)",
-              border: "1px solid var(--line)",
+              background: "var(--tsuki)",
+              border: "1px solid var(--garis)",
               borderRadius: "10px",
               padding: "12px 14px",
               fontSize: "0.875rem",
@@ -184,8 +184,7 @@ export default function LegacyAdoptionModal({
               </Button>
               <button
                 type="button"
-                className="btn btn-primary"
-                style={{ background: "var(--shu)", borderColor: "var(--shu)", color: "#fff" }}
+                className="btn-kon"
                 onClick={handleAdopt}
                 disabled={busy}
               >

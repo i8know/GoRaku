@@ -87,11 +87,11 @@ export default function TestReviewView({
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8 animate-fade-in text-[var(--tinta)]">
       {/* Top Breadcrumb & Actions */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBackToOverview}
-          className="flex items-center gap-1.5 text-xs font-semibold text-[var(--tinta-2)] hover:text-[var(--ai)] transition-colors"
+          className="flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-1 text-xs font-semibold text-[var(--tinta-2)] hover:text-[var(--ai-teks)] transition-colors"
         >
           <Icon name="arrow-left" size={16} />
           <span>Kembali ke Ringkasan Tes</span>
@@ -100,10 +100,10 @@ export default function TestReviewView({
         <button
           type="button"
           onClick={() => setShowFurigana((v) => !v)}
-          className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+          className={`px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
             showFurigana
-              ? "bg-[var(--mizu-soft)] border-[var(--ai)]/40 text-[var(--ai)] font-semibold"
-              : "bg-[var(--panel)] border-[var(--garis)] text-[var(--tinta-2)]"
+              ? "bg-[var(--mizu-soft)] border-[var(--ai)]/40 text-[var(--ai-teks)] font-semibold"
+              : "bg-[var(--panel)] border-[var(--garis-kontrol)] text-[var(--tinta-2)]"
           }`}
         >
           振仮名 {showFurigana ? "ON" : "OFF"}
@@ -115,7 +115,7 @@ export default function TestReviewView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--garis)] pb-6">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--mizu-soft)] text-[var(--kon)]">
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--mizu-soft)] text-[var(--ai-teks)]">
                 {test.levelLabel}
               </span>
               <span className="text-xs text-[var(--tinta-2)]">{section.titleId}</span>
@@ -132,8 +132,8 @@ export default function TestReviewView({
             <span
               className={`inline-block px-3.5 py-1 rounded-full text-xs font-bold ${
                 isPassed
-                  ? "bg-emerald-50 text-[var(--ok)]"
-                  : "bg-[rgba(185,60,34,0.1)] text-[var(--shu)]"
+                  ? "bg-[color-mix(in_srgb,var(--ok)_14%,transparent)] text-[var(--ok-teks)]"
+                  : "bg-[color-mix(in_srgb,var(--shu)_14%,transparent)] text-[var(--shu-teks)]"
               }`}
             >
               {isPassed ? "お疲れ様！ Lulus Seksi" : "頑張ってください！ Perlu Latihan"}
@@ -144,7 +144,7 @@ export default function TestReviewView({
         {/* 3 Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)]">
-            <span className="text-[10px] font-bold text-[var(--ai)] block uppercase tracking-wider">
+            <span className="text-[10px] font-bold text-[var(--ai-teks)] block uppercase tracking-wider">
               Skor Pengerjaan & Skala JLPT
             </span>
             <div className="text-3xl font-extrabold text-[var(--tinta)] [font-family:var(--font-serif)] mt-1">
@@ -153,13 +153,13 @@ export default function TestReviewView({
                 / {totalQuestions}
               </span>
             </div>
-            <div className="text-xs font-semibold text-[var(--ai)] mt-1">
+            <div className="text-xs font-semibold text-[var(--ai-teks)] mt-1">
               {percentageScore}% Benar • Skala: {scaledScore} / 60点
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)]">
-            <span className="text-[10px] font-bold text-[var(--ai)] block uppercase tracking-wider">
+            <span className="text-[10px] font-bold text-[var(--ai-teks)] block uppercase tracking-wider">
               Waktu yang Digunakan
             </span>
             <div className="text-3xl font-extrabold text-[var(--tinta)] [font-family:var(--font-serif)] mt-1">
@@ -172,7 +172,7 @@ export default function TestReviewView({
 
           <div className="p-4 rounded-xl bg-[var(--tsuki)] border border-[var(--garis)] flex flex-col justify-between">
             <div>
-              <span className="text-[10px] font-bold text-[var(--ai)] block uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-[var(--ai-teks)] block uppercase tracking-wider">
                 Aksi Lanjutan
               </span>
               <p className="text-xs text-[var(--tinta-2)] mt-1">
@@ -182,7 +182,7 @@ export default function TestReviewView({
             <button
               type="button"
               onClick={onRetake}
-              className="mt-3 w-full py-2 px-3 text-xs font-semibold rounded-lg bg-[var(--kon)] hover:bg-[var(--ai-tua)] text-white shadow-sm transition-colors"
+              className="btn-kon mt-3 w-full !rounded-lg !py-2 !px-3 !text-xs min-h-[44px] sm:min-h-0 shadow-sm"
             >
               Ulangi Seksi Ini
             </button>
@@ -191,14 +191,14 @@ export default function TestReviewView({
       </div>
 
       {/* Filter Tabs for Questions */}
-      <div className="flex items-center gap-2 border-b border-[var(--garis)] pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--garis)] pb-3">
         <button
           type="button"
           onClick={() => setFilterMode("all")}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+          className={`px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-colors ${
             filterMode === "all"
-              ? "bg-[var(--kon)] text-white"
-              : "text-[var(--tinta-2)] hover:bg-[var(--mizu-soft)]"
+              ? "bg-[var(--ai)] text-white"
+              : "text-[var(--tinta-2)] hover:bg-[var(--mizu-soft)] hover:text-[var(--tinta)]"
           }`}
         >
           Semua Pertanyaan ({totalQuestions})
@@ -207,14 +207,20 @@ export default function TestReviewView({
         <button
           type="button"
           onClick={() => setFilterMode("incorrect")}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
             filterMode === "incorrect"
               ? "bg-[var(--shu)] text-white"
-              : "text-[var(--tinta-2)] hover:bg-[rgba(185,60,34,0.08)] hover:text-[var(--shu)]"
+              : "text-[var(--tinta-2)] hover:bg-[color-mix(in_srgb,var(--shu)_12%,transparent)] hover:text-[var(--shu-teks)]"
           }`}
         >
           <span>Jawaban Salah</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[rgba(185,60,34,0.12)] text-[var(--shu)]">
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              filterMode === "incorrect"
+                ? "bg-white/20 text-white"
+                : "bg-[color-mix(in_srgb,var(--shu)_14%,transparent)] text-[var(--shu-teks)]"
+            }`}
+          >
             {incorrectCount}
           </span>
         </button>
@@ -222,14 +228,20 @@ export default function TestReviewView({
         <button
           type="button"
           onClick={() => setFilterMode("correct")}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
             filterMode === "correct"
-              ? "bg-[var(--kon)] text-white"
-              : "text-[var(--tinta-2)] hover:bg-[var(--mizu-soft)] hover:text-[var(--kon)]"
+              ? "bg-[var(--ai)] text-white"
+              : "text-[var(--tinta-2)] hover:bg-[var(--mizu-soft)] hover:text-[var(--ai-teks)]"
           }`}
         >
           <span>Jawaban Benar</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[var(--mizu-soft)] text-[var(--kon)]">
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              filterMode === "correct"
+                ? "bg-white/20 text-white"
+                : "bg-[var(--mizu-soft)] text-[var(--ai-teks)]"
+            }`}
+          >
             {correctCount}
           </span>
         </button>
@@ -247,7 +259,7 @@ export default function TestReviewView({
                 className={`p-6 rounded-2xl bg-[var(--panel)] border transition-all space-y-4 ${
                   isCorrect
                     ? "border-[var(--garis)] shadow-[0_2px_12px_rgba(16,33,58,0.03)]"
-                    : "border-[var(--shu)]/35 bg-[rgba(185,60,34,0.03)] shadow-[0_2px_12px_rgba(185,60,34,0.04)]"
+                    : "border-[color-mix(in_srgb,var(--shu)_42%,transparent)] bg-[color-mix(in_srgb,var(--shu)_6%,var(--panel))]"
                 }`}
               >
                 {/* Header Card */}
@@ -257,7 +269,7 @@ export default function TestReviewView({
                       Soal #{idx + 1}
                     </span>
                     {q.mondaiNumber && (
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--mizu-soft)] text-[var(--kon)]">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--mizu-soft)] text-[var(--ai-teks)]">
                         もんだい {q.mondaiNumber}
                       </span>
                     )}
@@ -270,10 +282,10 @@ export default function TestReviewView({
                     <button
                       type="button"
                       onClick={() => handlePlayQuestionAudio(q)}
-                      className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors ${
+                      className={`px-2.5 py-1 min-h-[36px] sm:min-h-0 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors ${
                         playingQuestionId === q.id
                           ? "bg-[var(--ai)] text-white border-[var(--ai)]"
-                          : "bg-[var(--panel)] border-[var(--garis)] text-[var(--tinta-2)] hover:border-[var(--ai)]"
+                          : "bg-[var(--panel)] border-[var(--garis-kontrol)] text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--tinta)]"
                       }`}
                     >
                       <Icon name="volume" size={14} />
@@ -283,8 +295,8 @@ export default function TestReviewView({
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1 ${
                         isCorrect
-                          ? "bg-emerald-50 text-[var(--ok)]"
-                          : "bg-[rgba(185,60,34,0.1)] text-[var(--shu)]"
+                          ? "bg-[color-mix(in_srgb,var(--ok)_14%,transparent)] text-[var(--ok-teks)]"
+                          : "bg-[color-mix(in_srgb,var(--shu)_14%,transparent)] text-[var(--shu-teks)]"
                       }`}
                     >
                       {isCorrect ? "✓ Benar" : "✗ Salah"}
@@ -322,10 +334,10 @@ export default function TestReviewView({
                     let optClass = "border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta-2)]";
                     if (isKey) {
                       optClass =
-                        "border-[var(--ok)] bg-emerald-50 text-[var(--ok)] font-bold ring-1 ring-[var(--ok)]";
+                        "border-[var(--ok)] bg-[color-mix(in_srgb,var(--ok)_14%,transparent)] text-[var(--ok-teks)] font-bold ring-1 ring-[var(--ok)]";
                     } else if (isUserChoice && !isCorrect) {
                       optClass =
-                        "border-[var(--shu)] bg-[rgba(185,60,34,0.08)] text-[var(--shu)] line-through ring-1 ring-[var(--shu)]";
+                        "border-[var(--shu)] bg-[color-mix(in_srgb,var(--shu)_12%,transparent)] text-[var(--shu-teks)] line-through ring-1 ring-[var(--shu)]";
                     }
 
                     return (
@@ -340,12 +352,12 @@ export default function TestReviewView({
                           </span>
                         </div>
                         {isKey && (
-                          <span className="text-[var(--ok)] text-xs font-bold">
+                          <span className="text-[var(--ok-teks)] text-xs font-bold">
                             ✓ Kunci
                           </span>
                         )}
                         {isUserChoice && !isKey && (
-                          <span className="text-[var(--shu)] text-xs font-bold">
+                          <span className="text-[var(--shu-teks)] text-xs font-bold">
                             ✗ Pilihanmu
                           </span>
                         )}
@@ -357,12 +369,13 @@ export default function TestReviewView({
                 {/* Naskah Lengkap Choukai (聴解原文) jika ada */}
                 {q.dialogueScript && q.dialogueScript.length > 0 && (
                   <div className="p-3.5 rounded-xl bg-[var(--panel)] border border-[var(--garis)] space-y-2 text-xs [font-family:var(--font-serif)]">
-                    <div className="font-bold text-[var(--kon)]">
-                      🎧 聴解スクリプト（Naskah Lengkap Mendengarkan）:
+                    <div className="font-bold text-[var(--ai-teks)] inline-flex items-center gap-1.5">
+                      <Icon name="volume" size={14} />
+                      <span>聴解スクリプト（Naskah Lengkap Mendengarkan）:</span>
                     </div>
                     {q.dialogueScript.map((turn, tIdx) => (
                       <div key={tIdx} className="flex items-start gap-2">
-                        <span className="font-bold text-[var(--ai)] shrink-0">
+                        <span className="font-bold text-[var(--ai-teks)] shrink-0">
                           {turn.speaker}：
                         </span>
                         <span className="text-[var(--tinta)]">{turn.text}</span>
@@ -376,7 +389,7 @@ export default function TestReviewView({
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="font-bold text-[var(--tinta)]">
                       Target Uji:{" "}
-                      <span className="[font-family:var(--font-serif)] text-[var(--ai)] font-semibold">
+                      <span className="[font-family:var(--font-serif)] text-[var(--ai-teks)] font-semibold">
                         {q.explanation.targetWord}
                       </span>{" "}
                       【{q.explanation.reading}】
@@ -388,16 +401,16 @@ export default function TestReviewView({
                   </div>
 
                   <div className="text-[var(--tinta-2)]">
-                    <strong>Arti / Makna:</strong> {q.explanation.meaningEn || "—"}
+                    <strong>Arti / Makna:</strong> {q.explanation.meaningEn || "-"}
                   </div>
 
                   <div className="text-[var(--tinta-2)]">
-                    <strong>Terjemahan Kalimat:</strong> “{q.explanation.translationId || "—"}”
+                    <strong>Terjemahan Kalimat:</strong> “{q.explanation.translationId || "-"}”
                   </div>
 
                   {q.explanation.notes && (
                     <div className="text-[11px] text-[var(--tinta-2)] pt-1.5 border-t border-[var(--garis)] leading-relaxed">
-                      💡 <strong>Pembahasan:</strong> {q.explanation.notes}
+                      <strong>Pembahasan:</strong> {q.explanation.notes}
                     </div>
                   )}
                 </div>

@@ -114,9 +114,22 @@ export default function TestSessionRunner({
     }
   }, [currentIndex, questions.length]);
 
-  // Hotkeys: tombol 1, 2, 3, 4, Panah Kiri, Panah Kanan, F (Flag)
+  // Hotkeys: Escape untuk menutup dialog, tombol 1-4, Panah Kiri/Kanan, F (Flag)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showExitConfirm) {
+          setShowExitConfirm(false);
+          return;
+        }
+        if (showSubmitConfirm) {
+          setShowSubmitConfirm(false);
+          return;
+        }
+      }
+
+      if (showExitConfirm || showSubmitConfirm) return;
+
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -132,7 +145,7 @@ export default function TestSessionRunner({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleSelectOption, handlePrev, handleNext, handleToggleFlag]);
+  }, [handleSelectOption, handlePrev, handleNext, handleToggleFlag, showExitConfirm, showSubmitConfirm]);
 
   // Audio TTS untuk soal (mendukung multi-turn dialogueScript untuk Choukai)
   const handlePlayAudio = () => {
@@ -281,7 +294,7 @@ export default function TestSessionRunner({
           <button
             type="button"
             onClick={handleRequestExit}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[var(--tinta-2)] hover:text-[var(--ai)] transition-colors"
+            className="flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-[var(--tinta-2)] hover:text-[var(--ai-teks)] transition-colors"
           >
             <Icon name="arrow-left" size={16} />
             <span className="hidden sm:inline">Keluar ke Ringkasan Tes</span>
@@ -302,9 +315,9 @@ export default function TestSessionRunner({
             <div
               className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider transition-colors ${
                 isTimeUp
-                  ? "bg-[rgba(185,60,34,0.1)] text-[var(--shu)] border border-[var(--shu)]"
+                  ? "bg-[color-mix(in_srgb,var(--shu)_14%,transparent)] text-[var(--shu-teks)] border border-[var(--shu)]"
                   : isLowTime
-                  ? "bg-[rgba(185,60,34,0.08)] text-[var(--shu)] border border-[var(--shu)]/40 animate-pulse"
+                  ? "bg-[color-mix(in_srgb,var(--shu)_12%,transparent)] text-[var(--shu-teks)] border border-[color-mix(in_srgb,var(--shu)_55%,transparent)]"
                   : "bg-[var(--tsuki)] text-[var(--tinta-2)] border border-[var(--garis)]"
               }`}
               title="Sisa waktu ujian"
@@ -317,10 +330,10 @@ export default function TestSessionRunner({
             <button
               type="button"
               onClick={() => setShowFurigana((v) => !v)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+              className={`px-2.5 py-1 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                 showFurigana
-                  ? "bg-[var(--mizu-soft)] border-[var(--ai)]/40 text-[var(--ai)] font-semibold"
-                  : "bg-[var(--panel)] border-[var(--garis)] text-[var(--tinta-2)]"
+                  ? "bg-[var(--mizu-soft)] border-[var(--ai)]/40 text-[var(--ai-teks)] font-semibold"
+                  : "bg-[var(--panel)] border-[var(--garis-kontrol)] text-[var(--tinta-2)]"
               }`}
               title="Tampilkan / Sembunyikan Furigana"
             >
@@ -346,7 +359,7 @@ export default function TestSessionRunner({
                       onClick={() => setCurrentIndex(g.firstIndex)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                         isActiveMondai
-                          ? "bg-[var(--kon)] text-white shadow-sm"
+                          ? "bg-[var(--ai)] text-white shadow-sm"
                           : "bg-[var(--panel)] border border-[var(--garis)] text-[var(--tinta-2)] hover:border-[var(--ai)]"
                       }`}
                     >
@@ -368,11 +381,11 @@ export default function TestSessionRunner({
             <div className="p-4 rounded-2xl bg-[var(--panel)] border border-[var(--garis)] shadow-[0_2px_12px_rgba(16,33,58,0.03)] flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center flex-wrap gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--kon)] text-white">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--ai)] text-white">
                     Soal {currentIndex + 1} dari {questions.length}
                   </span>
                   {currentQ.isStarQuestion && (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--mizu-soft)] text-[var(--ai)] border border-[var(--ai)]/30">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--mizu-soft)] text-[var(--ai-teks)] border border-[var(--ai)]/30">
                       ★ 並べ替え（Menyusun Kalimat Bintang）
                     </span>
                   )}
@@ -395,8 +408,8 @@ export default function TestSessionRunner({
                   onClick={handleToggleFlag}
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
                     isCurrentFlagged
-                      ? "bg-[#FEF6E0] border-[#D49B27] text-[#8A5D07]"
-                      : "bg-[var(--panel)] border-[var(--garis)] text-[var(--tinta-2)] hover:border-[#D49B27]"
+                      ? "bg-[var(--mizu-soft)] border-[var(--ai)] text-[var(--ai-teks)]"
+                      : "bg-[var(--panel)] border-[var(--garis-kontrol)] text-[var(--tinta-2)] hover:border-[var(--ai)]"
                   }`}
                   title="Tandai soal untuk diperiksa kembali (Tombol F)"
                 >
@@ -433,8 +446,9 @@ export default function TestSessionRunner({
               <div className="p-5 sm:p-6 rounded-2xl bg-[var(--tsuki)] border-2 border-[var(--garis)] shadow-sm space-y-2">
                 {currentQ.passageTitle && (
                   <div className="flex items-center justify-between border-b border-[var(--garis)] pb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--kon)]">
-                      📖 読解テキスト • {currentQ.passageTitle}
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--ai-teks)] inline-flex items-center gap-1.5">
+                      <Icon name="book" size={14} />
+                      <span>読解テキスト • {currentQ.passageTitle}</span>
                     </span>
                     <span className="text-[11px] text-[var(--tinta-2)]">
                       Baca wacana di bawah sebelum menjawab
@@ -457,8 +471,9 @@ export default function TestSessionRunner({
               <div className="rounded-2xl bg-[var(--panel)] border border-[var(--garis)] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[var(--kon)]">
-                      🎧 聴解オーディオ（Percakapan Multi-Suara Jepang）
+                    <span className="text-xs font-bold text-[var(--ai-teks)] inline-flex items-center gap-1.5">
+                      <Icon name="volume" size={14} />
+                      <span>聴解オーディオ（Percakapan Multi-Suara Jepang）</span>
                     </span>
                     <span className="text-[11px] text-[var(--tinta-2)]">
                       Klik &ldquo;Putar Audio&rdquo; untuk mendengarkan dialog
@@ -467,7 +482,7 @@ export default function TestSessionRunner({
                   <button
                     type="button"
                     onClick={() => setShowScriptPreview((v) => !v)}
-                    className="text-xs font-semibold text-[var(--ai)] hover:underline"
+                    className="text-xs font-semibold text-[var(--ai-teks)] hover:underline"
                   >
                     {showScriptPreview ? "Sembunyikan Naskah" : "Lihat Naskah (スクリプト)"}
                   </button>
@@ -480,9 +495,9 @@ export default function TestSessionRunner({
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ${
                             turn.speaker === "男"
-                              ? "bg-[var(--mizu-soft)] text-[var(--kon)]"
+                              ? "bg-[var(--mizu-soft)] text-[var(--ai-teks)]"
                               : turn.speaker === "女"
-                              ? "bg-[rgba(185,60,34,0.1)] text-[var(--shu)]"
+                              ? "bg-[color-mix(in_srgb,var(--shu)_14%,transparent)] text-[var(--shu-teks)]"
                               : "bg-[var(--panel)] text-[var(--tinta-2)]"
                           }`}
                         >
@@ -555,7 +570,7 @@ export default function TestSessionRunner({
 
             <div className="text-center">
               <span className="text-[11px] text-[var(--tinta-2)]">
-                💡 Pintasan Keyboard: angka <code>1</code>–<code>{currentQ.options.length}</code> untuk memilih jawaban, <code>←</code> / <code>→</code> untuk berpindah soal, <code>F</code> untuk menandai soal.
+                Pintasan Keyboard: angka <code>1</code>–<code>{currentQ.options.length}</code> untuk memilih jawaban, <code>←</code> / <code>→</code> untuk berpindah soal, <code>F</code> untuk menandai soal.
               </span>
             </div>
           </div>
@@ -584,14 +599,14 @@ export default function TestSessionRunner({
                       isCurrent
                         ? "bg-[var(--ai)] text-white ring-2 ring-[var(--ai)]/40"
                         : isAnswered
-                        ? "bg-[var(--kon)] text-white"
+                        ? "bg-[var(--mizu-soft)] text-[var(--ai-teks)] border border-[var(--ai)]/40"
                         : "bg-[var(--tsuki)] text-[var(--tinta-2)] hover:bg-[var(--mizu-soft)]"
                     }`}
                     title={`Soal ${idx + 1}${isFlagged ? " (Ditandai)" : ""}`}
                   >
                     {idx + 1}
                     {isFlagged && (
-                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#D49B27] border border-white" />
+                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[var(--shu)] border border-[var(--panel)]" />
                     )}
                   </button>
                 );
@@ -605,7 +620,7 @@ export default function TestSessionRunner({
               type="button"
               disabled={currentIndex === 0}
               onClick={handlePrev}
-              className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-[var(--garis)] bg-[var(--panel)] disabled:opacity-30 disabled:cursor-not-allowed text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--ai)] transition-colors"
+              className="px-4 py-2.5 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-xl border border-[var(--garis-kontrol)] bg-[var(--panel)] disabled:opacity-30 disabled:cursor-not-allowed text-[var(--tinta-2)] hover:border-[var(--ai)] hover:text-[var(--ai-teks)] transition-colors"
             >
               ← Sebelumnya
             </button>
@@ -615,7 +630,7 @@ export default function TestSessionRunner({
                 <button
                   type="button"
                   onClick={handleRequestSubmit}
-                  className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-[var(--ai)]/40 bg-[var(--mizu-soft)] hover:bg-[var(--garis)] text-[var(--kon)] transition-colors"
+                  className="px-4 py-2.5 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-xl border border-[var(--ai)]/40 bg-[var(--mizu-soft)] hover:brightness-95 text-[var(--ai-teks)] transition-colors"
                 >
                   Selesai & Nilai ({answeredCount}/{questions.length})
                 </button>
@@ -625,7 +640,7 @@ export default function TestSessionRunner({
                 <button
                   type="button"
                   onClick={handleRequestSubmit}
-                  className="px-6 py-2.5 text-xs font-bold rounded-xl bg-[var(--shu)] hover:bg-[#9E321B] text-white shadow-[0_2px_8px_rgba(185,60,34,0.25)] transition-colors flex items-center gap-1.5"
+                  className="btn-kon !rounded-xl !px-6 !py-2.5 !text-xs !font-bold min-h-[44px] sm:min-h-0 shadow-sm"
                 >
                   <Icon name="check" size={16} />
                   <span>Kirim Jawaban</span>
@@ -634,7 +649,7 @@ export default function TestSessionRunner({
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="px-5 py-2.5 text-xs font-semibold rounded-xl bg-[var(--kon)] hover:bg-[var(--ai-tua)] text-white shadow-sm transition-colors"
+                  className="btn-kon !rounded-xl !px-5 !py-2.5 !text-xs !font-semibold min-h-[44px] sm:min-h-0 shadow-sm"
                 >
                   Berikutnya →
                 </button>
@@ -649,10 +664,14 @@ export default function TestSessionRunner({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="jlpt-exit-title"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowExitConfirm(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
           <div className="w-full max-w-sm bg-[var(--panel)] rounded-2xl border border-[var(--garis)] p-6 space-y-4 shadow-xl text-[var(--tinta)]">
-            <h3 className="font-bold text-base text-[var(--tinta)] [font-family:var(--font-serif)]">
+            <h3 id="jlpt-exit-title" className="font-bold text-base text-[var(--tinta)] [font-family:var(--font-serif)]">
               Akhiri sesi tanpa mengirim jawaban?
             </h3>
             <p className="text-xs text-[var(--tinta-2)] leading-relaxed">
@@ -662,7 +681,7 @@ export default function TestSessionRunner({
               <button
                 type="button"
                 onClick={() => setShowExitConfirm(false)}
-                className="px-4 py-2 text-xs font-medium rounded-xl border border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta-2)] hover:bg-[var(--tsuki)]"
+                className="px-4 py-2 min-h-[44px] sm:min-h-0 text-xs font-medium rounded-xl border border-[var(--garis-kontrol)] bg-[var(--panel)] text-[var(--tinta-2)] hover:bg-[var(--tsuki)]"
               >
                 Tidak, kembali
               </button>
@@ -672,7 +691,7 @@ export default function TestSessionRunner({
                   setShowExitConfirm(false);
                   onExit();
                 }}
-                className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--shu)] text-white hover:bg-[#9E321B]"
+                className="px-4 py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-xl bg-[var(--shu)] text-white hover:brightness-95 transition"
               >
                 Ya, akhiri sesi
               </button>
@@ -686,10 +705,14 @@ export default function TestSessionRunner({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="jlpt-submit-title"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowSubmitConfirm(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
           <div className="w-full max-w-sm bg-[var(--panel)] rounded-2xl border border-[var(--garis)] p-6 space-y-4 shadow-xl text-[var(--tinta)]">
-            <h3 className="font-bold text-base text-[var(--tinta)] [font-family:var(--font-serif)]">
+            <h3 id="jlpt-submit-title" className="font-bold text-base text-[var(--tinta)] [font-family:var(--font-serif)]">
               Kirim jawabanmu sekarang?
             </h3>
             <p className="text-xs text-[var(--tinta-2)] leading-relaxed">
@@ -699,7 +722,7 @@ export default function TestSessionRunner({
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirm(false)}
-                className="px-4 py-2 text-xs font-medium rounded-xl border border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta-2)] hover:bg-[var(--tsuki)]"
+                className="px-4 py-2 min-h-[44px] sm:min-h-0 text-xs font-medium rounded-xl border border-[var(--garis-kontrol)] bg-[var(--panel)] text-[var(--tinta-2)] hover:bg-[var(--tsuki)]"
               >
                 Tidak, periksa lagi
               </button>
@@ -709,7 +732,7 @@ export default function TestSessionRunner({
                   setShowSubmitConfirm(false);
                   handleFinalSubmit();
                 }}
-                className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--shu)] text-white hover:bg-[#9E321B]"
+                className="btn-kon !rounded-xl !px-4 !py-2 !text-xs !font-semibold min-h-[44px] sm:min-h-0"
               >
                 Ya, kirim jawaban
               </button>

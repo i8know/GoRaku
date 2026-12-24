@@ -84,7 +84,9 @@ export default function MangaReaderPage({
   // Layar penuh, HUD di ponsel, dan telemetri performa
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
+  const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
   const [showPerfPanel, setShowPerfPanel] = useState(false);
+  const displayMenuRef = useRef<HTMLDivElement | null>(null);
   const [cacheStats, setCacheStats] = useState<MangaCacheStats | null>(null);
   const [turnHistoryMs, setTurnHistoryMs] = useState<number[]>([]);
   const [runningBenchmark, setRunningBenchmark] = useState(false);
@@ -635,6 +637,19 @@ export default function MangaReaderPage({
         return;
       }
 
+      if (e.key === "Escape") {
+        if (displayMenuOpen) {
+          e.preventDefault();
+          setDisplayMenuOpen(false);
+          return;
+        }
+        if (selectBubbleMode) {
+          e.preventDefault();
+          setSelectBubbleMode(false);
+          return;
+        }
+      }
+
       if (e.key === "b" || e.key === "B") {
         e.preventDefault();
         setSelectBubbleMode((m) => !m);
@@ -689,7 +704,22 @@ export default function MangaReaderPage({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [readingDirection, goNext, goPrev, goToPage, pageCount, resetZoomAndPan]);
+  }, [readingDirection, goNext, goPrev, goToPage, pageCount, resetZoomAndPan, displayMenuOpen, selectBubbleMode]);
+
+  useEffect(() => {
+    if (!displayMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        displayMenuRef.current &&
+        e.target instanceof Node &&
+        !displayMenuRef.current.contains(e.target)
+      ) {
+        setDisplayMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [displayMenuOpen]);
 
   // Temukan indeks halaman tempat titik `(clientX, clientY)` berada
   const findPageIndexAtPoint = (clientX: number, clientY: number): number => {
@@ -1085,9 +1115,9 @@ export default function MangaReaderPage({
       ref={readerContainerRef}
       className={`manga-reader-shell${isFullscreen ? " is-fullscreen" : ""} flex flex-col select-none rounded-2xl overflow-hidden border relative`}
       style={{
-        background: "#0d0d0f",
-        color: "#f4f1ea",
-        borderColor: "rgba(255,255,255,0.1)",
+        background: "#0A121F",
+        color: "#E8EFF7",
+        borderColor: "#23364F",
       }}
     >
       <DictionaryManagerModal
@@ -1096,14 +1126,13 @@ export default function MangaReaderPage({
         onDictionariesChanged={setDictionaries}
       />
 
-      {/* Bilah Alat Atas (HUD Top Bar) */}
+      {/* Bilah Alat Atas (HUD Top Bar - Ringkas & Terstruktur) */}
       {hudVisible && (
         <header
-          className="manga-hud-top flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b z-20"
+          className="manga-hud-top flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b z-30 relative"
           style={{
-            background: "rgba(20, 20, 22, 0.94)",
-            backdropFilter: "blur(10px)",
-            borderColor: "rgba(255,255,255,0.1)",
+            background: "rgba(18, 32, 51, 0.96)",
+            borderColor: "#23364F",
           }}
         >
           {/* Kiri: Tombol Kembali & Info Judul */}
@@ -1111,8 +1140,9 @@ export default function MangaReaderPage({
             <button
               type="button"
               onClick={() => navigate("/library")}
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12.5px] font-medium border transition hover:bg-white/10"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12.5px] font-medium border transition hover:bg-[#1A2F4A] cursor-pointer"
+              style={{ borderColor: "#647E9C", color: "#E8EFF7" }}
+              aria-label="Kembali ke Perpustakaan"
               title="Kembali ke Perpustakaan"
             >
               <Icon name="arrow-left" size={15} />
@@ -1120,16 +1150,19 @@ export default function MangaReaderPage({
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-[14px] font-bold truncate max-w-[180px] sm:max-w-[280px]">
+                <h1 className="text-[14px] font-bold truncate max-w-[160px] sm:max-w-[260px] text-[#E8EFF7]">
                   {book.title}
                 </h1>
                 {primaryPage?.isSpread && (
-                  <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">
+                  <span
+                    className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded font-semibold"
+                    style={{ background: "rgba(78, 145, 198, 0.22)", color: "#8EBCE0" }}
+                  >
                     Spread Lebar
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-neutral-400 truncate">
+              <p className="text-[11px] text-[#93ABC2] truncate">
                 Hal. {pageLabel} •{" "}
                 <span className="font-mono">
                   {source.pageOrder[currentPage]}
@@ -1138,11 +1171,12 @@ export default function MangaReaderPage({
             </div>
           </div>
 
-          {/* Kanan: Tombol Pilih Gelembung (OCR), Kamus, Arah Baca, 1/2 Hal, Fit, Zoom, Performa, Layar Penuh */}
+          {/* Kanan: 4 Aksi Utama (Pilih Gelembung, Panel OCR, Kamus, Popover Tampilan) */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            {/* Tombol Utama Mode Pilih Gelembung (OCR) */}
+            {/* 1. Mode Pilih Gelembung (OCR) */}
             <button
               type="button"
+              aria-pressed={selectBubbleMode}
               onClick={() => {
                 setSelectBubbleMode((m) => {
                   const next = !m;
@@ -1152,185 +1186,297 @@ export default function MangaReaderPage({
                   return next;
                 });
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-semibold border transition"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-semibold border transition cursor-pointer"
               style={{
-                borderColor: selectBubbleMode
-                  ? "var(--mizu)"
-                  : "rgba(255,255,255,0.22)",
+                borderColor: selectBubbleMode ? "#8EBCE0" : "#647E9C",
                 background: selectBubbleMode
-                  ? "var(--ai)"
-                  : "rgba(38, 72, 122, 0.28)",
-                color: "#ffffff",
+                  ? "#2F6A9A"
+                  : "rgba(47, 106, 154, 0.22)",
+                color: "#FFFFFF",
               }}
               title="Aktifkan mode Pilih Gelembung (Pintasan: B) lalu seret kotak di sekitar gelembung dialog untuk di-OCR"
             >
               <Icon name="target" size={14} />
               <span>
                 {selectBubbleMode
-                  ? "Mode Pilih Gelembung: AKTIF"
-                  : "Pilih Gelembung (OCR)"}
+                  ? "Pilih Gelembung: Aktif"
+                  : "Pilih Gelembung"}
               </span>
             </button>
 
-            {/* Tombol Buka/Tutup Panel OCR / Input Manual */}
+            {/* 2. Panel OCR */}
             <button
               type="button"
+              aria-pressed={ocrPanelOpen}
               onClick={() => setOcrPanelOpen((o) => !o)}
-              className="rounded-xl px-2.5 py-1.5 text-[12px] font-medium border transition hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-medium border transition hover:bg-[#1A2F4A] cursor-pointer"
               style={{
-                borderColor: ocrPanelOpen
-                  ? "#fbbf24"
-                  : "rgba(255,255,255,0.18)",
+                borderColor: ocrPanelOpen ? "#8EBCE0" : "#647E9C",
                 background: ocrPanelOpen
-                  ? "rgba(251, 191, 36, 0.15)"
+                  ? "rgba(78, 145, 198, 0.24)"
                   : "transparent",
+                color: ocrPanelOpen ? "#E8EFF7" : "#D6E3F0",
               }}
               title="Buka atau tutup panel teks OCR & input manual"
             >
-              Panel OCR{" "}
-              {cachedBubbles.length > 0 ? `(${cachedBubbles.length})` : ""}
+              <span>Panel OCR</span>
+              {cachedBubbles.length > 0 && (
+                <span className="font-mono text-[11px] opacity-90">
+                  ({cachedBubbles.length})
+                </span>
+              )}
             </button>
 
-            {/* Tombol Kelola Kamus Yomitan */}
+            {/* 3. Kelola Kamus Yomitan */}
             <button
               type="button"
               onClick={() => setDictModalOpen(true)}
-              className="rounded-xl px-2.5 py-1.5 text-[12px] font-medium border transition hover:bg-white/10"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-medium border transition hover:bg-[#1A2F4A] cursor-pointer"
+              style={{ borderColor: "#647E9C", color: "#E8EFF7" }}
               title="Kelola Kamus Yomitan"
             >
-              <Icon name="book" size={14} />{" "}
-              <span className="hidden md:inline">Kamus</span> ({activeDictCount})
+              <Icon name="book" size={14} />
+              <span className="hidden md:inline">Kamus</span>
+              <span className="font-mono text-[11px]">({activeDictCount})</span>
             </button>
 
-            {/* Sakelar Arah Baca RTL / LTR */}
-            <button
-              type="button"
-              onClick={() => void handleToggleDirection()}
-              className="rounded-xl px-2.5 py-1.5 text-[12px] font-semibold border transition hover:bg-white/10"
-              style={{
-                borderColor:
-                  readingDirection === "rtl"
-                    ? "var(--mizu)"
-                    : "rgba(255,255,255,0.18)",
-                background:
-                  readingDirection === "rtl"
-                    ? "rgba(38, 72, 122, 0.36)"
+            {/* 4. Popover Tampilan (RTL/LTR, 1/2 Hal, Fit, Zoom, Layar Penuh, Performa) */}
+            <div ref={displayMenuRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={displayMenuOpen}
+                aria-haspopup="dialog"
+                onClick={() => setDisplayMenuOpen((o) => !o)}
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-medium border transition hover:bg-[#1A2F4A] cursor-pointer"
+                style={{
+                  borderColor: displayMenuOpen ? "#8EBCE0" : "#647E9C",
+                  background: displayMenuOpen
+                    ? "rgba(78, 145, 198, 0.24)"
                     : "transparent",
-              }}
-              title="Ubah arah baca manga (disimpan per judul)"
-            >
-              {readingDirection === "rtl" ? "← RTL" : "LTR →"}
-            </button>
-
-            {/* Sakelar 1 Halaman vs 2 Halaman */}
-            <button
-              type="button"
-              onClick={() =>
-                setViewMode((m) => (m === "single" ? "double" : "single"))
-              }
-              className="rounded-xl px-2.5 py-1.5 text-[12px] font-medium border transition hover:bg-white/10"
-              style={{
-                borderColor:
-                  viewMode === "double"
-                    ? "#38bdf8"
-                    : "rgba(255,255,255,0.18)",
-                background:
-                  viewMode === "double"
-                    ? "rgba(56, 189, 248, 0.16)"
-                    : "transparent",
-              }}
-              title="Mode 1 halaman atau 2 halaman berdampingan"
-            >
-              {viewMode === "single" ? "1 Hal" : "2 Hal"}
-            </button>
-
-            {/* Pilihan Mode Fit */}
-            <select
-              value={fitMode}
-              onChange={(e) => {
-                setFitMode(e.target.value as FitMode);
-                resetZoomAndPan();
-              }}
-              aria-label="Mode ukuran tampilan halaman"
-              className="rounded-xl px-2 py-1.5 text-[12px] border bg-[#1b1b1e] text-neutral-100"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
-            >
-              <option value="fit-height">Fit Tinggi</option>
-              <option value="fit-width">Fit Lebar</option>
-              <option value="original">Asli (1:1)</option>
-            </select>
-
-            {/* Kontrol Zoom */}
-            <div
-              className="flex items-center rounded-xl border overflow-hidden"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setZoom((z) => {
-                    const next = Math.max(0.5, Number((z - 0.25).toFixed(2)));
-                    if (next <= 1) setPan({ x: 0, y: 0 });
-                    return next;
-                  })
-                }
-                className="px-2 py-1 text-[12px] hover:bg-white/10"
-                title="Perkecil (-)"
-                aria-label="Perkecil zoom"
+                  color: "#E8EFF7",
+                }}
+                title="Pengaturan arah baca, tata letak, zoom, dan layar penuh"
               >
-                −
+                <Icon name="settings" size={14} />
+                <span>Tampilan</span>
+                <span className="hidden sm:inline font-mono text-[11px] text-[#93ABC2]">
+                  {readingDirection.toUpperCase()} · {Math.round(zoom * 100)}%
+                </span>
               </button>
-              <button
-                type="button"
-                onClick={resetZoomAndPan}
-                className="px-2 py-1 text-[11.5px] font-mono hover:bg-white/10 border-x"
-                style={{ borderColor: "rgba(255,255,255,0.12)" }}
-                title="Reset Zoom & Geser (0)"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setZoom((z) => Math.min(4, Number((z + 0.25).toFixed(2))))
-                }
-                className="px-2 py-1 text-[12px] hover:bg-white/10"
-                title="Perbesar (+)"
-                aria-label="Perbesar zoom"
-              >
-                +
-              </button>
+
+              {displayMenuOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Pengaturan tampilan pembaca manga"
+                  className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-4 shadow-2xl z-40 space-y-3.5 text-[12px]"
+                  style={{
+                    background: "#122033",
+                    borderColor: "#2C4566",
+                    color: "#E8EFF7",
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[13px]">
+                      Tampilan Pembaca
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Tutup pengaturan tampilan"
+                      onClick={() => setDisplayMenuOpen(false)}
+                      className="min-w-[32px] min-h-[32px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-lg text-[#93ABC2] hover:bg-[#1A2F4A] cursor-pointer"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </div>
+
+                  {/* Arah Baca */}
+                  <div>
+                    <div className="text-[11px] text-[#93ABC2] mb-1.5 font-medium">
+                      Arah Baca (disimpan per judul)
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(["rtl", "ltr"] as const).map((dir) => (
+                        <button
+                          key={dir}
+                          type="button"
+                          aria-pressed={readingDirection === dir}
+                          onClick={() => {
+                            if (readingDirection !== dir) {
+                              void handleToggleDirection();
+                            }
+                          }}
+                          className="py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-semibold cursor-pointer"
+                          style={{
+                            borderColor:
+                              readingDirection === dir ? "#8EBCE0" : "#647E9C",
+                            background:
+                              readingDirection === dir
+                                ? "rgba(78, 145, 198, 0.24)"
+                                : "#0D1726",
+                            color:
+                              readingDirection === dir ? "#FFFFFF" : "#D6E3F0",
+                          }}
+                        >
+                          {dir === "rtl" ? "RTL (Jepang)" : "LTR (Barat)"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Mode Halaman */}
+                  <div>
+                    <div className="text-[11px] text-[#93ABC2] mb-1.5 font-medium">
+                      Tata Letak Halaman
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={viewMode === "single"}
+                        onClick={() => setViewMode("single")}
+                        className="py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-medium cursor-pointer"
+                        style={{
+                          borderColor:
+                            viewMode === "single" ? "#8EBCE0" : "#647E9C",
+                          background:
+                            viewMode === "single"
+                              ? "rgba(78, 145, 198, 0.24)"
+                              : "#0D1726",
+                          color: "#E8EFF7",
+                        }}
+                      >
+                        1 Halaman
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={viewMode === "double"}
+                        onClick={() => setViewMode("double")}
+                        className="py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-medium cursor-pointer"
+                        style={{
+                          borderColor:
+                            viewMode === "double" ? "#8EBCE0" : "#647E9C",
+                          background:
+                            viewMode === "double"
+                              ? "rgba(78, 145, 198, 0.24)"
+                              : "#0D1726",
+                          color: "#E8EFF7",
+                        }}
+                      >
+                        2 Halaman
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Mode Fit */}
+                  <label className="block">
+                    <span className="text-[11px] text-[#93ABC2] block mb-1 font-medium">
+                      Skala Halaman
+                    </span>
+                    <select
+                      value={fitMode}
+                      onChange={(e) => {
+                        setFitMode(e.target.value as FitMode);
+                        resetZoomAndPan();
+                      }}
+                      aria-label="Mode ukuran tampilan halaman"
+                      className="w-full rounded-lg px-2.5 py-2 min-h-[36px] max-sm:min-h-[44px] text-[12px] border"
+                      style={{
+                        background: "#0D1726",
+                        borderColor: "#647E9C",
+                        color: "#E8EFF7",
+                      }}
+                    >
+                      <option value="fit-height">Fit Tinggi</option>
+                      <option value="fit-width">Fit Lebar</option>
+                      <option value="original">Asli (1:1)</option>
+                    </select>
+                  </label>
+
+                  {/* Kontrol Zoom */}
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-[#93ABC2] mb-1.5 font-medium">
+                      <span>Zoom</span>
+                      <span className="font-mono text-[#E8EFF7]">
+                        {Math.round(zoom * 100)}%
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setZoom((z) => {
+                            const next = Math.max(0.5, Number((z - 0.25).toFixed(2)));
+                            if (next <= 1) setPan({ x: 0, y: 0 });
+                            return next;
+                          })
+                        }
+                        className="py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-semibold hover:bg-[#1A2F4A] cursor-pointer"
+                        style={{ borderColor: "#647E9C", background: "#0D1726" }}
+                        title="Perkecil (-)"
+                        aria-label="Perkecil zoom"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetZoomAndPan}
+                        className="py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-mono text-[11.5px] hover:bg-[#1A2F4A] cursor-pointer"
+                        style={{ borderColor: "#647E9C", background: "#0D1726" }}
+                        title="Reset Zoom & Geser (0)"
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setZoom((z) => Math.min(4, Number((z + 0.25).toFixed(2))))
+                        }
+                        className="py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-semibold hover:bg-[#1A2F4A] cursor-pointer"
+                        style={{ borderColor: "#647E9C", background: "#0D1726" }}
+                        title="Perbesar (+)"
+                        aria-label="Perbesar zoom"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Aksi Tambahan: Layar Penuh & Diagnostik */}
+                  <div
+                    className="pt-2.5 border-t flex items-center justify-between gap-2"
+                    style={{ borderColor: "#23364F" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDisplayMenuOpen(false);
+                        void handleToggleFullscreen();
+                      }}
+                      className="flex-1 py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-medium hover:bg-[#1A2F4A] cursor-pointer"
+                      style={{ borderColor: "#647E9C", background: "#0D1726" }}
+                      title="Layar Penuh (F)"
+                    >
+                      {isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh (F)"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={showPerfPanel}
+                      onClick={() => setShowPerfPanel((s) => !s)}
+                      className="py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border text-[11.5px] font-medium hover:bg-[#1A2F4A] cursor-pointer"
+                      style={{
+                        borderColor: showPerfPanel ? "#8EBCE0" : "#647E9C",
+                        background: showPerfPanel
+                          ? "rgba(78, 145, 198, 0.24)"
+                          : "#0D1726",
+                        color: showPerfPanel ? "#8EBCE0" : "#93ABC2",
+                      }}
+                      title="Lihat metrik kecepatan preload & penggunaan memori"
+                    >
+                      Performa
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-
-            {/* Tombol Info Performa & Memori */}
-            <button
-              type="button"
-              onClick={() => setShowPerfPanel((s) => !s)}
-              className="rounded-xl px-2.5 py-1.5 text-[12px] border transition hover:bg-white/10"
-              style={{
-                borderColor: showPerfPanel
-                  ? "#10b981"
-                  : "rgba(255,255,255,0.18)",
-                background: showPerfPanel
-                  ? "rgba(16, 185, 129, 0.16)"
-                  : "transparent",
-              }}
-              title="Lihat metrik kecepatan preload & penggunaan memori"
-            >
-              <Icon name="bolt" size={14} />
-            </button>
-
-            {/* Tombol Layar Penuh */}
-            <button
-              type="button"
-              onClick={() => void handleToggleFullscreen()}
-              className="rounded-xl px-2.5 py-1.5 text-[12px] border transition hover:bg-white/10"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
-              title="Layar Penuh (F)"
-            >
-              {isFullscreen ? "Keluar" : "Penuh"}
-            </button>
           </div>
         </header>
       )}
@@ -1338,11 +1484,11 @@ export default function MangaReaderPage({
       {/* Banner Instruksi saat Mode Pilih Gelembung Aktif */}
       {selectBubbleMode && (
         <div
-          className="px-4 py-1.5 text-[12px] flex items-center justify-between gap-2 border-b z-20"
+          className="px-4 py-2 text-[12px] flex items-center justify-between gap-2 border-b z-20"
           style={{
-            background: "rgba(196, 84, 63, 0.22)",
-            borderColor: "rgba(251, 191, 36, 0.35)",
-            color: "#fde68a",
+            background: "rgba(47, 106, 154, 0.24)",
+            borderColor: "#2F6A9A",
+            color: "#E8EFF7",
           }}
         >
           <span>
@@ -1353,7 +1499,7 @@ export default function MangaReaderPage({
           <button
             type="button"
             onClick={() => setSelectBubbleMode(false)}
-            className="text-[11.5px] underline font-semibold shrink-0 text-white"
+            className="text-[11.5px] underline font-semibold shrink-0 text-[#8EBCE0] cursor-pointer"
           >
             Selesai Pilih (B)
           </button>
@@ -1365,8 +1511,8 @@ export default function MangaReaderPage({
         <div
           className="px-4 py-3 border-b text-[12px] flex flex-wrap items-center justify-between gap-3 z-20"
           style={{
-            background: "rgba(16, 24, 22, 0.95)",
-            borderColor: "rgba(16, 185, 129, 0.3)",
+            background: "#0D1726",
+            borderColor: "#23364F",
           }}
         >
           <div className="flex flex-wrap items-center gap-4">
@@ -1383,29 +1529,29 @@ export default function MangaReaderPage({
             </div>
             {avgTurnLatencyMs !== null && (
               <div>
-                <span className="text-neutral-400">Rata-rata Preload:</span>{" "}
-                <strong className="font-mono text-emerald-300">
+                <span className="text-[#93ABC2]">Rata-rata Preload:</span>{" "}
+                <strong className="font-mono text-[#63C7A6]">
                   {avgTurnLatencyMs} ms
                 </strong>
               </div>
             )}
             <div>
-              <span className="text-neutral-400">Jendela Cache Aktif (±2):</span>{" "}
+              <span className="text-[#93ABC2]">Jendela Cache Aktif (±2):</span>{" "}
               <strong className="font-mono">
                 {cacheStats.activeCachedPages} hal
               </strong>{" "}
-              <span className="text-neutral-400 font-mono">
+              <span className="text-[#93ABC2] font-mono">
                 ([{cacheStats.activeIndices.map((i) => i + 1).join(", ")}])
               </span>
             </div>
             <div>
-              <span className="text-neutral-400">URL Dilepas (Revoked):</span>{" "}
-              <strong className="font-mono text-amber-300">
+              <span className="text-[#93ABC2]">URL Dilepas (Revoked):</span>{" "}
+              <strong className="font-mono text-[#8EBCE0]">
                 {cacheStats.totalRevokedCount} hal
               </strong>
             </div>
             <div>
-              <span className="text-neutral-400">Memori Bitmap Aktif:</span>{" "}
+              <span className="text-[#93ABC2]">Memori Bitmap Aktif:</span>{" "}
               <strong className="font-mono">
                 {(cacheStats.activeDecodedBytes / (1024 * 1024)).toFixed(1)} MB
               </strong>
@@ -1417,7 +1563,7 @@ export default function MangaReaderPage({
               type="button"
               disabled={runningBenchmark}
               onClick={() => void handleRun300Benchmark()}
-              className="rounded-lg px-2.5 py-1 text-[11.5px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition"
+              className="rounded-lg px-2.5 py-1 text-[11.5px] font-semibold bg-[#2F6A9A] hover:bg-[#3A7BB0] text-white disabled:opacity-50 transition"
             >
               {runningBenchmark
                 ? "Mengukur 300 Hal..."
@@ -1426,7 +1572,7 @@ export default function MangaReaderPage({
           </div>
 
           {benchmarkResult && (
-            <div className="w-full pt-2 border-t border-white/10 text-[11.5px] font-mono text-emerald-200 flex flex-wrap gap-x-5 gap-y-1">
+            <div className="w-full pt-2 border-t border-white/10 text-[11.5px] font-mono text-[#63C7A6] flex flex-wrap gap-x-5 gap-y-1">
               <span>✓ Hasil Uji {benchmarkResult.totalPagesRead} Halaman:</span>
               <span>
                 Waktu Pindah (Preloaded): rata-rata{" "}
@@ -1659,9 +1805,9 @@ export default function MangaReaderPage({
         <footer
           className="manga-hud-bottom px-4 py-2.5 border-t z-20 flex flex-col gap-2"
           style={{
-            background: "rgba(20, 20, 22, 0.94)",
-            backdropFilter: "blur(10px)",
-            borderColor: "rgba(255,255,255,0.1)",
+            background: "rgba(18, 32, 51, 0.96)",
+            borderColor: "#23364F",
+            paddingBottom: "max(10px, env(safe-area-inset-bottom))",
           }}
         >
           <div className="flex items-center gap-3">
@@ -1675,10 +1821,11 @@ export default function MangaReaderPage({
                   ? currentPage >= pageCount - 1
                   : currentPage <= 0
               }
-              className="rounded-xl px-3 py-1.5 min-h-[32px] max-sm:min-h-[44px] text-[12px] font-medium border hover:bg-white/10 disabled:opacity-35 transition-colors shrink-0"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-medium border hover:bg-[#1A2F4A] disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+              style={{ borderColor: "#647E9C", color: "#E8EFF7" }}
             >
-              {readingDirection === "rtl" ? "← Berikutnya" : "← Sebelumnya"}
+              <Icon name="arrow-left" size={14} />
+              <span>{readingDirection === "rtl" ? "Berikutnya" : "Sebelumnya"}</span>
             </button>
 
             <div className="flex-1 flex items-center gap-3">
@@ -1694,7 +1841,7 @@ export default function MangaReaderPage({
               />
             </div>
 
-            <span className="text-[12.5px] font-mono font-semibold shrink-0 min-w-[76px] text-center">
+            <span className="text-[12.5px] font-mono font-semibold shrink-0 min-w-[76px] text-center text-[#E8EFF7]">
               {pageLabel}
             </span>
 
@@ -1708,18 +1855,19 @@ export default function MangaReaderPage({
                   ? currentPage <= 0
                   : currentPage >= pageCount - 1
               }
-              className="rounded-xl px-3 py-1.5 min-h-[32px] max-sm:min-h-[44px] text-[12px] font-medium border hover:bg-white/10 disabled:opacity-35 transition-colors shrink-0"
-              style={{ borderColor: "rgba(255,255,255,0.18)" }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-medium border hover:bg-[#1A2F4A] disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+              style={{ borderColor: "#647E9C", color: "#E8EFF7" }}
             >
-              {readingDirection === "rtl" ? "Sebelumnya →" : "Berikutnya →"}
+              <span>{readingDirection === "rtl" ? "Sebelumnya" : "Berikutnya"}</span>
+              <Icon name="arrow" size={14} />
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#93ABC2]">
             <span>
               {readingDirection === "rtl"
-                ? "RTL: [←] / [Spasi] = Maju • [→] = Mundur • [B] = Mode Pilih Gelembung (OCR)"
-                : "LTR: [→] / [Spasi] = Maju • [←] = Mundur • [B] = Mode Pilih Gelembung (OCR)"}
+                ? "RTL: [←] / [Spasi] = Maju • [→] = Mundur • [B] = Pilih Gelembung (OCR)"
+                : "LTR: [→] / [Spasi] = Maju • [←] = Mundur • [B] = Pilih Gelembung (OCR)"}
             </span>
             <span>
               Zoom: Roda Mouse / Pinch / Ketuk Ganda • [F] Layar Penuh

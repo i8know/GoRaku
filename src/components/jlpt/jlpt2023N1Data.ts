@@ -25,19 +25,19 @@ interface Raw2023N1VocabItem {
 const VOCAB_N1_MONDAI_LABELS: Record<1 | 2 | 3 | 4, { ja: string; id: string }> = {
   1: {
     ja: "問題 1：＿＿＿の言葉の読み方として、最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 1 — Bacaan Kanji N1 (Pilih bacaan hiragana yang tepat untuk kata bergaris bawah)"
+    id: "Mondai 1: Bacaan Kanji N1 (Pilih bacaan hiragana yang tepat untuk kata bergaris bawah)"
   },
   2: {
     ja: "問題 2：（　）に入れるのに最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 2 — Kosakata Kontekstual N1 (Pilih kosakata yang tepat sesuai konteks kalimat)"
+    id: "Mondai 2: Kosakata Kontekstual N1 (Pilih kosakata yang tepat sesuai konteks kalimat)"
   },
   3: {
     ja: "問題 3：＿＿＿の言葉に意味が最も近いものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 3 — Sinonim & Parafrasa N1 (Pilih kata/ungkapan yang maknanya paling dekat dengan kata bergaris bawah)"
+    id: "Mondai 3: Sinonim & Parafrasa N1 (Pilih kata/ungkapan yang maknanya paling dekat dengan kata bergaris bawah)"
   },
   4: {
     ja: "問題 4：次の言葉の使い方として、最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 4 — Penggunaan Kata / 用法 N1 (Pilih kalimat yang menggunakan kata tersebut secara paling tepat)"
+    id: "Mondai 4: Penggunaan Kata / 用法 N1 (Pilih kalimat yang menggunakan kata tersebut secara paling tepat)"
   }
 };
 
@@ -406,39 +406,39 @@ const GRAMMAR_READING_N1_MONDAI_LABELS: Record<
 > = {
   5: {
     ja: "問題 5：次の文の（　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 5 — Tata Bahasa Kalimat N1 (Pilih bentuk tata bahasa yang tepat untuk mengisi tanda kurung)"
+    id: "Mondai 5: Tata Bahasa Kalimat N1 (Pilih bentuk tata bahasa yang tepat untuk mengisi tanda kurung)"
   },
   6: {
     ja: "問題 6：次の文の ★ に入る最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 6 — Menyusun Kalimat Bintang ★ N1 (Pilih kata yang menempati posisi tanda bintang ★)"
+    id: "Mondai 6: Menyusun Kalimat Bintang ★ N1 (Pilih kata yang menempati posisi tanda bintang ★)"
   },
   7: {
     ja: "問題 7：次の文章を読んで、文章全体の内容を考えて、41 から 44 の中に入る最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 7 — Tata Bahasa dalam Wacana N1 (Pilih ungkapan yang tepat untuk mengisi nomor 41–44)"
+    id: "Mondai 7: Tata Bahasa dalam Wacana N1 (Pilih ungkapan yang tepat untuk mengisi nomor 41–44)"
   },
   8: {
     ja: "問題 8：次の（1）から（4）の文章を読んで、後の問いに対する答えとして、最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 8 — Pemahaman Bacaan Pendek / 短文 4題 (Pilih jawaban yang paling sesuai dengan isi teks pendek)"
+    id: "Mondai 8: Pemahaman Bacaan Pendek / 短文 4題 (Pilih jawaban yang paling sesuai dengan isi teks pendek)"
   },
   9: {
     ja: "問題 9：次の（1）から（4）の文章を読んで、後の問いに対する答えとして、最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 9 — Pemahaman Bacaan Menengah / 中文 4題 (Pilih jawaban yang paling tepat berdasarkan isi wacana)"
+    id: "Mondai 9: Pemahaman Bacaan Menengah / 中文 4題 (Pilih jawaban yang paling tepat berdasarkan isi wacana)"
   },
   10: {
     ja: "問題 10：次の文章を読んで、後の問いに対する答えとして、最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 10 — Pemahaman Bacaan Panjang / 内容理解（長文） (Wacana ロボピー & Makna 「心」)"
+    id: "Mondai 10: Pemahaman Bacaan Panjang / 内容理解（長文） (Wacana ロボピー & Makna 「心」)"
   },
   11: {
     ja: "問題 11：次の A と B の意見文を読んで、後の問いに対する答えとして、最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 11 — Pemahaman Terpadu / 統合理解 A・B (Bandingkan opini A dan B mengenai メモを取ること)"
+    id: "Mondai 11: Pemahaman Terpadu / 統合理解 A・B (Bandingkan opini A dan B mengenai メモを取ること)"
   },
   12: {
     ja: "問題 12：次の文章を読んで、後の問いに対する答えとして、最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 12 — Pemahaman Argumen Wacana Panjang / 主張理解（長文） (Wacana Pendidikan & 過剰な期待)"
+    id: "Mondai 12: Pemahaman Argumen Wacana Panjang / 主張理解（長文） (Wacana Pendidikan & 過剰な期待)"
   },
   13: {
     ja: "問題 13：右のページは、木原市健康づくりセンター「いきいき運動教室のご案内」である。下の問いに対する答えとして、最もよいものを 1・2・3・4 から一つ選びなさい。",
-    id: "Mondai 13 — Pencarian Informasi / 情報検索 (Brosur 木原市健康づくりセンター いきいき運動教室)"
+    id: "Mondai 13: Pencarian Informasi / 情報検索 (Brosur 木原市健康づくりセンター いきいき運動教室)"
   }
 };
 
@@ -1372,23 +1372,23 @@ interface Raw2023N1ListeningItem {
 const LISTENING_N1_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5, { ja: string; id: string }> = {
   1: {
     ja: "問題 1：問題 1では、まず質問を聞いてください。それから話を聞いて、問題用紙の 1から 4の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 1 — Pemahaman Tugas N1 (Dengarkan pertanyaan, lalu pilih tindakan yang harus dilakukan selanjutnya)"
+    id: "Mondai 1: Pemahaman Tugas N1 (Dengarkan pertanyaan, lalu pilih tindakan yang harus dilakukan selanjutnya)"
   },
   2: {
     ja: "問題 2：問題 2では、まず質問を聞いてください。そのあと、問題用紙のせんたくしを読んでください。それから話を聞いて、問題用紙の 1から 4の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 2 — Pemahaman Poin Kunci N1 (Dengarkan alasan/poin utama yang ditanyakan)"
+    id: "Mondai 2: Pemahaman Poin Kunci N1 (Dengarkan alasan/poin utama yang ditanyakan)"
   },
   3: {
     ja: "問題 3：問題 3では、問題用紙に何もいんさつされていません。まず話を聞いてください。それから、質問とせんたくしを聞いて、1から 4の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 3 — Pemahaman Garis Besar N1 (Dengarkan monolog/dialog, lalu pilih tema atau maksud utama pembicara)"
+    id: "Mondai 3: Pemahaman Garis Besar N1 (Dengarkan monolog/dialog, lalu pilih tema atau maksud utama pembicara)"
   },
   4: {
     ja: "問題 4：問題 4では、問題用紙に何もいんさつされていません。まず文を聞いてください。それから、それに対する返事を聞いて、1から 3の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 4 — Respons Cepat N1 (Dengarkan kalimat pendek dan pilih balasan terbaik dari 3 opsi)"
+    id: "Mondai 4: Respons Cepat N1 (Dengarkan kalimat pendek dan pilih balasan terbaik dari 3 opsi)"
   },
   5: {
     ja: "問題 5：問題 5では、長めの話を聞きます。問題用紙にメモをとってもかまいません。話を聞いて、最もよいものを一つ選んでください。",
-    id: "Mondai 5 — Pemahaman Terpadu / 統合理解 N1 (Dengarkan diskusi panjang lalu jawab pertanyaan keputusan akhir)"
+    id: "Mondai 5: Pemahaman Terpadu / 統合理解 N1 (Dengarkan diskusi panjang lalu jawab pertanyaan keputusan akhir)"
   }
 };
 

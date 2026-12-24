@@ -43,6 +43,17 @@ export default function MangaManageModal({
     setPreviewIndex(null);
   }, [book]);
 
+  useEffect(() => {
+    if (!book) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [book, saving, onClose]);
+
   // Muat pratinjau halaman secara malas saat pengguna memilih salah satu baris halaman
   useEffect(() => {
     if (!book || !isManga || previewIndex === null) {
@@ -148,22 +159,35 @@ export default function MangaManageModal({
   return (
     <div
       className="modal-backdrop"
-      onMouseDown={onClose}
+      role="presentation"
+      onMouseDown={() => {
+        if (!saving) onClose();
+      }}
       style={{ zIndex: 90 }}
     >
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="manga-manage-title"
         onMouseDown={(e) => e.stopPropagation()}
         style={{ maxWidth: isManga ? "720px" : "480px", width: "95%" }}
       >
-        <Button className="modal-close" ariaLabel="Tutup" onClick={onClose}>
+        <Button
+          className="modal-close"
+          ariaLabel="Tutup"
+          onClick={() => {
+            if (!saving) onClose();
+          }}
+          disabled={saving}
+        >
           <Icon name="close" />
         </Button>
 
         <p className="eyebrow">
           {isManga ? "PENGATURAN MANGA & HALAMAN" : "UBAH JUDUL NOVEL"}
         </p>
-        <h2 className="text-xl font-bold mb-1">
+        <h2 id="manga-manage-title" className="text-xl font-bold mb-1">
           {isManga ? "Edit Judul & Urutan Halaman" : "Edit Judul Novel"}
         </h2>
         <p className="text-[13px] mb-4" style={{ color: "var(--tinta-2)" }}>
@@ -174,11 +198,12 @@ export default function MangaManageModal({
 
         {errorMsg && (
           <div
-            className="mb-4 rounded-xl px-3.5 py-2.5 border text-[12px]"
+            role="alert"
+            className="mb-4 rounded-xl px-3.5 py-2.5 border text-[12px] font-medium"
             style={{
-              background: "rgba(185, 60, 34, 0.08)",
-              borderColor: "rgba(185, 60, 34, 0.3)",
-              color: "var(--shu)",
+              background: "color-mix(in srgb, var(--shu) 10%, transparent)",
+              borderColor: "color-mix(in srgb, var(--shu) 38%, transparent)",
+              color: "var(--shu-teks)",
             }}
           >
             {errorMsg}
@@ -187,17 +212,18 @@ export default function MangaManageModal({
 
         <form onSubmit={handleSave}>
           <div className="mb-4">
-            <label className="block text-[12px] font-semibold uppercase tracking-wider mb-1.5">
+            <label htmlFor="manga-manage-title-input" className="block text-[12px] font-semibold uppercase tracking-wider mb-1.5">
               Judul Koleksi
             </label>
             <input
+              id="manga-manage-title-input"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2.5 text-[14px]"
               style={{
                 background: "var(--tsuki)",
-                borderColor: "var(--garis)",
+                borderColor: "var(--garis-kontrol)",
                 color: "var(--tinta)",
               }}
               placeholder="Masukkan judul..."
@@ -215,10 +241,11 @@ export default function MangaManageModal({
                   <button
                     type="button"
                     onClick={handleNaturalSort}
-                    className="rounded-lg border px-2.5 py-1 text-[12px] font-medium hover:opacity-90 transition"
+                    className="rounded-lg border px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-[12px] font-medium hover:opacity-90 transition"
                     style={{
                       background: "var(--tsuki)",
-                      borderColor: "var(--garis)",
+                      borderColor: "var(--garis-kontrol)",
+                      color: "var(--tinta)",
                     }}
                     title="Urutkan kembali secara natural sort (halaman 2 sebelum halaman 10)"
                   >
@@ -227,10 +254,11 @@ export default function MangaManageModal({
                   <button
                     type="button"
                     onClick={handleReverseOrder}
-                    className="rounded-lg border px-2.5 py-1 text-[12px] font-medium hover:opacity-90 transition"
+                    className="rounded-lg border px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-[12px] font-medium hover:opacity-90 transition"
                     style={{
                       background: "var(--tsuki)",
-                      borderColor: "var(--garis)",
+                      borderColor: "var(--garis-kontrol)",
+                      color: "var(--tinta)",
                     }}
                     title="Balikkan urutan halaman dari akhir ke awal"
                   >
@@ -256,7 +284,7 @@ export default function MangaManageModal({
                         className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px] cursor-pointer transition-colors"
                         style={{
                           background: isSelected
-                            ? "rgba(38, 72, 122, 0.1)"
+                            ? "var(--mizu-soft)"
                             : "transparent",
                         }}
                         onClick={() => setPreviewIndex(idx)}
@@ -290,7 +318,7 @@ export default function MangaManageModal({
                               className="text-[10px] px-1.5 py-0.5 rounded font-semibold shrink-0"
                               style={{
                                 background: "var(--tsuki)",
-                                color: "var(--ai)",
+                                color: "var(--ai-teks)",
                               }}
                             >
                               Sampul
@@ -306,8 +334,8 @@ export default function MangaManageModal({
                             <button
                               type="button"
                               onClick={() => movePage(idx, 0)}
-                              className="px-1.5 py-0.5 rounded border text-[10px] hover:opacity-80"
-                              style={{ borderColor: "var(--garis)" }}
+                              className="px-2 py-1 min-h-[36px] sm:min-h-0 rounded border text-[10px] hover:opacity-80"
+                              style={{ borderColor: "var(--garis-kontrol)" }}
                               title="Jadikan halaman pertama (Sampul)"
                             >
                               Ke #1
@@ -317,8 +345,8 @@ export default function MangaManageModal({
                             type="button"
                             disabled={idx === 0}
                             onClick={() => movePage(idx, idx - 1)}
-                            className="w-6 h-6 rounded border flex items-center justify-center disabled:opacity-30"
-                            style={{ borderColor: "var(--garis)" }}
+                            className="w-8 h-8 sm:w-6 sm:h-6 rounded border flex items-center justify-center disabled:opacity-30"
+                            style={{ borderColor: "var(--garis-kontrol)" }}
                             aria-label={`Pindah halaman ${idx + 1} ke atas`}
                             title="Geser ke atas"
                           >
@@ -328,8 +356,8 @@ export default function MangaManageModal({
                             type="button"
                             disabled={idx === pages.length - 1}
                             onClick={() => movePage(idx, idx + 1)}
-                            className="w-6 h-6 rounded border flex items-center justify-center disabled:opacity-30"
-                            style={{ borderColor: "var(--garis)" }}
+                            className="w-8 h-8 sm:w-6 sm:h-6 rounded border flex items-center justify-center disabled:opacity-30"
+                            style={{ borderColor: "var(--garis-kontrol)" }}
                             aria-label={`Pindah halaman ${idx + 1} ke bawah`}
                             title="Geser ke bawah"
                           >
@@ -395,7 +423,7 @@ export default function MangaManageModal({
             >
               Batal
             </Button>
-            <Button type="submit" className="pg-primary" disabled={saving}>
+            <Button type="submit" className="btn-kon" disabled={saving}>
               <Icon name="check" size={16} />{" "}
               {saving ? "Menyimpan..." : "Simpan Perubahan"}
             </Button>

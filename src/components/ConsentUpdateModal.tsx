@@ -100,11 +100,11 @@ export default function ConsentUpdateModal({
             />
             <span>
               Saya telah membaca dan menyetujui{" "}
-              <Link to="/privasi" className="text-[var(--ai)] font-semibold underline">
+              <Link to="/privasi" className="text-[var(--ai-teks)] font-semibold underline">
                 Kebijakan Privasi
               </Link>{" "}
               serta{" "}
-              <Link to="/syarat" className="text-[var(--ai)] font-semibold underline">
+              <Link to="/syarat" className="text-[var(--ai-teks)] font-semibold underline">
                 Syarat Penggunaan
               </Link>
               .
@@ -137,8 +137,7 @@ export default function ConsentUpdateModal({
             </Button>
             <button
               type="button"
-              className="btn btn-primary"
-              style={{ background: "var(--shu)", borderColor: "var(--shu)", color: "#fff" }}
+              className="btn-kon"
               disabled={!checked || busy}
               onClick={() => void handleConfirm()}
             >

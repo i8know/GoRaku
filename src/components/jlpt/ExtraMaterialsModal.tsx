@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../../ui";
 import { platform } from "../../platform";
@@ -26,6 +26,15 @@ export default function ExtraMaterialsModal({
   const [activeTab, setActiveTab] = useState<"guide" | "packs" | "license">("guide");
   const [jsonText, setJsonText] = useState<string>("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -67,17 +76,21 @@ export default function ExtraMaterialsModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="extra-materials-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
     >
       <div className="w-full max-w-2xl bg-[var(--panel)] rounded-2xl border border-[var(--garis)] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-[var(--tinta)]">
         {/* Header Modal */}
         <div className="flex items-center justify-between p-5 border-b border-[var(--garis)] bg-[var(--tsuki)] shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[var(--mizu-soft)] text-[var(--ai)] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[var(--mizu-soft)] text-[var(--ai-teks)] flex items-center justify-center">
               <Icon name="book" size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-base text-[var(--tinta)] [font-family:var(--font-serif)]">
+              <h3 id="extra-materials-title" className="font-bold text-base text-[var(--tinta)] [font-family:var(--font-serif)]">
                 Materi Tambahan
               </h3>
               <p className="text-[11px] text-[var(--tinta-2)]">
@@ -88,7 +101,8 @@ export default function ExtraMaterialsModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--tinta-2)] hover:text-[var(--tinta)] hover:bg-[var(--mizu-soft)] transition-colors"
+            aria-label="Tutup materi tambahan"
+            className="p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-lg text-[var(--tinta-2)] hover:text-[var(--tinta)] hover:bg-[var(--mizu-soft)] transition-colors"
             title="Tutup dialog"
           >
             <Icon name="close" size={16} />
@@ -96,13 +110,13 @@ export default function ExtraMaterialsModal({
         </div>
 
         {/* Tab Bar */}
-        <div className="flex border-b border-[var(--garis)] px-5 pt-3 gap-3 bg-[var(--tsuki)]/50 shrink-0">
+        <div className="flex border-b border-[var(--garis)] px-5 pt-2 gap-3 bg-[var(--tsuki)]/50 shrink-0 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab("guide")}
-            className={`pb-3 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 pt-1 min-h-[44px] sm:min-h-0 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
               activeTab === "guide"
-                ? "border-[var(--ai)] text-[var(--ai)]"
+                ? "border-[var(--ai-teks)] text-[var(--ai-teks)]"
                 : "border-transparent text-[var(--tinta-2)] hover:text-[var(--tinta)]"
             }`}
           >
@@ -111,9 +125,9 @@ export default function ExtraMaterialsModal({
           <button
             type="button"
             onClick={() => setActiveTab("packs")}
-            className={`pb-3 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 pt-1 min-h-[44px] sm:min-h-0 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
               activeTab === "packs"
-                ? "border-[var(--ai)] text-[var(--ai)]"
+                ? "border-[var(--ai-teks)] text-[var(--ai-teks)]"
                 : "border-transparent text-[var(--tinta-2)] hover:text-[var(--tinta)]"
             }`}
           >
@@ -122,9 +136,9 @@ export default function ExtraMaterialsModal({
           <button
             type="button"
             onClick={() => setActiveTab("license")}
-            className={`pb-3 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 pt-1 min-h-[44px] sm:min-h-0 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
               activeTab === "license"
-                ? "border-[var(--ai)] text-[var(--ai)]"
+                ? "border-[var(--ai-teks)] text-[var(--ai-teks)]"
                 : "border-transparent text-[var(--tinta-2)] hover:text-[var(--tinta)]"
             }`}
           >
@@ -137,7 +151,7 @@ export default function ExtraMaterialsModal({
           {activeTab === "guide" && (
             <div className="space-y-4 leading-relaxed">
               <div className="p-4 rounded-xl bg-[var(--mizu-soft)] border border-[var(--garis)] text-[var(--tinta)]">
-                <h4 className="font-bold text-sm mb-1 [font-family:var(--font-serif)] text-[var(--ai)]">
+                <h4 className="font-bold text-sm mb-1 [font-family:var(--font-serif)] text-[var(--ai-teks)]">
                   Standar Format Ujian JLPT N5
                 </h4>
                 <p className="text-[var(--tinta-2)]">
@@ -150,21 +164,21 @@ export default function ExtraMaterialsModal({
                 <div className="p-3.5 rounded-xl border border-[var(--garis)] bg-[var(--tsuki)]">
                   <div className="font-bold text-[var(--tinta)] mb-1 [font-family:var(--font-serif)]">1. Kosakata</div>
                   <div className="text-[11px] text-[var(--tinta-2)]">文字・語彙</div>
-                  <div className="mt-2 text-[var(--ai)] font-semibold">20 Menit</div>
+                  <div className="mt-2 text-[var(--ai-teks)] font-semibold">20 Menit</div>
                   <div className="text-[11px] text-[var(--tinta-2)] mt-0.5">Membaca & Menulis Kanji N5</div>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-[var(--garis)] bg-[var(--tsuki)]">
                   <div className="font-bold text-[var(--tinta)] mb-1 [font-family:var(--font-serif)]">2. Tata Bahasa & Baca</div>
                   <div className="text-[11px] text-[var(--tinta-2)]">文法・読解</div>
-                  <div className="mt-2 text-[var(--ai)] font-semibold">40 Menit</div>
+                  <div className="mt-2 text-[var(--ai-teks)] font-semibold">40 Menit</div>
                   <div className="text-[11px] text-[var(--tinta-2)] mt-0.5">Partikel, Pola Kalimat & Bacaan</div>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-[var(--garis)] bg-[var(--tsuki)]">
                   <div className="font-bold text-[var(--tinta)] mb-1 [font-family:var(--font-serif)]">3. Mendengarkan</div>
                   <div className="text-[11px] text-[var(--tinta-2)]">聴解</div>
-                  <div className="mt-2 text-[var(--ai)] font-semibold">30 Menit</div>
+                  <div className="mt-2 text-[var(--ai-teks)] font-semibold">30 Menit</div>
                   <div className="text-[11px] text-[var(--tinta-2)] mt-0.5">Audio Percakapan Sehari-hari</div>
                 </div>
               </div>
@@ -185,7 +199,7 @@ export default function ExtraMaterialsModal({
                 <button
                   type="button"
                   onClick={() => void handlePickJsonFile()}
-                  className="flex-1 py-2 px-3 rounded-xl border border-[var(--garis)] bg-[var(--panel)] text-[var(--tinta)] font-medium hover:border-[var(--ai)] hover:text-[var(--ai)] flex items-center justify-center gap-2 transition-colors"
+                  className="flex-1 py-2.5 px-3 min-h-[44px] sm:min-h-0 rounded-xl border border-[var(--garis-kontrol)] bg-[var(--panel)] text-[var(--tinta)] font-medium hover:border-[var(--ai)] hover:text-[var(--ai-teks)] flex items-center justify-center gap-2 transition-colors"
                 >
                   <Icon name="upload" size={16} />
                   <span>Unggah Berkas .json</span>
@@ -201,14 +215,14 @@ export default function ExtraMaterialsModal({
                   value={jsonText}
                   onChange={(e) => setJsonText(e.target.value)}
                   placeholder='{ "id": "custom-pack", "level": "N5", ... }'
-                  className="w-full p-2.5 font-mono text-[11px] rounded-xl border border-[var(--garis)] bg-[var(--tsuki)] text-[var(--tinta)] focus:outline-none focus:border-[var(--ai)]"
+                  className="w-full p-2.5 font-mono text-[11px] rounded-xl border border-[var(--garis-kontrol)] bg-[var(--tsuki)] text-[var(--tinta)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ai)] focus:border-[var(--ai)]"
                 />
                 <div className="flex justify-end">
                   <button
                     type="button"
                     disabled={!jsonText.trim()}
                     onClick={handlePasteSubmit}
-                    className="py-1.5 px-4 rounded-xl bg-[var(--kon)] hover:bg-[var(--ai-tua)] text-white font-semibold disabled:opacity-40 transition-colors"
+                    className="btn-kon !rounded-xl !py-2 !px-4 !text-xs min-h-[44px] sm:min-h-0"
                   >
                     Pasang Paket
                   </button>
@@ -223,7 +237,7 @@ export default function ExtraMaterialsModal({
                   {packs.map((p) => (
                     <div
                       key={p.id}
-                      className="p-3 rounded-xl border border-[var(--garis)] bg-[var(--tsuki)] flex items-center justify-between"
+                      className="p-3 rounded-xl border border-[var(--garis)] bg-[var(--tsuki)] flex items-center justify-between gap-2"
                     >
                       <div>
                         <div className="font-bold text-[var(--tinta)]">
@@ -238,14 +252,14 @@ export default function ExtraMaterialsModal({
                           <button
                             type="button"
                             onClick={() => void handleDeletePack(p.id)}
-                            className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 transition-colors"
+                            className="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-[var(--shu)] text-white text-xs font-semibold hover:brightness-95 transition"
                           >
                             Hapus
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2.5 py-1.5 rounded-lg border border-[var(--garis)] text-xs text-[var(--tinta-2)] hover:text-[var(--tinta)] transition-colors"
+                            className="px-2.5 py-1.5 min-h-[36px] rounded-lg border border-[var(--garis-kontrol)] text-xs text-[var(--tinta-2)] hover:text-[var(--tinta)] transition-colors"
                           >
                             Batal
                           </button>
@@ -254,7 +268,8 @@ export default function ExtraMaterialsModal({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(p.id)}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          aria-label={`Hapus paket ${p.title}`}
+                          className="p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-[var(--shu-teks)] hover:bg-[color-mix(in_srgb,var(--shu)_12%,transparent)] rounded-lg transition-colors"
                           title="Hapus paket"
                         >
                           <Icon name="trash" size={16} />
@@ -270,7 +285,7 @@ export default function ExtraMaterialsModal({
           {activeTab === "license" && (
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-[var(--mizu-soft)] border border-[var(--garis)] text-[var(--tinta)] space-y-1">
-                <div className="font-bold text-sm text-[var(--ai)]">Pemberitahuan & Penafian Resmi JLPT</div>
+                <div className="font-bold text-sm text-[var(--ai-teks)]">Pemberitahuan & Penafian Resmi JLPT</div>
                 <p className="text-[11px] text-[var(--tinta-2)] leading-relaxed">
                   Soal-soal latihan di dalam aplikasi ini adalah <strong>soal orisinal bergaya JLPT N5</strong>,
                   <strong> BUKAN</strong> soal resmi dari <em>The Japan Foundation</em> maupun <em>JEES</em>.
@@ -293,7 +308,7 @@ export default function ExtraMaterialsModal({
                 <Link
                   to="/license"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--ai)] hover:text-[var(--kon)] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--ai-teks)] hover:underline"
                 >
                   <span>Lihat Dokumentasi Lengkap Lisensi & Atribusi →</span>
                 </Link>
@@ -307,7 +322,7 @@ export default function ExtraMaterialsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[var(--mizu-soft)] hover:bg-[var(--garis)] text-[var(--tinta)] transition-colors"
+            className="px-4 py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-xl bg-[var(--mizu-soft)] hover:brightness-95 text-[var(--tinta)] transition-colors"
           >
             Tutup
           </button>

@@ -159,7 +159,7 @@ export default function MangaOcrPanel({
 
   const handleCharacterClick = async (
     charIdx: number,
-    e: React.MouseEvent<HTMLSpanElement>,
+    e: React.MouseEvent<HTMLElement>,
   ) => {
     e.stopPropagation();
     const targetEl = e.currentTarget;
@@ -246,9 +246,9 @@ export default function MangaOcrPanel({
       aria-label="Panel Hasil OCR Gelembung Manga"
       className="border-t px-4 py-3.5 z-30 flex flex-col gap-3"
       style={{
-        background: "#151518",
-        borderColor: "rgba(255,255,255,0.14)",
-        color: "#f4f1ea",
+        background: "#122033",
+        borderColor: "#23364F",
+        color: "#E8EFF7",
       }}
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
@@ -256,21 +256,24 @@ export default function MangaOcrPanel({
       {/* Baris Header Panel OCR + Daftar Cache Gelembung di Halaman Ini */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--ai)] text-white">
+          <span
+            className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded text-white"
+            style={{ background: "#2F6A9A" }}
+          >
             OCR Gelembung • Hal. {pageIndex + 1}
           </span>
           {bbox && (
-            <span className="text-[11.5px] font-mono text-neutral-400">
+            <span className="text-[11.5px] font-mono text-[#93ABC2]">
               Kotak Asli: {bbox.w}×{bbox.h} px ({bbox.x}, {bbox.y})
             </span>
           )}
           {typeof confidence === "number" && (
-            <span className="text-[11.5px] font-mono text-emerald-400">
+            <span className="text-[11.5px] font-mono text-[#5EC4A2]">
               Keyakinan: {confidence}%
             </span>
           )}
           {typeof elapsedMs === "number" && (
-            <span className="text-[11.5px] font-mono text-neutral-400">
+            <span className="text-[11.5px] font-mono text-[#93ABC2]">
               ({elapsedMs} ms)
             </span>
           )}
@@ -281,7 +284,8 @@ export default function MangaOcrPanel({
             <button
               type="button"
               onClick={onClearPageCache}
-              className="rounded-lg px-2.5 py-1 text-[11.5px] border border-white/15 text-neutral-300 hover:bg-white/10 transition"
+              className="rounded-lg px-2.5 py-1 min-h-[34px] max-sm:min-h-[44px] text-[11.5px] border text-[#D6E3F0] hover:bg-[#1A2F4A] transition cursor-pointer"
+              style={{ borderColor: "#647E9C" }}
               title="Hapus seluruh cache OCR pada halaman ini"
             >
               Bersihkan Cache Hal. ({cachedBubbles.length})
@@ -290,7 +294,8 @@ export default function MangaOcrPanel({
           <button
             type="button"
             onClick={onClosePanel}
-            className="rounded-lg p-1.5 border border-white/15 hover:bg-white/10 transition"
+            className="rounded-lg min-w-[34px] min-h-[34px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center border text-[#E8EFF7] hover:bg-[#1A2F4A] transition cursor-pointer"
+            style={{ borderColor: "#647E9C" }}
             title="Tutup panel OCR"
             aria-label="Tutup panel OCR"
           >
@@ -302,7 +307,7 @@ export default function MangaOcrPanel({
       {/* Daftar Pil Cache Gelembung pada Halaman Ini */}
       {cachedBubbles.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <span className="text-[11px] text-neutral-400 shrink-0 mr-1">
+          <span className="text-[11px] text-[#93ABC2] shrink-0 mr-1">
             Tersimpan di halaman ini:
           </span>
           {cachedBubbles.map((item, idx) => {
@@ -312,18 +317,16 @@ export default function MangaOcrPanel({
                 key={item.id ?? idx}
                 className="inline-flex items-center rounded-lg border text-[11.5px] overflow-hidden shrink-0"
                 style={{
-                  borderColor: isSelected
-                    ? "var(--mizu)"
-                    : "rgba(255,255,255,0.16)",
+                  borderColor: isSelected ? "#8EBCE0" : "#647E9C",
                   background: isSelected
-                    ? "rgba(38, 72, 122, 0.45)"
-                    : "rgba(255,255,255,0.05)",
+                    ? "rgba(78, 145, 198, 0.28)"
+                    : "#0D1726",
                 }}
               >
                 <button
                   type="button"
                   onClick={() => onSelectCachedBubble(item)}
-                  className="px-2.5 py-1 truncate max-w-[180px] text-left hover:bg-white/5"
+                  className="px-2.5 py-1.5 min-h-[34px] max-sm:min-h-[44px] truncate max-w-[180px] text-left hover:bg-[#1A2F4A] cursor-pointer"
                   lang="ja"
                   title={item.text || "(Teks kosong)"}
                 >
@@ -333,7 +336,8 @@ export default function MangaOcrPanel({
                   <button
                     type="button"
                     onClick={() => onDeleteCachedBubble(item.id!)}
-                    className="px-1.5 py-1 text-neutral-400 hover:text-red-400 border-l border-white/10"
+                    className="px-2 py-1.5 min-w-[30px] min-h-[34px] max-sm:min-w-[40px] max-sm:min-h-[44px] text-[#93ABC2] hover:text-[#FF8E78] border-l cursor-pointer"
+                    style={{ borderColor: "#23364F" }}
                     title="Hapus cache gelembung ini"
                     aria-label={`Hapus gelembung ${idx + 1}`}
                   >
@@ -348,19 +352,34 @@ export default function MangaOcrPanel({
 
       {/* Indikator Progress Unduhan / Inisialisasi / Pengenalan Tesseract */}
       {ocrRunning && (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 flex flex-col gap-1.5">
+        <div
+          className="rounded-xl border px-3.5 py-2.5 flex flex-col gap-1.5"
+          style={{
+            borderColor: "#2F6A9A",
+            background: "rgba(47, 106, 154, 0.18)",
+          }}
+        >
           <div className="flex items-center justify-between text-[12px]">
-            <span className="font-medium text-amber-200">
+            <span className="font-medium text-[#E8EFF7]">
               {ocrProgress?.status ?? "Menjalankan OCR pada gelembung..."}
             </span>
-            <span className="font-mono text-amber-300">
+            <span className="font-mono text-[#8EBCE0]">
               {Math.round((ocrProgress?.progress ?? 0) * 100)}%
             </span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-black/40 overflow-hidden">
+          <div
+            className="w-full h-1.5 rounded-full overflow-hidden"
+            role="progressbar"
+            aria-label="Progres OCR gelembung"
+            aria-valuenow={Math.round((ocrProgress?.progress ?? 0) * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            style={{ background: "#0D1726" }}
+          >
             <div
-              className="h-full bg-amber-400 transition-all duration-150"
+              className="h-full transition-all duration-150"
               style={{
+                background: "#8EBCE0",
                 width: `${Math.max(6, Math.round((ocrProgress?.progress ?? 0) * 100))}%`,
               }}
             />
@@ -370,18 +389,31 @@ export default function MangaOcrPanel({
 
       {/* Pesan Error OCR (Panel tetap terbuka agar pengguna bisa mengetik manual) */}
       {ocrError && (
-        <div className="rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-[12px] text-red-200">
-          {ocrError} — Anda tetap dapat mengetik atau memperbaiki teks secara
+        <div
+          role="alert"
+          className="rounded-xl border px-3.5 py-2 text-[12px] text-[#FF8E78]"
+          style={{
+            borderColor: "rgba(224, 99, 70, 0.45)",
+            background: "rgba(224, 99, 70, 0.14)",
+          }}
+        >
+          {ocrError}. Anda tetap dapat mengetik atau memperbaiki teks secara
           manual di kotak bawah, atau menekan <strong>OCR Ulang</strong>.
         </div>
       )}
 
       {/* Tampilan Berdampingan: Kiri = Crop Gambar & Pengaturan OCR Ulang, Kanan = Editor & Teks Klik Kamus */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Kolom Kiri (4 kolom): Gambar Crop Gelembung + Pengaturan OCR Ulang */}
-        <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3 rounded-xl border border-white/10 bg-black/30 p-3">
+        {/* Kolom Kiri: Gambar Crop Gelembung + Pengaturan OCR Ulang */}
+        <div
+          className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3 rounded-xl border p-3"
+          style={{ borderColor: "#23364F", background: "#0D1726" }}
+        >
           {/* Gambar Crop */}
-          <div className="flex flex-col items-center justify-center bg-[#0d0d0f] rounded-lg border border-white/10 p-2 min-h-[130px] sm:w-44 lg:w-full shrink-0">
+          <div
+            className="flex flex-col items-center justify-center rounded-lg border p-2 min-h-[130px] sm:w-44 lg:w-full shrink-0"
+            style={{ background: "#0A121F", borderColor: "#23364F" }}
+          >
             {rawCropUrl || procCropUrl ? (
               <>
                 <img
@@ -397,7 +429,7 @@ export default function MangaOcrPanel({
                   <button
                     type="button"
                     onClick={() => setShowPreprocessedImg((v) => !v)}
-                    className="mt-1.5 text-[10.5px] text-neutral-400 underline hover:text-neutral-200"
+                    className="mt-1.5 text-[11px] text-[#93ABC2] underline hover:text-[#E8EFF7] cursor-pointer"
                   >
                     {showPreprocessedImg
                       ? "Tampilkan Crop Asli"
@@ -406,7 +438,7 @@ export default function MangaOcrPanel({
                 )}
               </>
             ) : (
-              <p className="text-[11.5px] text-neutral-400 text-center px-2">
+              <p className="text-[11.5px] text-[#93ABC2] text-center px-2">
                 Seret kotak di atas gelembung dialog pada halaman manga, atau
                 ketik manual di sebelah kanan.
               </p>
@@ -417,13 +449,14 @@ export default function MangaOcrPanel({
           <div className="flex-1 flex flex-col gap-2 text-[12px]">
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] text-neutral-400">
+                <span className="text-[11px] text-[#93ABC2]">
                   Arah Teks OCR:
                 </span>
                 <select
                   value={localLang}
                   onChange={(e) => setLocalLang(e.target.value as OcrLanguage)}
-                  className="rounded-lg border border-white/15 bg-[#1f1f24] px-2 py-1 text-[12px] text-white"
+                  className="rounded-lg border px-2 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] text-[#E8EFF7]"
+                  style={{ borderColor: "#647E9C", background: "#122033" }}
                 >
                   <option value="jpn_vert">Vertikal (jpn_vert)</option>
                   <option value="jpn">Horizontal (jpn)</option>
@@ -431,7 +464,7 @@ export default function MangaOcrPanel({
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] text-neutral-400">
+                <span className="text-[11px] text-[#93ABC2]">
                   Data Bahasa:
                 </span>
                 <select
@@ -439,7 +472,8 @@ export default function MangaOcrPanel({
                   onChange={(e) =>
                     setLocalVariant(e.target.value as OcrModelVariant)
                   }
-                  className="rounded-lg border border-white/15 bg-[#1f1f24] px-2 py-1 text-[12px] text-white"
+                  className="rounded-lg border px-2 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] text-[#E8EFF7]"
+                  style={{ borderColor: "#647E9C", background: "#122033" }}
                 >
                   <option value="best">Best (Akurasi Tinggi)</option>
                   <option value="fast">Fast (Ringan)</option>
@@ -448,10 +482,11 @@ export default function MangaOcrPanel({
             </div>
 
             {/* Sakelar Pra-pemrosesan */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11.5px] text-neutral-300">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11.5px] text-[#D6E3F0]">
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="checkbox"
+                  className="accent-[var(--ai)]"
                   checked={localOpts.grayscale}
                   onChange={(e) =>
                     setLocalOpts((o) => ({ ...o, grayscale: e.target.checked }))
@@ -462,6 +497,7 @@ export default function MangaOcrPanel({
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="checkbox"
+                  className="accent-[var(--ai)]"
                   checked={localOpts.binarize}
                   onChange={(e) =>
                     setLocalOpts((o) => ({ ...o, binarize: e.target.checked }))
@@ -472,6 +508,7 @@ export default function MangaOcrPanel({
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="checkbox"
+                  className="accent-[var(--ai)]"
                   checked={localOpts.upscaleIfSmall}
                   onChange={(e) =>
                     setLocalOpts((o) => ({
@@ -488,21 +525,29 @@ export default function MangaOcrPanel({
               type="button"
               disabled={ocrRunning || !rawCropBlob}
               onClick={() => onReOcr(localLang, localVariant, localOpts)}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-semibold bg-white/10 hover:bg-white/15 border border-white/15 disabled:opacity-40 transition"
+              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] text-[12px] font-semibold border hover:bg-[#1A2F4A] disabled:opacity-40 transition cursor-pointer"
+              style={{
+                borderColor: "#647E9C",
+                background: "#122033",
+                color: "#E8EFF7",
+              }}
             >
               <Icon name="refresh" size={14} /> OCR Ulang dengan Pengaturan Ini
             </button>
           </div>
         </div>
 
-        {/* Kolom Kanan (7 kolom): Kotak Edit Teks + Teks Karakter Dapat Diklik */}
+        {/* Kolom Kanan: Kotak Edit Teks + Teks Karakter Dapat Diklik */}
         <div className="lg:col-span-7 flex flex-col gap-3">
           {/* 1. Kotak Edit Teks OCR / Input Manual */}
-          <div className="rounded-xl border border-white/10 bg-black/30 p-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+          <div
+            className="rounded-xl border p-3 flex flex-col gap-2"
+            style={{ borderColor: "#23364F", background: "#0D1726" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="manga-ocr-edit-textarea"
-                className="text-[11.5px] font-semibold text-neutral-300"
+                className="text-[11.5px] font-semibold text-[#D6E3F0]"
               >
                 1. Edit Teks Hasil OCR / Ketik Manual:
               </label>
@@ -511,7 +556,9 @@ export default function MangaOcrPanel({
                   <button
                     type="button"
                     onClick={() => speakJapanese(editedText)}
-                    className="inline-flex items-center gap-1 text-[11.5px] text-neutral-300 hover:text-white px-2 py-0.5 rounded border border-white/10"
+                    aria-label="Dengarkan pengucapan teks gelembung"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-[#D6E3F0] hover:text-white px-2.5 py-1 min-h-[34px] max-sm:min-h-[44px] rounded-lg border cursor-pointer"
+                    style={{ borderColor: "#647E9C" }}
                     title="Dengarkan pengucapan teks gelembung"
                   >
                     <Icon name="volume" size={13} /> Dengarkan
@@ -520,9 +567,10 @@ export default function MangaOcrPanel({
                 <button
                   type="button"
                   onClick={() => onConfirmText(editedText)}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1 text-[12px] font-semibold bg-[var(--ai)] hover:opacity-95 text-white transition"
+                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1 min-h-[34px] max-sm:min-h-[44px] text-[12px] font-semibold hover:opacity-95 text-white transition cursor-pointer"
+                  style={{ background: "#2F6A9A" }}
                 >
-                  <Icon name="check" size={14} /> Konfirmasi &amp; Simpan ke Cache
+                  <Icon name="check" size={14} /> Konfirmasi &amp; Simpan
                 </button>
               </div>
             </div>
@@ -534,24 +582,28 @@ export default function MangaOcrPanel({
               value={editedText}
               onChange={(e) => onChangeEditedText(e.target.value)}
               placeholder="Hasil OCR akan muncul di sini. Anda juga dapat langsung mengetik atau mengoreksi teks bahasa Jepang di kotak ini..."
-              className="w-full rounded-xl border border-white/15 bg-[#1b1b20] px-3 py-2 text-[15px] leading-relaxed text-white focus:outline-none focus:border-[var(--mizu)]"
+              className="w-full rounded-xl border px-3 py-2 text-[15px] leading-relaxed text-[#E8EFF7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8EBCE0]"
+              style={{ borderColor: "#647E9C", background: "#122033" }}
             />
           </div>
 
           {/* 2. Area Teks Karakter Dapat Diklik -> Memanggil lookup(text, startIndex) & ReaderPopup */}
-          <div className="rounded-xl border border-white/15 bg-[#141923] p-3.5 flex flex-col gap-2">
+          <div
+            className="rounded-xl border p-3.5 flex flex-col gap-2"
+            style={{ borderColor: "#2C4566", background: "#16273E" }}
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11.5px] font-semibold text-[var(--mizu)]">
+              <span className="text-[11.5px] font-semibold text-[#8EBCE0]">
                 2. Klik Karakter/Kata di Bawah untuk Membuka Kamus Yomitan &amp;
                 Tambah ke Deck:
               </span>
-              <span className="text-[11px] text-neutral-400">
+              <span className="text-[11px] text-[#93ABC2]">
                 Kamus aktif: {activeDictCount}
               </span>
             </div>
 
             {chars.length === 0 ? (
-              <p className="text-[12.5px] text-neutral-400 py-2">
+              <p className="text-[12.5px] text-[#93ABC2] py-2">
                 Belum ada teks. Seret kotak pada gelembung dialog di halaman
                 manga atau ketik teks di kotak atas.
               </p>
@@ -573,23 +625,25 @@ export default function MangaOcrPanel({
                       charEnd <= highlightedRange.end;
 
                     return (
-                      <span
+                      <button
                         key={`${idx}-${ch}`}
+                        type="button"
                         onClick={(e) => void handleCharacterClick(idx, e)}
-                        className="px-0.5 rounded cursor-pointer transition-colors hover:bg-[var(--ai)]/40 hover:text-white"
+                        className="px-0.5 rounded cursor-pointer transition-colors hover:bg-[#2F6A9A]/50 hover:text-white bg-transparent border-0"
                         style={{
+                          font: "inherit",
                           background: isHighlighted
-                            ? "rgba(38, 72, 122, 0.55)"
+                            ? "rgba(47, 106, 154, 0.55)"
                             : "transparent",
-                          color: isHighlighted ? "#ffffff" : "var(--tsuki)",
+                          color: isHighlighted ? "#FFFFFF" : "#E8EFF7",
                           borderBottom: isHighlighted
-                            ? "2px solid var(--mizu)"
-                            : "1px dashed rgba(255,255,255,0.18)",
+                            ? "2px solid #8EBCE0"
+                            : "1px dashed rgba(142, 188, 224, 0.32)",
                         }}
                         title={`Klik untuk mencari kata mulai dari "${ch}"`}
                       >
                         {ch}
-                      </span>
+                      </button>
                     );
                   });
                 })()}

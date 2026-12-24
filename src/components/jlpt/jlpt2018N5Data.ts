@@ -17,19 +17,19 @@ interface Raw2018VocabItem {
 const VOCAB_MONDAI_LABELS: Record<1 | 2 | 3 | 4, { ja: string; id: string }> = {
   1: {
     ja: "もんだい 1：＿＿＿のことばは ひらがなで どう かきますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 1 — Bacaan Kanji (Pilih bacaan hiragana yang tepat untuk kata bergaris bawah)"
+    id: "Mondai 1: Bacaan Kanji (Pilih bacaan hiragana yang tepat untuk kata bergaris bawah)"
   },
   2: {
     ja: "もんだい 2：＿＿＿のことばは どう かきますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 2 — Penulisan Kanji & Katakana (Pilih penulisan yang tepat untuk kata bergaris bawah)"
+    id: "Mondai 2: Penulisan Kanji & Katakana (Pilih penulisan yang tepat untuk kata bergaris bawah)"
   },
   3: {
     ja: "もんだい 3：（　）に なにが はいりますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 3 — Kosakata Kontekstual (Pilih kata yang tepat untuk mengisi tanda kurung)"
+    id: "Mondai 3: Kosakata Kontekstual (Pilih kata yang tepat untuk mengisi tanda kurung)"
   },
   4: {
     ja: "もんだい 4：＿＿＿の ぶんと だいたい おなじ いみの ぶんが あります。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 4 — Sinonim & Parafrasa Kalimat (Pilih kalimat yang maknanya paling mendekati)"
+    id: "Mondai 4: Sinonim & Parafrasa Kalimat (Pilih kalimat yang maknanya paling mendekati)"
   }
 };
 
@@ -507,27 +507,27 @@ interface Raw2018GrammarReadingItem {
 const GRAMMAR_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5 | 6, { ja: string; id: string }> = {
   1: {
     ja: "もんだい 1：（　）に なにが はいりますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 1 — Tata Bahasa & Partikel Kalimat (Soal 1–16)"
+    id: "Mondai 1: Tata Bahasa & Partikel Kalimat (Soal 1–16)"
   },
   2: {
     ja: "もんだい 2：★ に はいる ものは どれですか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 2 — Menyusun Kalimat Bintang ★ (Soal 17–21)"
+    id: "Mondai 2: Menyusun Kalimat Bintang ★ (Soal 17–21)"
   },
   3: {
     ja: "もんだい 3：22 から 26 に なにが はいりますか。ぶんしょうを よんで、1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 3 — Tata Bahasa dalam Wacana / ニンさん・メイさんのさくぶん (Soal 22–26)"
+    id: "Mondai 3: Tata Bahasa dalam Wacana / ニンさん・メイさんのさくぶん (Soal 22–26)"
   },
   4: {
     ja: "もんだい 4：つぎの ぶんを よんで、しつもんに こたえて ください。こたえは 1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 4 — Pemahaman Bacaan Pendek / 短文読解 (Soal 27–29)"
+    id: "Mondai 4: Pemahaman Bacaan Pendek / 短文読解 (Soal 27–29)"
   },
   5: {
     ja: "もんだい 5：つぎの ぶんを よんで、しつもんに こたえて ください。こたえは 1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 5 — Pemahaman Bacaan Menengah / 中文読解 (Soal 30–31)"
+    id: "Mondai 5: Pemahaman Bacaan Menengah / 中文読解 (Soal 30–31)"
   },
   6: {
     ja: "もんだい 6：つぎの ひょうを みて、しつもんに こたえて ください。",
-    id: "Mondai 6 — Pencarian Informasi Tabel Rute / 情報検索 (Soal 32)"
+    id: "Mondai 6: Pencarian Informasi Tabel Rute / 情報検索 (Soal 32)"
   }
 };
 
@@ -1148,19 +1148,19 @@ interface Raw2018ListeningItem {
 const LISTENING_MONDAI_LABELS: Record<1 | 2 | 3 | 4, { ja: string; id: string }> = {
   1: {
     ja: "聴解 もんだい 1：まず しつもんを きいて ください。それから はなしを きいて、1から 4の なかから、いちばん いい ものを ひとつ えらんで ください。",
-    id: "Choukai Mondai 1 — Pemahaman Tugas / 課題理解 (7 Soal)"
+    id: "Choukai Mondai 1: Pemahaman Tugas / 課題理解 (7 Soal)"
   },
   2: {
     ja: "聴解 もんだい 2：まず しつもんを きいて ください。そのあと、もんだいようしを みて ください。はなしを きいて、1から 4の なかから、いちばん いい ものを ひとつ えらんで ください。",
-    id: "Choukai Mondai 2 — Pemahaman Poin Kunci / ポイント理解 (6 Soal)"
+    id: "Choukai Mondai 2: Pemahaman Poin Kunci / ポイント理解 (6 Soal)"
   },
   3: {
     ja: "聴解 もんだい 3：えを みて ながら しつもんを きいて ください。やじるし（➡）の ひとは なんと いいますか。1から 3の なかから、いちばん いい ものを ひとつ えらんで ください。",
-    id: "Choukai Mondai 3 — Ungkapan Situasional / 発話表現 (5 Soal • 3 Pilihan)"
+    id: "Choukai Mondai 3: Ungkapan Situasional / 発話表現 (5 Soal • 3 Pilihan)"
   },
   4: {
     ja: "聴解 もんだい 4：えなどが ありません。ぶんを きいて、1から 3の なかから、いちばん いい ものを ひとつ えらんで ください。",
-    id: "Choukai Mondai 4 — Respons Cepat / 即時応答 (6 Soal • 3 Pilihan)"
+    id: "Choukai Mondai 4: Respons Cepat / 即時応答 (6 Soal • 3 Pilihan)"
   }
 };
 
@@ -1394,7 +1394,7 @@ const RAW_2018_N5_LISTENING: Raw2018ListeningItem[] = [
     questionNumberInMondai: 2,
     prompt: "2番：おんなの ひとの きょうだいは 何人ですか。",
     options: [
-      "1（ひとり — 兄 1人）",
+      "1（ひとり: 兄 1人）",
       "2（ふたり）",
       "3（さんにん）",
       "4（よにん）"
@@ -1901,7 +1901,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N4",
       mondaiNumber: 1,
       mondaiLabelJa: "もんだい 1：＿＿＿のことばの 読み方として 最もよいものを えらんでください。",
-      mondaiLabelId: "Mondai 1 — Bacaan Kanji N4",
+      mondaiLabelId: "Mondai 1: Bacaan Kanji N4",
       prompt: "この <u>計画</u>は とても いいと 思います。",
       options: ["けいかく", "けいがく", "きかく", "きがく"],
       correctIndex: 0,
@@ -1921,7 +1921,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N4",
       mondaiNumber: 1,
       mondaiLabelJa: "もんだい 1：＿＿＿のことばの 読み方として 最もよいものを えらんでください。",
-      mondaiLabelId: "Mondai 1 — Bacaan Kanji N4",
+      mondaiLabelId: "Mondai 1: Bacaan Kanji N4",
       prompt: "電車の <u>都合</u>が 悪くて おくれました。",
       options: ["とごう", "つごう", "とあい", "つあい"],
       correctIndex: 1,
@@ -1941,7 +1941,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N4",
       mondaiNumber: 2,
       mondaiLabelJa: "もんだい 2：＿＿＿のことばを 漢字で どう 書きますか。",
-      mondaiLabelId: "Mondai 2 — Penulisan Kanji N4",
+      mondaiLabelId: "Mondai 2: Penulisan Kanji N4",
       prompt: "日本の <u>ぶんか</u>に きょうみが あります。",
       options: ["文化", "文花", "分化", "分花"],
       correctIndex: 0,
@@ -1961,7 +1961,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N4",
       mondaiNumber: 1,
       mondaiLabelJa: "もんだい 1：（　）に なにが はいりますか。",
-      mondaiLabelId: "Mondai 1 — Tata Bahasa N4",
+      mondaiLabelId: "Mondai 1: Tata Bahasa N4",
       prompt: "雨が 降って いますから、かさを 持って（　★　）ほうが いいですよ。",
       options: ["行った", "行く", "行って", "行かない"],
       correctIndex: 0,
@@ -1981,7 +1981,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N4",
       mondaiNumber: 4,
       mondaiLabelJa: "もんだい 4：つぎの ぶんを よんで、しつもんに こたえてください。",
-      mondaiLabelId: "Mondai 4 — Pemahaman Bacaan N4",
+      mondaiLabelId: "Mondai 4: Pemahaman Bacaan N4",
       passageTitle: "社内メール：会議室の変更について",
       passageHtml: `<div class="p-4 rounded-xl bg-[#fffdfa] border border-[#dcd7cc] text-sm font-['Noto_Serif_JP',serif] leading-loose">明日の午後2時からの営業会議は、第1会議室のエアコンが故障しているため、3階の第2会議室に変更します。資料は各自プリントして持参してください。</div>`,
       prompt: "どうして 会議室が 変わりましたか。",
@@ -2010,7 +2010,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N3",
       mondaiNumber: 1,
       mondaiLabelJa: "問題 1：＿＿＿の言葉の読み方として最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 1 — Bacaan Kanji N3",
+      mondaiLabelId: "Mondai 1: Bacaan Kanji N3",
       prompt: "会議の <u>延期</u>が 決まった。",
       options: ["えんき", "ていき", "たんき", "ちょうき"],
       correctIndex: 0,
@@ -2030,7 +2030,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N3",
       mondaiNumber: 1,
       mondaiLabelJa: "問題 1：（　）に入れるのに最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 1 — Tata Bahasa N3",
+      mondaiLabelId: "Mondai 1: Tata Bahasa N3",
       prompt: "日本へ 来て（　★　）、毎日 自炊して います。",
       options: ["以来", "最中に", "おかげで", "せいで"],
       correctIndex: 0,
@@ -2050,7 +2050,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N3",
       mondaiNumber: 4,
       mondaiLabelJa: "問題 4：次の文章を読んで、後の問いに対する答えとして最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 4 — Dokkai N3",
+      mondaiLabelId: "Mondai 4: Dokkai N3",
       passageTitle: "図書館のリニューアル休館のお知らせ",
       passageHtml: `<div class="p-4 rounded-xl bg-[#fffdfa] border border-[#dcd7cc] text-sm font-['Noto_Serif_JP',serif] leading-loose">市立図書館は、コンピューターシステムの更新工事のため、来月1日から10日まで休館いたします。休館中に本を返却される方は、正面玄関横の「返却ポスト」をご利用ください（ただしCD・DVDは破損防止のため開館後にカウンターへお持ちください）。</div>`,
       prompt: "休館中に CDを 返したい 人は どうしなければ なりませんか。",
@@ -2079,7 +2079,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N2",
       mondaiNumber: 1,
       mondaiLabelJa: "問題 1：＿＿＿の言葉の読み方として最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 1 — Bacaan Kanji N2",
+      mondaiLabelId: "Mondai 1: Bacaan Kanji N2",
       prompt: "新しい 制度が <u>実施</u>された。",
       options: ["じっし", "じつし", "しんし", "しみ"],
       correctIndex: 0,
@@ -2099,7 +2099,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N2",
       mondaiNumber: 1,
       mondaiLabelJa: "問題 7：（　）に入れるのに最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 7 — Tata Bahasa N2",
+      mondaiLabelId: "Mondai 7: Tata Bahasa N2",
       prompt: "この 計画は、予算の 問題（　★　）実現が 難しいと 言われて いる。",
       options: ["からして", "ぬきにしては", "にこたえて", "にもとづいて"],
       correctIndex: 0,
@@ -2121,7 +2121,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N1",
       mondaiNumber: 1,
       mondaiLabelJa: "問題 1：＿＿＿の言葉の読み方として最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 1 — Bacaan Kanji N1",
+      mondaiLabelId: "Mondai 1: Bacaan Kanji N1",
       prompt: "両国間の 交渉は <u>難航</u>して いる。",
       options: ["なんこう", "なんごう", "だんこう", "だんごう"],
       correctIndex: 0,
@@ -2141,7 +2141,7 @@ const MULTI_LEVEL_CURATED_BANK: Record<Exclude<JLPTLevel, "N5">, QuestionItem[]>
       level: "N1",
       mondaiNumber: 1,
       mondaiLabelJa: "問題 5：（　）に入れるのに最もよいものを一つ選びなさい。",
-      mondaiLabelId: "Mondai 5 — Tata Bahasa N1",
+      mondaiLabelId: "Mondai 5: Tata Bahasa N1",
       prompt: "彼女の 演奏は、聴衆に 深い 感動を 与えず（　★　）。",
       options: ["にはおかなかった", "にはあたらない", "までもない", "ともかぎらない"],
       correctIndex: 0,

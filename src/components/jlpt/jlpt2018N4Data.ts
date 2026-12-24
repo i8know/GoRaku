@@ -17,23 +17,23 @@ interface Raw2018N4VocabItem {
 const N4_VOCAB_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5, { ja: string; id: string }> = {
   1: {
     ja: "もんだい 1：＿＿＿のことばは ひらがなで どう かきますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 1 — Bacaan Kanji N4 (Soal 1–9)"
+    id: "Mondai 1: Bacaan Kanji N4 (Soal 1–9)"
   },
   2: {
     ja: "もんだい 2：＿＿＿のことばは どう かきますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 2 — Penulisan Kanji N4 (Soal 10–15)"
+    id: "Mondai 2: Penulisan Kanji N4 (Soal 10–15)"
   },
   3: {
     ja: "もんだい 3：（　）に なにを いれますか。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 3 — Kosakata Kontekstual N4 (Soal 16–25)"
+    id: "Mondai 3: Kosakata Kontekstual N4 (Soal 16–25)"
   },
   4: {
     ja: "もんだい 4：＿＿＿の ぶんと だいたい おなじ いみの ぶんが あります。1・2・3・4から いちばん いい ものを ひとつ えらんで ください。",
-    id: "Mondai 4 — Sinonim & Parafrasa Kalimat N4 (Soal 26–30)"
+    id: "Mondai 4: Sinonim & Parafrasa Kalimat N4 (Soal 26–30)"
   },
   5: {
     ja: "もんだい 5：つぎの ことばの つかいかたで いちばん いい ものを 1・2・3・4から ひとつ えらんで ください。",
-    id: "Mondai 5 — Penggunaan Kata dalam Kalimat / 用法 (Soal 31–35)"
+    id: "Mondai 5: Penggunaan Kata dalam Kalimat / 用法 (Soal 31–35)"
   }
 };
 
@@ -538,27 +538,27 @@ interface Raw2018N4GrammarReadingItem {
 const N4_GRAMMAR_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5 | 6, { ja: string; id: string }> = {
   1: {
     ja: "もんだい 1：（　）に 何を 入れますか。1・2・3・4から いちばん いい ものを 一つ えらんで ください。",
-    id: "Mondai 1 — Tata Bahasa & Partikel N4 (Soal 1–15)"
+    id: "Mondai 1: Tata Bahasa & Partikel N4 (Soal 1–15)"
   },
   2: {
     ja: "もんだい 2：★ に 入る ものは どれですか。1・2・3・4から いちばん いい ものを 一つ えらんで ください。",
-    id: "Mondai 2 — Menyusun Kalimat Bintang ★ N4 (Soal 16–20)"
+    id: "Mondai 2: Menyusun Kalimat Bintang ★ N4 (Soal 16–20)"
   },
   3: {
     ja: "もんだい 3：21 から 25 に 何を 入れますか。文章の 意味を 考えて、1・2・3・4から いちばん いい ものを 一つ えらんで ください。",
-    id: "Mondai 3 — Tata Bahasa Wacana / チン メイキ「水泳」 (Soal 21–25)"
+    id: "Mondai 3: Tata Bahasa Wacana / チン メイキ「水泳」 (Soal 21–25)"
   },
   4: {
     ja: "もんだい 4：つぎの (1) から (4) の 文章を 読んで、質問に 答えて ください。",
-    id: "Mondai 4 — Pemahaman Bacaan Pendek / 短文読解 (Soal 26–29)"
+    id: "Mondai 4: Pemahaman Bacaan Pendek / 短文読解 (Soal 26–29)"
   },
   5: {
     ja: "もんだい 5：つぎの 文章を 読んで、質問に 答えて ください。",
-    id: "Mondai 5 — Pemahaman Bacaan Menengah / ケイティ ワン「東京駅で会った人」 (Soal 30–33)"
+    id: "Mondai 5: Pemahaman Bacaan Menengah / ケイティ ワン「東京駅で会った人」 (Soal 30–33)"
   },
   6: {
     ja: "もんだい 6：右の ページを 見て、下の 質問に 答えて ください。",
-    id: "Mondai 6 — Pencarian Informasi / 青野市ニュース「春を楽しもう」 (Soal 34–35)"
+    id: "Mondai 6: Pencarian Informasi / 青野市ニュース「春を楽しもう」 (Soal 34–35)"
   }
 };
 
@@ -1292,19 +1292,19 @@ interface Raw2018N4ListeningItem {
 const N4_LISTENING_MONDAI_LABELS: Record<1 | 2 | 3 | 4, { ja: string; id: string }> = {
   1: {
     ja: "聴解 もんだい 1：まず しつもんを 聞いて ください。それから 話を 聞いて、1から 4の 中から、いちばん いい ものを 一つ えらんで ください。",
-    id: "Choukai Mondai 1 — Pemahaman Tugas N4 (8 Soal)"
+    id: "Choukai Mondai 1: Pemahaman Tugas N4 (8 Soal)"
   },
   2: {
     ja: "聴解 もんだい 2：まず しつもんを 聞いて ください。その あと、もんだいようしを 見て ください。話を 聞いて、1から 4の 中から、いちばん いい ものを 一つ えらんで ください。",
-    id: "Choukai Mondai 2 — Pemahaman Poin Kunci N4 (7 Soal)"
+    id: "Choukai Mondai 2: Pemahaman Poin Kunci N4 (7 Soal)"
   },
   3: {
     ja: "聴解 もんだい 3：えを 見ながら しつもんを 聞いて ください。（やじるし ➡）の 人は 何と 言いますか。1から 3の 中から、いちばん いい ものを 一つ えらんで ください。",
-    id: "Choukai Mondai 3 — Ungkapan Situasional N4 (5 Soal • 3 Pilihan)"
+    id: "Choukai Mondai 3: Ungkapan Situasional N4 (5 Soal • 3 Pilihan)"
   },
   4: {
     ja: "聴解 もんだい 4：えなどが ありません。まず ぶんを 聞いて ください。それから、その へんじを 聞いて、1から 3の 中から、いちばん いい ものを 一つ えらんで ください。",
-    id: "Choukai Mondai 4 — Respons Cepat N4 (8 Soal • 3 Pilihan)"
+    id: "Choukai Mondai 4: Respons Cepat N4 (8 Soal • 3 Pilihan)"
   }
 };
 
@@ -1495,7 +1495,7 @@ const RAW_2018_N4_LISTENING: Raw2018N4ListeningItem[] = [
     targetWord: "ア・イ（お金300円 ＋ 体育館ではく靴）",
     reading: "おかねとくつ",
     meaningEn: "Money (ア) and indoor gym shoes (イ) (Option 1)",
-    translationId: "Uang biaya (ア) dan sepatu olahraga dalam ruangan (イ) — alat tenis meja sudah tersedia di sana.",
+    translationId: "Uang biaya (ア) dan sepatu olahraga dalam ruangan (イ), karena alat tenis meja sudah tersedia di sana.",
     notes: "Biaya dibayar pada hari pemakaian (ア) dan wajib membawa sepatu dalam ruangan (イ), sedangkan alat tenis meja (ウ) sudah tersedia → opsi 1 (アイ)."
   },
 

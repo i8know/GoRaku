@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button, Icon } from "../ui";
+import { BrandMark, Button, Icon } from "../ui";
 import { useAuthStore } from "../store/useAuthStore";
 import { extractSafeUrlAuthError, getPasswordStrength } from "../lib/supabase";
 
@@ -16,6 +16,8 @@ export default function ResetPasswordPage() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -62,7 +64,7 @@ export default function ResetPasswordPage() {
     <main className="auth">
       <div className="auth-card">
         <div className="brand">
-          <span className="brand-mark">語</span>
+          <BrandMark size={40} />
           <span className="brand-copy">
             <strong>語楽</strong>
             <small>GORAKU</small>
@@ -70,14 +72,18 @@ export default function ResetPasswordPage() {
         </div>
 
         <h1>Atur Ulang Kata Sandi</h1>
-        <p className="welcome-copy text-xs text-[var(--tinta-2)]">
+        <p className="welcome-copy text-xs text-[var(--teks-redup)]">
           Masukkan kata sandi baru untuk akun GoRaku Anda.
         </p>
 
         {error && (
           <p
             role="alert"
-            className="mt-4 rounded-lg border border-[rgba(185,60,34,0.3)] bg-[rgba(185,60,34,0.08)] px-3 py-2 text-xs font-medium text-[var(--shu)]"
+            className="mt-4 rounded-lg border px-3 py-2 text-xs font-medium text-[var(--shu-teks)]"
+            style={{
+              borderColor: "color-mix(in srgb, var(--shu) 38%, transparent)",
+              background: "color-mix(in srgb, var(--shu) 10%, transparent)",
+            }}
           >
             {error}
           </p>
@@ -87,7 +93,7 @@ export default function ResetPasswordPage() {
           <p
             role="status"
             aria-live="polite"
-            className="mt-4 rounded-lg border border-[var(--garis)] bg-[var(--mizu-soft)] px-3 py-2 text-xs font-medium text-[var(--kon)]"
+            className="mt-4 rounded-lg border border-[var(--garis)] bg-[var(--mizu-soft)] px-3 py-2 text-xs font-medium text-[var(--ai-teks)]"
           >
             {notice}
           </p>
@@ -95,7 +101,7 @@ export default function ResetPasswordPage() {
 
         {status === "loading" ? (
           <p
-            className="mt-5 text-center text-sm text-[var(--tinta-2)]"
+            className="mt-5 text-center text-sm text-[var(--teks-redup)]"
             role="status"
             aria-live="polite"
           >
@@ -103,7 +109,7 @@ export default function ResetPasswordPage() {
           </p>
         ) : !isConfigured || !hasValidSession ? (
           <div className="auth-form space-y-3 text-center">
-            <p className="text-xs text-[var(--tinta-2)]">
+            <p className="text-xs text-[var(--teks-redup)]">
               Tautan pemulihan tidak valid, sudah digunakan, atau telah kedaluwarsa.
             </p>
             <Link to="/login" className="outline-button w-full justify-center no-underline">
@@ -114,18 +120,31 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleSubmit} className="auth-form" noValidate>
             <label className="field">
               <span>Kata sandi baru</span>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  if (error) setError("");
-                }}
-                placeholder="Minimal 8 karakter"
-                autoComplete="new-password"
-                required
-                autoFocus
-              />
+              <div className="relative flex items-center">
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (error) setError("");
+                  }}
+                  placeholder="Minimal 8 karakter"
+                  autoComplete="new-password"
+                  required
+                  autoFocus
+                  className="w-full !pr-11"
+                />
+                <button
+                  type="button"
+                  aria-pressed={showNewPassword}
+                  aria-label={showNewPassword ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"}
+                  title={showNewPassword ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"}
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  className="absolute right-1 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-md border-0 bg-transparent text-[var(--teks-redup)] hover:text-[var(--tinta)] cursor-pointer"
+                >
+                  <Icon name={showNewPassword ? "eye-off" : "eye"} size={16} />
+                </button>
+              </div>
             </label>
 
             <div className="mb-3 -mt-1 space-y-1" aria-live="polite">
@@ -145,27 +164,48 @@ export default function ResetPasswordPage() {
                   />
                 ))}
               </div>
-              <p className="text-[11px] text-[var(--tinta-2)]">
-                Kekuatan sandi: <strong className="text-[var(--kon)]">{strength.label}</strong>
+              <p className="text-[11px] text-[var(--teks-redup)]">
+                Kekuatan sandi: <strong className="text-[var(--tinta)]">{strength.label}</strong>
               </p>
             </div>
 
             <label className="field">
               <span>Konfirmasi kata sandi baru</span>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (error) setError("");
-                }}
-                placeholder="Ulangi kata sandi baru"
-                autoComplete="new-password"
-                required
-              />
+              <div className="relative flex items-center">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (error) setError("");
+                  }}
+                  placeholder="Ulangi kata sandi baru"
+                  autoComplete="new-password"
+                  required
+                  className="w-full !pr-11"
+                />
+                <button
+                  type="button"
+                  aria-pressed={showConfirmPassword}
+                  aria-label={
+                    showConfirmPassword
+                      ? "Sembunyikan konfirmasi kata sandi baru"
+                      : "Tampilkan konfirmasi kata sandi baru"
+                  }
+                  title={
+                    showConfirmPassword
+                      ? "Sembunyikan konfirmasi kata sandi baru"
+                      : "Tampilkan konfirmasi kata sandi baru"
+                  }
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-1 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-md border-0 bg-transparent text-[var(--teks-redup)] hover:text-[var(--tinta)] cursor-pointer"
+                >
+                  <Icon name={showConfirmPassword ? "eye-off" : "eye"} size={16} />
+                </button>
+              </div>
             </label>
 
-            <Button className="primary-light" type="submit" disabled={submitting}>
+            <Button className="btn-kon" type="submit" disabled={submitting}>
               <Icon name="check" size={18} />
               {submitting ? "Menyimpan…" : "Simpan Kata Sandi Baru"}
             </Button>

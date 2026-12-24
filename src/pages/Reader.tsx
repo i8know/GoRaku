@@ -53,31 +53,50 @@ interface ActivePopupState {
 
 const THEME_CONFIG: Record<
   ReaderTheme,
-  { label: string; bg: string; surface: string; fg: string; muted: string; border: string }
+  {
+    label: string;
+    bg: string;
+    surface: string;
+    fg: string;
+    muted: string;
+    border: string;
+    controlBorder: string;
+    activeBg: string;
+    activeFg: string;
+  }
 > = {
   light: {
     label: "Terang",
-    bg: "#F6F8FB",
+    bg: "#F8F7F4",
     surface: "#FFFFFF",
-    fg: "#141D2B",
-    muted: "#5B677B",
-    border: "#E3E9F2",
+    fg: "#141F2E",
+    muted: "#4F637A",
+    border: "#D9E2EC",
+    controlBorder: "#708699",
+    activeBg: "rgba(47, 106, 154, 0.14)",
+    activeFg: "#1E4D7B",
   },
   sepia: {
     label: "Sepia",
-    bg: "#f4ecd8",
-    surface: "#efe4c8",
-    fg: "#2c241b",
-    muted: "#6d5d4b",
-    border: "#dccbb1",
+    bg: "#F4ECD8",
+    surface: "#EFE4C8",
+    fg: "#2C241B",
+    muted: "#5E4F3E",
+    border: "#D8C5A7",
+    controlBorder: "#8C785E",
+    activeBg: "rgba(47, 106, 154, 0.16)",
+    activeFg: "#1E4D7B",
   },
   dark: {
-    label: "Gelap",
-    bg: "#161618",
-    surface: "#202024",
-    fg: "#e6e4e0",
-    muted: "#9a968e",
-    border: "#2e2e34",
+    label: "Sumi-Ai",
+    bg: "#0D1726",
+    surface: "#122033",
+    fg: "#E8EFF7",
+    muted: "#93ABC2",
+    border: "#23364F",
+    controlBorder: "#647E9C",
+    activeBg: "rgba(78, 145, 198, 0.22)",
+    activeFg: "#8EBCE0",
   },
 };
 
@@ -115,9 +134,9 @@ function buildEpubStyles(
       user-select: none;
     }
     ::selection {
-      background: rgba(38, 72, 122, 0.22) !important;
+      background: rgba(47, 106, 154, 0.26) !important;
       text-decoration: underline;
-      text-decoration-color: #26487A;
+      text-decoration-color: #2F6A9A;
     }
     ${wmRule}
     ${rtRule}
@@ -605,6 +624,16 @@ export default function ReaderPage({
       ) {
         return;
       }
+      if (e.key === "Escape") {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+          return;
+        }
+        if (tocOpen) {
+          setTocOpen(false);
+          return;
+        }
+      }
       if (e.key === "ArrowLeft") {
         handlePrev();
       } else if (e.key === "ArrowRight") {
@@ -656,13 +685,13 @@ export default function ReaderPage({
           borderColor: palette.border,
         }}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => navigate("/library")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12.5px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-xl border text-[12.5px] font-medium cursor-pointer"
             style={{
-              borderColor: palette.border,
+              borderColor: palette.controlBorder,
               color: palette.fg,
               background: palette.bg,
             }}
@@ -672,15 +701,16 @@ export default function ReaderPage({
 
           <button
             type="button"
+            aria-expanded={tocOpen}
             onClick={() => {
               setTocOpen((v) => !v);
               setSettingsOpen(false);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12.5px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-xl border text-[12.5px] font-medium cursor-pointer"
             style={{
-              borderColor: palette.border,
-              color: palette.fg,
-              background: tocOpen ? "rgba(194, 78, 52, 0.14)" : palette.bg,
+              borderColor: tocOpen ? "var(--ai)" : palette.controlBorder,
+              color: tocOpen ? palette.activeFg : palette.fg,
+              background: tocOpen ? palette.activeBg : palette.bg,
             }}
           >
             <Icon name="list" size={15} /> Daftar Isi ({tocItems.length})
@@ -723,9 +753,9 @@ export default function ReaderPage({
           <button
             type="button"
             onClick={() => setDictModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-xl border text-[12px] font-medium cursor-pointer"
             style={{
-              borderColor: palette.border,
+              borderColor: palette.controlBorder,
               color: palette.fg,
               background: palette.bg,
             }}
@@ -736,15 +766,16 @@ export default function ReaderPage({
 
           <button
             type="button"
+            aria-expanded={settingsOpen}
             onClick={() => {
               setSettingsOpen((v) => !v);
               setTocOpen(false);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-xl border text-[12px] font-medium cursor-pointer"
             style={{
-              borderColor: palette.border,
-              color: palette.fg,
-              background: settingsOpen ? "rgba(194, 78, 52, 0.14)" : palette.bg,
+              borderColor: settingsOpen ? "var(--ai)" : palette.controlBorder,
+              color: settingsOpen ? palette.activeFg : palette.fg,
+              background: settingsOpen ? palette.activeBg : palette.bg,
             }}
           >
             <Icon name="settings" size={14} /> Tampilan
@@ -769,7 +800,8 @@ export default function ReaderPage({
                 type="button"
                 onClick={() => setTocOpen(false)}
                 aria-label="Tutup daftar isi"
-                className="p-1 rounded"
+                className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-lg cursor-pointer"
+                style={{ color: palette.muted }}
               >
                 <Icon name="close" size={15} />
               </button>
@@ -780,21 +812,26 @@ export default function ReaderPage({
               </p>
             ) : (
               <ul className="space-y-1 text-[12.5px]">
-                {tocItems.map((item, i) => (
-                  <li key={`${item.href}-${i}`}>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectToc(item)}
-                      className="w-full text-left px-2.5 py-2 rounded-lg transition-colors hover:bg-black/5 truncate cursor-pointer"
-                      style={{
-                        fontWeight:
-                          currentChapterLabel === item.label ? 600 : 400,
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  </li>
-                ))}
+                {tocItems.map((item, i) => {
+                  const isCurrent = currentChapterLabel === item.label;
+                  return (
+                    <li key={`${item.href}-${i}`}>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectToc(item)}
+                        aria-current={isCurrent ? "true" : undefined}
+                        className="w-full text-left px-2.5 py-2 min-h-[36px] max-sm:min-h-[44px] rounded-lg transition-colors truncate cursor-pointer"
+                        style={{
+                          fontWeight: isCurrent ? 600 : 400,
+                          background: isCurrent ? palette.activeBg : "transparent",
+                          color: isCurrent ? palette.activeFg : palette.fg,
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </aside>
@@ -803,7 +840,9 @@ export default function ReaderPage({
         {/* Panel Pengaturan Tampilan Pembaca */}
         {settingsOpen && (
           <div
-            className="absolute right-4 top-3 z-30 w-80 rounded-2xl border p-4 shadow-xl space-y-4 text-[12.5px]"
+            role="dialog"
+            aria-label="Pengaturan tampilan pembaca"
+            className="absolute right-4 top-3 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border p-4 shadow-xl space-y-4 text-[12.5px]"
             style={{
               background: palette.surface,
               borderColor: palette.border,
@@ -816,8 +855,10 @@ export default function ReaderPage({
               </span>
               <button
                 type="button"
+                aria-label="Tutup pengaturan pembaca"
                 onClick={() => setSettingsOpen(false)}
-                className="p-1"
+                className="min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] inline-flex items-center justify-center rounded-lg cursor-pointer"
+                style={{ color: palette.muted }}
               >
                 <Icon name="close" size={15} />
               </button>
@@ -831,15 +872,16 @@ export default function ReaderPage({
                   <button
                     key={t}
                     type="button"
+                    aria-pressed={theme === t}
                     onClick={() => setTheme(t)}
-                    className="py-1.5 px-2 rounded-lg border text-center font-medium cursor-pointer"
+                    className="py-1.5 px-2 min-h-[36px] max-sm:min-h-[44px] rounded-lg border text-center font-medium cursor-pointer"
                     style={{
                       background: THEME_CONFIG[t].bg,
                       color: THEME_CONFIG[t].fg,
                       borderColor:
-                        theme === t ? "var(--ai)" : THEME_CONFIG[t].border,
+                        theme === t ? "var(--ai)" : THEME_CONFIG[t].controlBorder,
                       boxShadow:
-                        theme === t ? "0 0 0 2px rgba(38,72,122,0.28)" : "none",
+                        theme === t ? "0 0 0 2px rgba(47,106,154,0.32)" : "none",
                     }}
                   >
                     {THEME_CONFIG[t].label}
@@ -857,9 +899,10 @@ export default function ReaderPage({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-label="Perkecil ukuran huruf"
                   onClick={() => setFontSize((s) => Math.max(14, s - 1))}
-                  className="px-3 py-1 rounded-lg border font-semibold cursor-pointer"
-                  style={{ borderColor: palette.border }}
+                  className="px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-semibold cursor-pointer"
+                  style={{ borderColor: palette.controlBorder }}
                 >
                   A-
                 </button>
@@ -868,14 +911,16 @@ export default function ReaderPage({
                   min={14}
                   max={28}
                   value={fontSize}
+                  aria-label="Ukuran huruf"
                   onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="flex-1"
+                  className="flex-1 accent-[var(--ai)]"
                 />
                 <button
                   type="button"
+                  aria-label="Perbesar ukuran huruf"
                   onClick={() => setFontSize((s) => Math.min(28, s + 1))}
-                  className="px-3 py-1 rounded-lg border font-semibold cursor-pointer"
-                  style={{ borderColor: palette.border }}
+                  className="px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-semibold cursor-pointer"
+                  style={{ borderColor: palette.controlBorder }}
                 >
                   A+
                 </button>
@@ -888,30 +933,30 @@ export default function ReaderPage({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  aria-pressed={flow === "paginated"}
                   onClick={() => setFlow("paginated")}
-                  className="py-1.5 px-2.5 rounded-lg border font-medium cursor-pointer"
+                  className="py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-medium cursor-pointer"
                   style={{
                     borderColor:
-                      flow === "paginated" ? "var(--ai)" : palette.border,
+                      flow === "paginated" ? "var(--ai)" : palette.controlBorder,
                     background:
-                      flow === "paginated"
-                        ? "rgba(38, 72, 122, 0.12)"
-                        : palette.bg,
+                      flow === "paginated" ? palette.activeBg : palette.bg,
+                    color: flow === "paginated" ? palette.activeFg : palette.fg,
                   }}
                 >
                   Per Halaman
                 </button>
                 <button
                   type="button"
+                  aria-pressed={flow === "scrolled"}
                   onClick={() => setFlow("scrolled")}
-                  className="py-1.5 px-2.5 rounded-lg border font-medium cursor-pointer"
+                  className="py-1.5 px-2.5 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-medium cursor-pointer"
                   style={{
                     borderColor:
-                      flow === "scrolled" ? "var(--ai)" : palette.border,
+                      flow === "scrolled" ? "var(--ai)" : palette.controlBorder,
                     background:
-                      flow === "scrolled"
-                        ? "rgba(38, 72, 122, 0.12)"
-                        : palette.bg,
+                      flow === "scrolled" ? palette.activeBg : palette.bg,
+                    color: flow === "scrolled" ? palette.activeFg : palette.fg,
                   }}
                 >
                   Gulir (Scroll)
@@ -922,7 +967,7 @@ export default function ReaderPage({
             {/* Arah Teks (Horizontal vs Tategaki Vertikal) */}
             <div>
               <div className="mb-1.5 font-medium">
-                Arah Teks (Uji Yokogaki / Tategaki)
+                Arah Teks (Yokogaki / Tategaki)
               </div>
               <div className="grid grid-cols-3 gap-1.5 text-[11.5px]">
                 {(
@@ -935,15 +980,16 @@ export default function ReaderPage({
                   <button
                     key={wm.id}
                     type="button"
+                    aria-pressed={writingMode === wm.id}
                     onClick={() => setWritingMode(wm.id)}
-                    className="py-1.5 px-2 rounded-lg border font-medium cursor-pointer"
+                    className="py-1.5 px-2 min-h-[36px] max-sm:min-h-[44px] rounded-lg border font-medium cursor-pointer"
                     style={{
                       borderColor:
-                        writingMode === wm.id ? "var(--ai)" : palette.border,
+                        writingMode === wm.id ? "var(--ai)" : palette.controlBorder,
                       background:
-                        writingMode === wm.id
-                          ? "rgba(38, 72, 122, 0.12)"
-                          : palette.bg,
+                        writingMode === wm.id ? palette.activeBg : palette.bg,
+                      color:
+                        writingMode === wm.id ? palette.activeFg : palette.fg,
                     }}
                   >
                     {wm.label}
@@ -953,7 +999,7 @@ export default function ReaderPage({
             </div>
 
             {/* Toggle Furigana */}
-            <label className="flex items-center justify-between pt-1 cursor-pointer select-none">
+            <label className="flex items-center justify-between pt-1 min-h-[36px] cursor-pointer select-none">
               <span className="font-medium">
                 Tampilkan Furigana (<code>&lt;ruby&gt;</code>)
               </span>
@@ -961,7 +1007,7 @@ export default function ReaderPage({
                 type="checkbox"
                 checked={showFurigana}
                 onChange={(e) => setShowFurigana(e.target.checked)}
-                className="w-4 h-4 rounded"
+                className="w-4 h-4 rounded accent-[var(--ai)]"
               />
             </label>
           </div>
@@ -977,7 +1023,7 @@ export default function ReaderPage({
 
           {errorMsg && (
             <div className="p-8 text-center space-y-3">
-              <div className="text-[15px] font-semibold text-red-700">
+              <div className="text-[15px] font-semibold text-[var(--shu)]">
                 {errorMsg}
               </div>
               <Button
@@ -1032,9 +1078,9 @@ export default function ReaderPage({
                   text-align: justify;
                 }
                 .txt-reader-content ::selection {
-                  background: rgba(38, 72, 122, 0.22);
+                  background: rgba(47, 106, 154, 0.26);
                   text-decoration: underline;
-                  text-decoration-color: #26487A;
+                  text-decoration-color: #2F6A9A;
                 }
               `}</style>
               <div className="txt-reader-content">
@@ -1068,19 +1114,20 @@ export default function ReaderPage({
           background: palette.surface,
           borderColor: palette.border,
           color: palette.muted,
+          paddingBottom: "max(10px, env(safe-area-inset-bottom))",
         }}
       >
         <button
           type="button"
           onClick={handlePrev}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-medium cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-xl border font-medium cursor-pointer"
           style={{
-            borderColor: palette.border,
+            borderColor: palette.controlBorder,
             color: palette.fg,
             background: palette.bg,
           }}
         >
-          ← Sebelumnya
+          <Icon name="arrow-left" size={14} /> Sebelumnya
         </button>
 
         <div className="flex items-center gap-3 flex-1 max-w-md">
@@ -1094,6 +1141,11 @@ export default function ReaderPage({
           )}
           <div
             className="flex-1 h-1.5 rounded-full overflow-hidden"
+            role="progressbar"
+            aria-label="Progres membaca novel"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
             style={{ background: palette.border }}
           >
             <div
@@ -1115,14 +1167,14 @@ export default function ReaderPage({
         <button
           type="button"
           onClick={handleNext}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-medium cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-sm:min-h-[44px] rounded-xl border font-medium cursor-pointer"
           style={{
-            borderColor: palette.border,
+            borderColor: palette.controlBorder,
             color: palette.fg,
             background: palette.bg,
           }}
         >
-          Berikutnya →
+          Berikutnya <Icon name="arrow" size={14} />
         </button>
       </footer>
 

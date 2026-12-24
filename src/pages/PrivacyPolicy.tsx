@@ -1,24 +1,37 @@
 import { Link } from "react-router-dom";
 import { CURRENT_CONSENT_VERSION } from "../lib/supabase";
 import { useAuthStore } from "../store/useAuthStore";
+import { BrandMark } from "../ui";
 
 export default function PrivacyPolicyPage() {
   const signedIn = useAuthStore((s) => s.status === "signedIn");
 
   return (
-    <main className="min-h-dvh bg-[var(--bg)] text-[var(--tinta)] px-4 py-8 sm:py-12">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-10 shadow-sm">
+    <main className="min-h-dvh bg-[var(--tsuki)] text-[var(--tinta)] px-4 py-8 sm:py-12">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-[var(--garis)] bg-[var(--panel)] p-6 sm:p-10 shadow-sm">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Link
+            to={signedIn ? "/beranda" : "/"}
+            className="inline-flex items-center gap-2.5 text-[var(--tinta)] no-underline hover:opacity-90"
+          >
+            <BrandMark size={28} />
+            <span className="font-bold text-sm tracking-tight">
+              GoRaku <span className="font-normal text-[var(--teks-redup)]">語楽</span>
+            </span>
+          </Link>
+        </div>
+
         <div
           role="note"
-          className="mb-6 rounded-xl border border-[rgba(185,60,34,0.3)] bg-[rgba(185,60,34,0.08)] px-4 py-3 text-sm text-[var(--tinta)]"
+          className="mb-6 rounded-xl border border-[color-mix(in_srgb,var(--shu)_35%,transparent)] bg-[color-mix(in_srgb,var(--shu)_10%,transparent)] px-4 py-3 text-sm text-[var(--tinta)]"
         >
-          <strong>Draf — perlu ditinjau.</strong> Dokumen ini merupakan rancangan kebijakan
+          <strong>Draf (perlu ditinjau).</strong> Dokumen ini merupakan rancangan kebijakan
           privasi untuk sistem akun, sinkronisasi data belajar, dan sinkronisasi media kartu
           opsional GoRaku (Tahap B3) serta wajib ditinjau oleh pengelola sebelum peluncuran penuh.
           Versi persetujuan: <code>{CURRENT_CONSENT_VERSION}</code>.
         </div>
 
-        <header className="mb-8 border-b border-[var(--line)] pb-5">
+        <header className="mb-8 border-b border-[var(--garis)] pb-5">
           <p className="eyebrow">DOKUMEN PRIVASI GORAKU</p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold mt-1">
             Kebijakan Privasi
@@ -63,7 +76,7 @@ export default function PrivacyPolicyPage() {
                 (<code>device_id</code>), dan hitungan kartu baru/ulasan harian.
               </li>
               <li>
-                <strong>Berkas media kartu — opsional / <em>opt-in</em> (Tahap B3):</strong>{" "}
+                <strong>Berkas media kartu (opsional / <em>opt-in</em>, Tahap B3):</strong>{" "}
                 nonaktif secara bawaan. Hanya apabila Anda secara sadar mengaktifkan sakelar{" "}
                 <em>Sinkronkan media kartu</em> di Pengaturan setelah menyetujui versi kebijakan
                 ini, audio pelafalan dan gambar raster kartu (termasuk potongan gelembung manga pada
@@ -117,7 +130,7 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="text-base font-bold text-[var(--tinta)] mb-2">
-              3. Layanan Pihak Ketiga Perlindungan Anti-Bot (Opsional — Cloudflare Turnstile)
+              3. Layanan Pihak Ketiga Perlindungan Anti-Bot (Opsional: Cloudflare Turnstile)
             </h2>
             <p>
               Untuk mencegah penyalahgunaan pendaftaran akun, masuk berulang, dan permintaan atur
@@ -171,16 +184,16 @@ export default function PrivacyPolicyPage() {
           </section>
         </div>
 
-        <footer className="mt-8 pt-5 border-t border-[var(--line)] flex flex-wrap gap-4 items-center justify-between text-xs font-semibold">
+        <footer className="mt-8 pt-5 border-t border-[var(--garis)] flex flex-wrap gap-4 items-center justify-between text-xs font-semibold">
           <div className="flex flex-wrap gap-4">
-            <Link to={signedIn ? "/settings" : "/login"} className="text-[var(--ai)] hover:underline">
+            <Link to={signedIn ? "/settings" : "/login"} className="text-[var(--ai-teks)] hover:underline">
               ← {signedIn ? "Kembali ke Pengaturan" : "Kembali ke Masuk / Daftar"}
             </Link>
-            <Link to="/" className="text-[var(--tinta-2)] hover:text-[var(--ai)] hover:underline">
+            <Link to="/" className="text-[var(--tinta-2)] hover:text-[var(--ai-teks)] hover:underline">
               Beranda Publik
             </Link>
           </div>
-          <Link to="/syarat" className="text-[var(--ai)] hover:underline">
+          <Link to="/syarat" className="text-[var(--ai-teks)] hover:underline">
             Baca Syarat Penggunaan →
           </Link>
         </footer>

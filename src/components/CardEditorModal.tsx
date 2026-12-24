@@ -150,7 +150,7 @@ export default function CardEditorModal({ deckTitle, card, onClose, onSave, onDe
             <div className="imp-card">
               <div className="imp-card-front">
                 {draft.reading && <small lang="ja">{draft.reading}</small>}
-                <strong lang="ja">{draft.word || "—"}</strong>
+                <strong lang="ja">{draft.word || "Belum diisi"}</strong>
               </div>
               <div className="imp-card-back">
                 {draft.meaning && <p className="imp-mean" dangerouslySetInnerHTML={{ __html: textToHtml(draft.meaning) }} />}
@@ -255,7 +255,7 @@ export default function CardEditorModal({ deckTitle, card, onClose, onSave, onDe
             {!editing && (
               <Button className="outline-button" disabled={!valid || saving} onClick={() => void save(false)}>Simpan &amp; tutup</Button>
             )}
-            <Button className="pg-primary" disabled={!valid || saving} onClick={() => void save(!editing)}>
+            <Button className="btn-kon" disabled={!valid || saving} onClick={() => void save(!editing)}>
               <Icon name={editing ? "check" : "plus"} size={15} /> {editing ? "Simpan perubahan" : "Simpan & tambah lagi"}
             </Button>
           </div>

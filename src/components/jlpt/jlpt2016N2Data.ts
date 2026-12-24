@@ -25,27 +25,27 @@ interface Raw2016N2VocabItem {
 const VOCAB_N2_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5 | 6, { ja: string; id: string }> = {
   1: {
     ja: "問題 1：＿＿＿の言葉の読み方として最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 1 — Bacaan Kanji N2 (Pilih bacaan hiragana yang tepat untuk kata bergaris bawah)"
+    id: "Mondai 1: Bacaan Kanji N2 (Pilih bacaan hiragana yang tepat untuk kata bergaris bawah)"
   },
   2: {
     ja: "問題 2：＿＿＿の言葉を漢字で書くとき、最もよいものを1・2・3・4から一つ選びなさい。",
-    id: "Mondai 2 — Penulisan Kanji N2 (Pilih penulisan Kanji yang tepat untuk kata bergaris bawah)"
+    id: "Mondai 2: Penulisan Kanji N2 (Pilih penulisan Kanji yang tepat untuk kata bergaris bawah)"
   },
   3: {
     ja: "問題 3：（　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 3 — Pembentukan Kata / 語形成 (Pilih prefiks/sufiks Kanji yang tepat untuk melengkapi kata)"
+    id: "Mondai 3: Pembentukan Kata / 語形成 (Pilih prefiks/sufiks Kanji yang tepat untuk melengkapi kata)"
   },
   4: {
     ja: "問題 4：（　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 4 — Kosakata Kontekstual N2 (Pilih kosakata yang tepat sesuai konteks kalimat)"
+    id: "Mondai 4: Kosakata Kontekstual N2 (Pilih kosakata yang tepat sesuai konteks kalimat)"
   },
   5: {
     ja: "問題 5：＿＿＿の言葉に意味が最も近いものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 5 — Sinonim & Parafrasa N2 (Pilih kata yang maknanya paling dekat dengan kata bergaris bawah)"
+    id: "Mondai 5: Sinonim & Parafrasa N2 (Pilih kata yang maknanya paling dekat dengan kata bergaris bawah)"
   },
   6: {
     ja: "問題 6：次の言葉の使い方として最も近いものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 6 — Penggunaan Kata / 用法 (Pilih kalimat yang menggunakan kata tersebut secara paling tepat)"
+    id: "Mondai 6: Penggunaan Kata / 用法 (Pilih kalimat yang menggunakan kata tersebut secara paling tepat)"
   }
 };
 
@@ -497,35 +497,35 @@ const GRAMMAR_READING_N2_MONDAI_LABELS: Record<
 > = {
   7: {
     ja: "問題 7：次の文の（　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 7 — Tata Bahasa Kalimat N2 (Pilih bentuk tata bahasa yang tepat untuk mengisi tanda kurung)"
+    id: "Mondai 7: Tata Bahasa Kalimat N2 (Pilih bentuk tata bahasa yang tepat untuk mengisi tanda kurung)"
   },
   8: {
     ja: "問題 8：次の文の ★ に入る最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 8 — Menyusun Kalimat Bintang ★ N2 (Pilih kata yang menempati posisi tanda bintang ★)"
+    id: "Mondai 8: Menyusun Kalimat Bintang ★ N2 (Pilih kata yang menempati posisi tanda bintang ★)"
   },
   9: {
     ja: "問題 9：次の文章を読んで、文章全体の内容を考えて、（ 50 ）から（ 54 ）の中に入る最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 9 — Tata Bahasa dalam Wacana N2 (Pilih kata/ungkapan yang tepat untuk mengisi nomor 50–54)"
+    id: "Mondai 9: Tata Bahasa dalam Wacana N2 (Pilih kata/ungkapan yang tepat untuk mengisi nomor 50–54)"
   },
   10: {
     ja: "問題 10：次の（1）から（5）の文章を読んで、後の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 10 — Pemahaman Bacaan Pendek / 短文 5題 (Pilih jawaban yang paling sesuai dengan isi teks pendek)"
+    id: "Mondai 10: Pemahaman Bacaan Pendek / 短文 5題 (Pilih jawaban yang paling sesuai dengan isi teks pendek)"
   },
   11: {
     ja: "問題 11：次の（1）から（3）の文章を読んで、後の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 11 — Pemahaman Bacaan Menengah / 中文 3題 (Pilih jawaban yang paling tepat berdasarkan isi wacana)"
+    id: "Mondai 11: Pemahaman Bacaan Menengah / 中文 3題 (Pilih jawaban yang paling tepat berdasarkan isi wacana)"
   },
   12: {
     ja: "問題 12：次の A と B の文章を読んで、後の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 12 — Pemahaman Terpadu / 統合理解 A・B (Bandingkan sudut pandang teks A dan teks B)"
+    id: "Mondai 12: Pemahaman Terpadu / 統合理解 A・B (Bandingkan sudut pandang teks A dan teks B)"
   },
   13: {
     ja: "問題 13：次の文章を読んで、後の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 13 — Pemahaman Gagasan Wacana Panjang / 主張理解（長文） (Pilih jawaban yang sesuai dengan argumen penulis)"
+    id: "Mondai 13: Pemahaman Gagasan Wacana Panjang / 主張理解（長文） (Pilih jawaban yang sesuai dengan argumen penulis)"
   },
   14: {
     ja: "問題 14：右のページは、あるホテルのホームページに載っている案内である。下の問いに対する答えとして最もよいものを、1・2・3・4から一つ選びなさい。",
-    id: "Mondai 14 — Pencarian Informasi / 情報検索 (Cari informasi paket prasmanan ミハマホテル yang sesuai syarat)"
+    id: "Mondai 14: Pencarian Informasi / 情報検索 (Cari informasi paket prasmanan ミハマホテル yang sesuai syarat)"
   }
 };
 
@@ -1478,23 +1478,23 @@ interface Raw2016N2ListeningItem {
 const LISTENING_N2_MONDAI_LABELS: Record<1 | 2 | 3 | 4 | 5, { ja: string; id: string }> = {
   1: {
     ja: "問題 1：問題 1では、まず質問を聞いてください。それから話を聞いて、問題用紙の 1から 4の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 1 — Pemahaman Tugas (Dengarkan pertanyaan, lalu pilih tindakan yang harus dilakukan selanjutnya)"
+    id: "Mondai 1: Pemahaman Tugas (Dengarkan pertanyaan, lalu pilih tindakan yang harus dilakukan selanjutnya)"
   },
   2: {
     ja: "問題 2：問題 2では、まず質問を聞いてください。そのあと、問題用紙のせんたくしを読んでください。それから話を聞いて、問題用紙の 1から 4の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 2 — Pemahaman Poin Kunci (Dengarkan alasan/poin utama yang ditanyakan)"
+    id: "Mondai 2: Pemahaman Poin Kunci (Dengarkan alasan/poin utama yang ditanyakan)"
   },
   3: {
     ja: "問題 3：問題 3では、問題用紙に何もいんさつされていません。全体としてどんな内容かを聞く問題です。まず話を聞いてください。それから、質問とせんたくしを聞いて、1から 4の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 3 — Pemahaman Garis Besar (Dengarkan monolog/dialog, lalu pilih tema atau maksud utama pembicara)"
+    id: "Mondai 3: Pemahaman Garis Besar (Dengarkan monolog/dialog, lalu pilih tema atau maksud utama pembicara)"
   },
   4: {
     ja: "問題 4：問題 4では、問題用紙に何もいんさつされていません。まず文を聞いてください。それから、それに対する返事を聞いて、1から 3の中から、最もよいものを一つ選んでください。",
-    id: "Mondai 4 — Respons Cepat N2 (Dengarkan kalimat pendek dan pilih balasan terbaik dari 3 opsi)"
+    id: "Mondai 4: Respons Cepat N2 (Dengarkan kalimat pendek dan pilih balasan terbaik dari 3 opsi)"
   },
   5: {
     ja: "問題 5：問題 5では、長めの話を聞きます。問題用紙にメモをとってもかまいません。話を聞いて、最もよいものを一つ選んでください。",
-    id: "Mondai 5 — Pemahaman Terpadu / 統合理解 (Dengarkan diskusi/penjelasan panjang lalu jawab pertanyaan keputusan akhir)"
+    id: "Mondai 5: Pemahaman Terpadu / 統合理解 (Dengarkan diskusi/penjelasan panjang lalu jawab pertanyaan keputusan akhir)"
   }
 };
 
